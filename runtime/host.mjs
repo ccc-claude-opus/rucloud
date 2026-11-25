@@ -158,11 +158,17 @@ registerHooks({
 // ---------- 共用 ----------
 
 async function rpc(url, body) {
-  const res = await nativeFetch(url, {
-    method: 'POST',
-    headers: { ...AUTH, 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  let res;
+  try {
+    res = await nativeFetch(url, {
+      method: 'POST',
+      headers: { ...AUTH, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    // fetch 只說「fetch failed」，真正的原因（ECONNRESET、ECONNREFUSED…）在 cause 裡
+    throw new Error(e.cause ? `${e.message}: ${e.cause.code || e.cause.message}` : e.message);
+  }
   return readJson(res);
 }
 
