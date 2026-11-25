@@ -49,7 +49,18 @@ if (spec.egress) {
   await new Promise((resolve) => egress.listen(3128, '127.0.0.1', resolve));
 }
 const AUTH = { 'x-rucloud-token': spec.token };
-const nativeFetch = globalThis.fetch;
+const rawFetch = globalThis.fetch;
+// 連到 rucloud（綁定 API）失敗時，fetch 只說「fetch failed」；把真正的原因（ECONNRESET、UND_ERR_SOCKET…）加進訊息
+const nativeFetch = async (...args) => {
+  try {
+    return await rawFetch(...args);
+  } catch (e) {
+    if (e instanceof TypeError && e.cause && !e.message.includes(':')) {
+      throw new TypeError(`${e.message}: ${e.cause.code || e.cause.message}`, { cause: e.cause });
+    }
+    throw e;
+  }
+};
 const enc = encodeURIComponent;
 
 // 安裝的應用（[install]）：沒有「網路」權限時 Worker 的程式碼不能連到外部；有的話只能連網際網路上的位址
@@ -158,17 +169,11 @@ registerHooks({
 // ---------- 共用 ----------
 
 async function rpc(url, body) {
-  let res;
-  try {
-    res = await nativeFetch(url, {
-      method: 'POST',
-      headers: { ...AUTH, 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-  } catch (e) {
-    // fetch 只說「fetch failed」，真正的原因（ECONNRESET、ECONNREFUSED…）在 cause 裡
-    throw new Error(e.cause ? `${e.message}: ${e.cause.code || e.cause.message}` : e.message);
-  }
+  const res = await nativeFetch(url, {
+    method: 'POST',
+    headers: { ...AUTH, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
   return readJson(res);
 }
 
