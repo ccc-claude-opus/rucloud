@@ -487,6 +487,8 @@ pub struct AppEntry {
     /// Worker 的 log 每天寫一個檔（<state>/<應用>/logs/）
     #[serde(default = "yes")]
     pub log_files: bool,
+    /// 這個應用的 log 檔合計最多幾 MB，超過就刪最舊的（預設 64）
+    pub log_max_mb: Option<u64>,
     /// 安裝的應用（[install]）：權限讀自 <state>/<應用>/grants.json
     #[serde(skip)]
     pub installed: bool,

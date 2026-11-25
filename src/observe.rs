@@ -135,11 +135,67 @@ struct LogFile {
     dir: PathBuf,
     day: String,
     out: std::io::BufWriter<std::fs::File>,
+    /// bytes in today's file
+    size: u64,
+    /// all of the app's log files together stay under this
+    max: u64,
+}
+
+impl LogFile {
+    fn open_today(&mut self) {
+        if let Ok(file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(self.dir.join(format!("{}.log", self.day)))
+        {
+            let _ = self.out.flush();
+            self.size = file.metadata().map_or(0, |m| m.len());
+            self.out = std::io::BufWriter::new(file);
+        }
+    }
+
+    /// Today's file is past a quarter of the limit: it becomes `<day>.1.log` (replacing an older
+    /// one) and a new file starts; then the oldest files go until the rest takes at most three
+    /// quarters of the limit (the last quarter is for today's file).
+    fn rotate(&mut self) {
+        let _ = self.out.flush();
+        let _ = std::fs::rename(
+            self.dir.join(format!("{}.log", self.day)),
+            self.dir.join(format!("{}.1.log", self.day)),
+        );
+        self.open_today();
+        prune_logs(&self.dir, &format!("{}.log", self.day), self.max - self.max / 4);
+    }
+}
+
+/// Deletes the oldest `*.log` files in `dir` (never `current`) until they total at most `max` bytes.
+fn prune_logs(dir: &std::path::Path, current: &str, max: u64) {
+    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    let mut files: Vec<(std::time::SystemTime, u64, PathBuf, bool)> = rd
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().ends_with(".log"))
+        .filter_map(|e| {
+            let m = e.metadata().ok()?;
+            let cur = e.file_name().to_string_lossy() == current;
+            Some((m.modified().unwrap_or(std::time::UNIX_EPOCH), m.len(), e.path(), cur))
+        })
+        .collect();
+    let mut total: u64 = files.iter().map(|f| f.1).sum();
+    files.sort();
+    for (_, len, path, cur) in files {
+        if total <= max {
+            break;
+        }
+        if !cur && std::fs::remove_file(&path).is_ok() {
+            total -= len;
+        }
+    }
 }
 
 impl Logs {
-    /// dir 給了就每天寫一個 `YYYY-MM-DD.log`（JSON lines）
-    pub fn new(app: &str, dir: Option<PathBuf>) -> Self {
+    /// dir 給了就每天寫一個 `YYYY-MM-DD.log`（JSON lines）；這個應用的 log 檔合計不超過 max_bytes
+    /// （今天的檔超過四分之一就換成 `YYYY-MM-DD.1.log`，最舊的檔先刪）
+    pub fn new(app: &str, dir: Option<PathBuf>, max_bytes: u64) -> Self {
         let (live, _) = broadcast::channel(1024);
         let file = dir.and_then(|d| {
             std::fs::create_dir_all(&d).ok()?;
@@ -147,6 +203,8 @@ impl Logs {
                 dir: d,
                 day: String::new(),
                 out: std::io::BufWriter::new(tempfile_sink()),
+                size: 0,
+                max: max_bytes.max(4096),
             })
         });
         Self {
@@ -177,17 +235,17 @@ impl Logs {
         }
         if let Some(f) = self.file.lock().unwrap().as_mut() {
             let day = now.format("%Y-%m-%d").to_string();
-            if f.day != day
-                && let Ok(file) = std::fs::OpenOptions::new()
-                    .create(true)
-                    .append(true)
-                    .open(f.dir.join(format!("{day}.log")))
-            {
-                let _ = f.out.flush();
-                f.out = std::io::BufWriter::new(file);
+            if f.day != day {
                 f.day = day;
+                f.open_today();
+                prune_logs(&f.dir, &format!("{}.log", f.day), f.max - f.max / 4);
             }
-            let _ = writeln!(f.out, "{entry}");
+            let line = format!("{entry}\n");
+            if f.size + line.len() as u64 > f.max / 4 {
+                f.rotate();
+            }
+            let _ = f.out.write_all(line.as_bytes());
+            f.size += line.len() as u64;
             // console 的輸出量小，直接 flush，掛掉也不會掉紀錄
             if kind != "request" {
                 let _ = f.out.flush();
@@ -218,4 +276,38 @@ fn tempfile_sink() -> std::fs::File {
         .write(true)
         .open(if cfg!(windows) { "NUL" } else { "/dev/null" })
         .expect("開不了 null 裝置")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn log_files_stay_under_the_limit() {
+        let dir = std::env::temp_dir().join(format!("rucloud-logs-{}", rand::random::<u64>()));
+        // older days that already take the whole budget
+        std::fs::create_dir_all(&dir).unwrap();
+        for d in ["2020-01-01", "2020-01-02"] {
+            std::fs::write(dir.join(format!("{d}.log")), vec![b'x'; 40_000]).unwrap();
+        }
+        let logs = Logs::new("t", Some(dir.clone()), 64_000);
+        for i in 0..2000 {
+            logs.push("request", &format!("GET / 200 {i}"), false);
+        }
+        logs.flush();
+        let total: u64 = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.metadata().unwrap().len())
+            .sum();
+        let names: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into())
+            .collect();
+        assert!(total <= 64_000, "{total} bytes in {names:?}");
+        assert!(!names.iter().any(|n| n.starts_with("2020-01-01")), "{names:?}");
+        assert!(names.iter().any(|n| n.ends_with(".1.log")), "{names:?}");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

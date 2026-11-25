@@ -424,6 +424,7 @@ async fn main() -> Result<()> {
                     memory_mb,
                     max_block_ms: Some(max_block_ms),
                     log_files: true,
+                    log_max_mb: None,
                     do_idle_ms: None,
                     installed: false,
                     untrusted: false,

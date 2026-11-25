@@ -115,7 +115,7 @@ rucloud tail myshop --admin http://127.0.0.1:8799 --token …   # 即時 log
 rucloud tail myshop --kind error           # 只看錯誤
 ```
 
-log 也會存成每天一個檔：`<state>/<應用>/logs/YYYY-MM-DD.log`（JSON lines）。
+log 也會存成每天一個檔：`<state>/<應用>/logs/YYYY-MM-DD.log`（JSON lines；`log_files = false` 可關）。一個應用的 log 檔合計不超過 `log_max_mb`（預設 64 MB）：當天的檔超過四分之一就換成 `YYYY-MM-DD.1.log` 重新開始，最舊的檔先刪，大量請求不會把磁碟寫滿。
 
 ### 部署新版本
 

@@ -158,7 +158,7 @@ impl Slot {
             // 每個應用一把自己的 token：Worker 只能用它存取自己的綁定
             token: format!("{:032x}", rand::random::<u128>()),
             metrics: Arc::default(),
-            logs: Arc::new(crate::observe::Logs::new(&name, entry.log_files.then(|| state.join("logs")))),
+            logs: Arc::new(crate::observe::Logs::new(&name, entry.log_files.then(|| state.join("logs")), entry.log_max_mb.unwrap_or(64) << 20)),
         };
         let app = App::load(entry, ctx, code_dir, &name, &shared)?;
         Ok(Arc::new(Slot {
