@@ -1,0 +1,16 @@
+{
+  "name": "gip",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db": "wrangler d1 execute gip-db --local --file=schema.sql",
+    "db-remote": "wrangler d1 execute gip-db --remote --file=schema.sql",
+    "index": "python3 scripts/build_index.py",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

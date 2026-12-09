@@ -143,6 +143,7 @@ flowchart LR
 | [apps/music](apps/music) | 音樂學習：樂理教室、聽力訓練、跟彈歌曲、Web MIDI 虛擬鋼琴，成績存 D1 | <http://localhost:8716> |
 | [apps/app-builder](apps/app-builder) | AI 網站產生器（Lovable 式）：帳號、AI 對話串流，可產出靜態網頁或全端 Worker + D1 專案並打包下載；每個產生的專案在執行中新增成獨立的應用（`[dynamic]`，rucloud 專用） | <http://localhost:8717> |
 | [apps/boardgame](apps/boardgame) | 棋藝軒：象棋、西洋棋、五子棋、跳棋、大富翁線上對戰（Durable Object + WebSocket hibernation，React 前端） | <http://localhost:8718> |
+| [apps/gip](apps/gip) | 多語言套件搜尋與套件管理 CLI：Lean（lake）、C/C++（conan / CMake FetchContent）各收 GitHub 前 100 名存 D1，Rust / npm / pip 轉接官方 registry；附 Rust 寫的 `gip` CLI | `rucloud dev apps/gip` → <http://localhost:8787> |
 
 ```bash
 rucloud serve examples/rucloud.toml

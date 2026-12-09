@@ -1,0 +1,27 @@
+// wrangler 設定：https://developers.cloudflare.com/workers/wrangler/configuration/
+// 部署到 Cloudflare 前先執行下面兩行建立資料庫，並把輸出的 database_id 填到下面：
+//   npx wrangler d1 create gip-db
+//   npx wrangler d1 execute gip-db --remote --file=schema.sql
+// rucloud：rucloud dev . --d1-init DB=schema.sql
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "gip",
+	"main": "src/worker.js",
+	"compatibility_date": "2025-11-01",
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "gip-db",
+			"database_id": "00000000-0000-0000-0000-000000000000"
+		}
+	],
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		// 只有 /api/* 先進 Worker，網頁與 data/*.json 直接由 Assets 提供
+		"run_worker_first": ["/api/*"]
+	},
+	"observability": {
+		"enabled": true
+	}
+}

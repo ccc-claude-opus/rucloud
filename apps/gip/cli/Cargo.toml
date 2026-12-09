@@ -1,0 +1,21 @@
+[package]
+name = "gip"
+version = "0.1.0"
+edition = "2024"
+description = "gip：Lean（lake）與 C/C++（conan / CMake）的套件管理器，Rust / npm / pip 直接轉接 cargo / npm / pip"
+license = "MIT"
+repository = "https://github.com/ccc-claude-opus/rucloud"
+
+# 獨立的 crate，不屬於 repo 根目錄的 rucloud
+[workspace]
+
+[[bin]]
+name = "gip"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+ureq = { version = "3", features = ["json"] }
+
+[profile.release]
+strip = true

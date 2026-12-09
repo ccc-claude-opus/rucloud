@@ -1,0 +1,2171 @@
+{
+ "eco": "lean",
+ "generated": "2026-12-09T23:33:43Z",
+ "count": 101,
+ "packages": [
+  {
+   "eco": "lean",
+   "name": "mathlib",
+   "repo": "leanprover-community/mathlib4",
+   "description": "The math library of Lean 4",
+   "stars": 4809,
+   "license": "Apache-2.0",
+   "homepage": "https://leanprover-community.github.io/mathlib4_docs",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.37.0-rc2",
+   "reservoir": true,
+   "install": {
+    "lake": "mathlib",
+    "scope": "leanprover-community",
+    "git": "https://github.com/leanprover-community/mathlib4",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "NavierStokesAndEuler",
+   "repo": "openai/NavierStokesAndEuler",
+   "description": "Lean certificates accompanying Navier-Stokes and Euler results",
+   "stars": 2158,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.1.0",
+   "toolchain": "leanprover/lean4:v4.34.0-rc2",
+   "reservoir": true,
+   "install": {
+    "lake": "NavierStokesAndEuler",
+    "scope": "openai",
+    "git": "https://github.com/openai/NavierStokesAndEuler",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "Analysis",
+   "repo": "teorth/analysis",
+   "description": "A Lean companion to Analysis I",
+   "stars": 2022,
+   "license": "Apache-2.0",
+   "homepage": "https://teorth.github.io/analysis/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "Analysis",
+    "scope": "teorth",
+    "git": "https://github.com/teorth/analysis",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "GRH",
+   "repo": "leanprover-community/riemann-hypothesis",
+   "description": "Lean formalization of the Riemann Hypothesis (Alpöge, 2026-11-20) being cleaned up by members of the Lean community.",
+   "stars": 1754,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "GRH",
+    "git": "https://github.com/leanprover-community/riemann-hypothesis",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "formal_conjectures",
+   "repo": "google-deepmind/formal-conjectures",
+   "description": "A collection of formalized statements of conjectures in Lean.",
+   "stars": 1502,
+   "license": "Apache-2.0",
+   "homepage": "https://google-deepmind.github.io/formal-conjectures/",
+   "topics": [
+    "math"
+   ],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.33.1",
+   "reservoir": true,
+   "install": {
+    "lake": "formal_conjectures",
+    "scope": "google-deepmind",
+    "git": "https://github.com/google-deepmind/formal-conjectures",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "FormalPapers",
+   "repo": "google-deepmind/formal-papers",
+   "description": "Open collection of machine-checked mathematical and computer science formalizations in Lean 4",
+   "stars": 1463,
+   "license": "Apache-2.0",
+   "homepage": "https://google-deepmind.github.io/formal-papers/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "FormalPapers",
+    "git": "https://github.com/google-deepmind/formal-papers",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "ryu",
+   "repo": "ulfjack/ryu",
+   "description": "Converts floating point numbers to decimal strings",
+   "stars": 1362,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [
+    "math"
+   ],
+   "branch": "master",
+   "updated": "2026-12-03",
+   "version": "0.1.0",
+   "toolchain": "leanprover/lean4:v4.27.0-rc1",
+   "reservoir": true,
+   "install": {
+    "lake": "ryu",
+    "scope": "ulfjack",
+    "git": "https://github.com/ulfjack/ryu",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "LeanCopilot",
+   "repo": "lean-dojo/LeanCopilot",
+   "description": "LLMs as Copilots for Theorem Proving in Lean",
+   "stars": 1357,
+   "license": "MIT",
+   "homepage": "https://leandojo.org/leancopilot.html",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "LeanCopilot",
+    "scope": "lean-dojo",
+    "git": "https://github.com/lean-dojo/LeanCopilot",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "flt_e2e",
+   "repo": "anthropics/fermats-last-theorem",
+   "description": "",
+   "stars": 1340,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-01",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.33.1",
+   "reservoir": true,
+   "install": {
+    "lake": "flt_e2e",
+    "scope": "anthropics",
+    "git": "https://github.com/anthropics/fermats-last-theorem",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "FLT",
+   "repo": "ImperialCollegeLondon/FLT",
+   "description": "Ongoing Lean formalisation of the proof of Fermat's Last Theorem",
+   "stars": 1070,
+   "license": "Apache-2.0",
+   "homepage": "https://imperialcollegelondon.github.io/FLT/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-08",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0-rc1",
+   "reservoir": true,
+   "install": {
+    "lake": "FLT",
+    "scope": "ImperialCollegeLondon",
+    "git": "https://github.com/ImperialCollegeLondon/FLT",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "Physlib",
+   "repo": "leanprover-community/physlib",
+   "description": "A project to digitalise results from physics into Lean.",
+   "stars": 948,
+   "license": "Apache-2.0",
+   "homepage": "https://physlib.io",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "Physlib",
+    "scope": "leanprover-community",
+    "git": "https://github.com/leanprover-community/physlib",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "cslib",
+   "repo": "leanprover/cslib",
+   "description": "The Lean Computer Science Library (CSLib)",
+   "stars": 897,
+   "license": "Apache-2.0",
+   "homepage": "https://www.cslib.io/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.1.0",
+   "toolchain": "leanprover/lean4:v4.37.0-rc2",
+   "reservoir": true,
+   "install": {
+    "lake": "cslib",
+    "scope": "leanprover",
+    "git": "https://github.com/leanprover/cslib",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "mil",
+   "repo": "leanprover-community/mathematics_in_lean",
+   "description": "The user home repository for the Mathematics in Lean tutorial.",
+   "stars": 649,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.34.0",
+   "reservoir": true,
+   "install": {
+    "lake": "mil",
+    "scope": "leanprover-community",
+    "git": "https://github.com/leanprover-community/mathematics_in_lean",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "tree",
+   "repo": "CocoSgt/riemann-hypothesis-lean",
+   "description": "Mirror of Levent Alpöge's Lean proof of the Riemann Hypothesis (with Claude). All credit to Levent Alpöge. Source: alpo.ge",
+   "stars": 622,
+   "license": "",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-11-20",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "tree",
+    "git": "https://github.com/CocoSgt/riemann-hypothesis-lean",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "equational_theories",
+   "repo": "teorth/equational_theories",
+   "description": "A project to map out the relations between different equational theories of Magmas.",
+   "stars": 573,
+   "license": "Apache-2.0",
+   "homepage": "https://teorth.github.io/equational_theories/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.29.1",
+   "reservoir": true,
+   "install": {
+    "lake": "equational_theories",
+    "scope": "teorth",
+    "git": "https://github.com/teorth/equational_theories",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "paperproof",
+   "repo": "Paper-Proof/paperproof",
+   "description": "Lean theorem proving interface which feels like pen-and-paper proofs.",
+   "stars": 562,
+   "license": "MIT",
+   "homepage": "https://paperproof.xyz",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-02",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.29.0-rc8",
+   "reservoir": true,
+   "install": {
+    "lake": "paperproof",
+    "scope": "Paper-Proof",
+    "git": "https://github.com/Paper-Proof/paperproof",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "scilean",
+   "repo": "lecopivo/SciLean",
+   "description": "Scientific computing in Lean 4",
+   "stars": 558,
+   "license": "Apache-2.0",
+   "homepage": "https://lecopivo.github.io/scientific-computing-lean/",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-08",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.28.0-rc1",
+   "reservoir": true,
+   "install": {
+    "lake": "scilean",
+    "scope": "lecopivo",
+    "git": "https://github.com/lecopivo/SciLean",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "veil",
+   "repo": "verse-lab/veil",
+   "description": "A verifier for automated and interactive proofs about transition systems.",
+   "stars": 480,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.35.0",
+   "reservoir": true,
+   "install": {
+    "lake": "veil",
+    "scope": "verse-lab",
+    "git": "https://github.com/verse-lab/veil",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "glimpseOfLean",
+   "repo": "PatrickMassot/GlimpseOfLean",
+   "description": "An introduction to theorem proving in Lean for the impatient.",
+   "stars": 446,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-08",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.27.0",
+   "reservoir": true,
+   "install": {
+    "lake": "glimpseOfLean",
+    "scope": "PatrickMassot",
+    "git": "https://github.com/PatrickMassot/GlimpseOfLean",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "batteries",
+   "repo": "leanprover-community/batteries",
+   "description": "The \"batteries included\" extended library for the Lean programming language and theorem prover",
+   "stars": 446,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.37.0-rc2",
+   "reservoir": true,
+   "install": {
+    "lake": "batteries",
+    "scope": "leanprover-community",
+    "git": "https://github.com/leanprover-community/batteries",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "verso",
+   "repo": "leanprover/verso",
+   "description": "Lean documentation authoring tool",
+   "stars": 428,
+   "license": "Apache-2.0",
+   "homepage": "https://verso.lean-lang.org/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.37.0-rc2",
+   "reservoir": true,
+   "install": {
+    "lake": "verso",
+    "scope": "leanprover",
+    "git": "https://github.com/leanprover/verso",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "Game",
+   "repo": "leanprover-community/NNG4",
+   "description": "Natural Number Game",
+   "stars": 426,
+   "license": "Apache-2.0",
+   "homepage": "https://adam.math.hhu.de",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "Game",
+    "scope": "leanprover-community",
+    "git": "https://github.com/leanprover-community/NNG4",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "aesop",
+   "repo": "leanprover-community/aesop",
+   "description": "White-box automation for Lean 4",
+   "stars": 426,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.37.0-rc2",
+   "reservoir": true,
+   "install": {
+    "lake": "aesop",
+    "scope": "leanprover-community",
+    "git": "https://github.com/leanprover-community/aesop",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "atlas",
+   "repo": "facebookresearch/atlas-lean",
+   "description": "Large scale formalized mathematics",
+   "stars": 365,
+   "license": "NOASSERTION",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "atlas",
+    "git": "https://github.com/facebookresearch/atlas-lean",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "Arklib",
+   "repo": "Verified-zkEVM/ArkLib",
+   "description": "Formally Verified Arguments of Knowledge in Lean",
+   "stars": 362,
+   "license": "Apache-2.0",
+   "homepage": "http://verified-zkevm.github.io/ArkLib/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "Arklib",
+    "scope": "Verified-zkEVM",
+    "git": "https://github.com/Verified-zkEVM/ArkLib",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "PrimeNumberTheoremAnd",
+   "repo": "AlexKontorovich/PrimeNumberTheoremAnd",
+   "description": "Blueprint for the PNT+ Project",
+   "stars": 360,
+   "license": "Apache-2.0",
+   "homepage": "https://alexkontorovich.github.io/PrimeNumberTheoremAnd/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "PrimeNumberTheoremAnd",
+    "scope": "AlexKontorovich",
+    "git": "https://github.com/AlexKontorovich/PrimeNumberTheoremAnd",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "concrete",
+   "repo": "lambdaclass/concrete",
+   "description": "Experimental systems language with linear ownership, explicit capabilities, and Lean-checked proofs for supported code.",
+   "stars": 354,
+   "license": "Apache-2.0",
+   "homepage": "https://lambdaclass.github.io/concrete/",
+   "topics": [
+    "mlir",
+    "programming-language"
+   ],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "concrete",
+    "git": "https://github.com/lambdaclass/concrete",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "crypto-verification",
+   "repo": "google-deepmind/code-verification",
+   "description": "Verifying Signal's security at the machine-code level",
+   "stars": 344,
+   "license": "NOASSERTION",
+   "homepage": "https://google-deepmind.github.io/code-verification/",
+   "topics": [
+    "formal-verification",
+    "lean"
+   ],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "crypto-verification",
+    "git": "https://github.com/google-deepmind/code-verification",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "alphaproof_nexus",
+   "repo": "google-deepmind/alphaproof-nexus-results",
+   "description": "Lean math proofs generated by AlphaProof Nexus and accompanying natural language prose proofs.",
+   "stars": 338,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-07-21",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "alphaproof_nexus",
+    "git": "https://github.com/google-deepmind/alphaproof-nexus-results",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "StrongPNT",
+   "repo": "math-inc/strongpnt",
+   "description": "",
+   "stars": 330,
+   "license": "",
+   "homepage": "https://math-inc.github.io/strongpnt/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2025-09-11",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "StrongPNT",
+    "git": "https://github.com/math-inc/strongpnt",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "smt",
+   "repo": "ufmg-smite/lean-smt",
+   "description": "Tactics for discharging Lean goals into SMT solvers.",
+   "stars": 327,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-11-28",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "smt",
+    "scope": "ufmg-smite",
+    "git": "https://github.com/ufmg-smite/lean-smt",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "nyxis",
+   "repo": "NyxFoundation/nyxis",
+   "description": "A Lean backend framework whose authorization safety is formally proven. The developer writes only a Cedar schema and policies; handlers are built on Supabase Auth and PostgreSQL.",
+   "stars": 325,
+   "license": "MIT",
+   "homepage": "",
+   "topics": [
+    "access-control",
+    "authorization",
+    "backend-framework",
+    "cedar",
+    "formal-verification",
+    "lean4",
+    "postgresql",
+    "security",
+    "supabase"
+   ],
+   "branch": "main",
+   "updated": "2026-11-11",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "nyxis",
+    "git": "https://github.com/NyxFoundation/nyxis",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "lean4-metaprogramming-book",
+   "repo": "leanprover-community/lean4-metaprogramming-book",
+   "description": "",
+   "stars": 324,
+   "license": "Apache-2.0",
+   "homepage": "https://leanprover-community.github.io/lean4-metaprogramming-book/",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-08",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "lean4-metaprogramming-book",
+    "scope": "leanprover-community",
+    "git": "https://github.com/leanprover-community/lean4-metaprogramming-book",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "Strata",
+   "repo": "strata-org/Strata",
+   "description": "",
+   "stars": 317,
+   "license": "Apache-2.0",
+   "homepage": "https://strata-org.github.io/Strata/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.1.0",
+   "toolchain": "leanprover/lean4:v4.35.0",
+   "reservoir": true,
+   "install": {
+    "lake": "Strata",
+    "scope": "strata-org",
+    "git": "https://github.com/strata-org/Strata",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "proofs_lean",
+   "repo": "stepchowfun/proofs",
+   "description": "My personal repository of formally verified mathematics.",
+   "stars": 315,
+   "license": "MIT",
+   "homepage": "",
+   "topics": [
+    "math"
+   ],
+   "branch": "main",
+   "updated": "2026-12-07",
+   "version": "0.1.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "proofs_lean",
+    "scope": "stepchowfun",
+    "git": "https://github.com/stepchowfun/proofs",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "Foundation",
+   "repo": "FormalizedFormalLogic/Foundation",
+   "description": "Formalization of Mathematical Logic",
+   "stars": 306,
+   "license": "Apache-2.0",
+   "homepage": "https://formalizedformallogic.github.io/Foundation/",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "Foundation",
+    "scope": "FormalizedFormalLogic",
+    "git": "https://github.com/FormalizedFormalLogic/Foundation",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "lean4lean",
+   "repo": "digama0/lean4lean",
+   "description": "Lean 4 kernel / 'external checker' written in Lean 4",
+   "stars": 297,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-07",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "lean4lean",
+    "scope": "digama0",
+    "git": "https://github.com/digama0/lean4lean",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "functorio",
+   "repo": "konne88/functorio",
+   "description": "",
+   "stars": 297,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-11-25",
+   "version": "0.1.0",
+   "toolchain": "leanprover/lean4:v4.20.1",
+   "reservoir": true,
+   "install": {
+    "lake": "functorio",
+    "scope": "konne88",
+    "git": "https://github.com/konne88/functorio",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "SSA",
+   "repo": "opencompl/lean-mlir",
+   "description": "A minimal development of SSA theory",
+   "stars": 291,
+   "license": "",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-07",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:nightly-2025-12-01",
+   "reservoir": true,
+   "install": {
+    "lake": "SSA",
+    "scope": "opencompl",
+    "git": "https://github.com/opencompl/lean-mlir",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "UsLaw",
+   "repo": "lexifina/lean-us-law",
+   "description": "US federal and state law in force, in Lean 4 · Part of global law",
+   "stars": 284,
+   "license": "CC0-1.0",
+   "homepage": "https://github.com/lexifina/global-law",
+   "topics": [
+    "formal-methods",
+    "law",
+    "lean4",
+    "legal-tech",
+    "open-data",
+    "united-states"
+   ],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "UsLaw",
+    "git": "https://github.com/lexifina/lean-us-law",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "perennial",
+   "repo": "mit-pdos/perennial",
+   "description": "Verifying concurrent storage and distributed systems",
+   "stars": 276,
+   "license": "NOASSERTION",
+   "homepage": "",
+   "topics": [
+    "concurrency",
+    "rocq",
+    "verification"
+   ],
+   "branch": "lean",
+   "updated": "2026-12-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "perennial",
+    "git": "https://github.com/mit-pdos/perennial",
+    "rev": "lean"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "iris-lean",
+   "repo": "leanprover-community/iris-lean",
+   "description": "Lean 4 port of Iris, a higher-order concurrent separation logic framework",
+   "stars": 268,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "",
+   "reservoir": true,
+   "install": {
+    "lake": "iris-lean",
+    "scope": "leanprover-community",
+    "git": "https://github.com/leanprover-community/iris-lean",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "formalising-mathematics-2024",
+   "repo": "ImperialCollegeLondon/formalising-mathematics-2024",
+   "description": "Formalising Mathematics; a course for undergraduate mathematicians. Ran between January and March 2024.",
+   "stars": 266,
+   "license": "Apache-2.0",
+   "homepage": "https://www.ma.imperial.ac.uk/~buzzard/xena/formalising-mathematics-2024/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-11-29",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.5.0-rc1",
+   "reservoir": true,
+   "install": {
+    "lake": "formalising-mathematics-2024",
+    "scope": "ImperialCollegeLondon",
+    "git": "https://github.com/ImperialCollegeLondon/formalising-mathematics-2024",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "TauCeti",
+   "repo": "TauCetiProject/TauCeti",
+   "description": "An AIs-welcome Lean library downstream of Mathlib: AI handle the implementation and review, humans write the roadmaps and review rubrics",
+   "stars": 260,
+   "license": "Apache-2.0",
+   "homepage": "https://taucetiproject.org/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-11-01",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0-rc1",
+   "reservoir": true,
+   "install": {
+    "lake": "TauCeti",
+    "scope": "TauCetiProject",
+    "git": "https://github.com/TauCetiProject/TauCeti",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "compfiles",
+   "repo": "dwrensha/compfiles",
+   "description": "Catalog Of Math Problems Formalized In Lean",
+   "stars": 259,
+   "license": "Apache-2.0",
+   "homepage": "https://dwrensha.github.io/compfiles/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.37.0-rc2",
+   "reservoir": true,
+   "install": {
+    "lake": "compfiles",
+    "scope": "dwrensha",
+    "git": "https://github.com/dwrensha/compfiles",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "Comparator",
+   "repo": "leanprover/comparator",
+   "description": "",
+   "stars": 252,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-04",
+   "version": "0.1.0",
+   "toolchain": "leanprover/lean4:v4.35.0",
+   "reservoir": true,
+   "install": {
+    "lake": "Comparator",
+    "scope": "leanprover",
+    "git": "https://github.com/leanprover/comparator",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "PFR",
+   "repo": "teorth/pfr",
+   "description": "Repository for formalization of the Polynomial Freiman Ruzsa conjecture (and related results)",
+   "stars": 248,
+   "license": "Apache-2.0",
+   "homepage": "https://teorth.github.io/pfr/",
+   "topics": [
+    "math",
+    "additive-combinatorics",
+    "information-theory"
+   ],
+   "branch": "master",
+   "updated": "2026-12-07",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.37.0-rc1",
+   "reservoir": true,
+   "install": {
+    "lake": "PFR",
+    "scope": "teorth",
+    "git": "https://github.com/teorth/pfr",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "REPL",
+   "repo": "leanprover-community/repl",
+   "description": "A simple REPL for Lean 4, returning information about errors and sorries.",
+   "stars": 244,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-03",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.37.0-rc2",
+   "reservoir": true,
+   "install": {
+    "lake": "REPL",
+    "scope": "leanprover-community",
+    "git": "https://github.com/leanprover-community/repl",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "TorchLean",
+   "repo": "lean-dojo/TorchLean",
+   "description": "Neural network specification, execution, and verification in Lean 4.",
+   "stars": 241,
+   "license": "MIT",
+   "homepage": "https://lean-dojo.github.io/TorchLean/",
+   "topics": [
+    "machine-learning",
+    "neural-networks",
+    "verification",
+    "autograd",
+    "cuda"
+   ],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.1.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "TorchLean",
+    "scope": "lean-dojo",
+    "git": "https://github.com/lean-dojo/TorchLean",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "SFL",
+   "repo": "plclub/sf-in-lean",
+   "description": "Development repo for translating Software Foundations to Lean",
+   "stars": 238,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-08",
+   "version": "0.1.0",
+   "toolchain": "leanprover/lean4:v4.34.0",
+   "reservoir": true,
+   "install": {
+    "lake": "SFL",
+    "scope": "plclub",
+    "git": "https://github.com/plclub/sf-in-lean",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "proofwidgets",
+   "repo": "leanprover-community/ProofWidgets4",
+   "description": "Helper toolkit for creating your own Lean 4 UserWidgets",
+   "stars": 238,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.37.0-rc2",
+   "reservoir": true,
+   "install": {
+    "lake": "proofwidgets",
+    "scope": "leanprover-community",
+    "git": "https://github.com/leanprover-community/ProofWidgets4",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "LemmaScript",
+   "repo": "midspiral/LemmaScript",
+   "description": "verification toolchain for TypeScript (Tech Preview)",
+   "stars": 230,
+   "license": "MIT",
+   "homepage": "https://lemmascript.org",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.34.0",
+   "reservoir": true,
+   "install": {
+    "lake": "LemmaScript",
+    "scope": "midspiral",
+    "git": "https://github.com/midspiral/LemmaScript",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "avigad-mathematics_in_lean_source",
+   "repo": "avigad/mathematics_in_lean_source",
+   "description": "Source code for the Mathematics in Lean tutorial.",
+   "stars": 228,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-11-22",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.35.0",
+   "reservoir": true,
+   "install": {
+    "lake": "mil",
+    "scope": "avigad",
+    "git": "https://github.com/avigad/mathematics_in_lean_source",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "llmlean",
+   "repo": "cmu-l3/llmlean",
+   "description": "LLMs + Lean, on your laptop or in the cloud",
+   "stars": 227,
+   "license": "MIT",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-04",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.35.0",
+   "reservoir": true,
+   "install": {
+    "lake": "llmlean",
+    "scope": "cmu-l3",
+    "git": "https://github.com/cmu-l3/llmlean",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "ten-proofs",
+   "repo": "openai/ten-proofs",
+   "description": "Lean certificates accompanying ten proofs in mathematics and theoretical computer science",
+   "stars": 223,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-08-05",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "ten-proofs",
+    "git": "https://github.com/openai/ten-proofs",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "con-leche",
+   "repo": "leanprover/con-leche",
+   "description": "An external lean checker with a proof of consistency",
+   "stars": 219,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "con-leche",
+    "git": "https://github.com/leanprover/con-leche",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "Clean",
+   "repo": "Verified-zkEVM/clean",
+   "description": "Lean circuit DSL",
+   "stars": 215,
+   "license": "MIT",
+   "homepage": "https://clean.zksecurity.xyz",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-08",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.35.0",
+   "reservoir": true,
+   "install": {
+    "lake": "Clean",
+    "scope": "Verified-zkEVM",
+    "git": "https://github.com/Verified-zkEVM/clean",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "lean-canadian-law",
+   "repo": "richardsondx/lean-canadian-law",
+   "description": "Canadian federal law in Lean 4: every Act and regulation as structural data, cross-references checked by the Lean kernel, in English and French.",
+   "stars": 213,
+   "license": "NOASSERTION",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "lean-canadian-law",
+    "git": "https://github.com/richardsondx/lean-canadian-law",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "sparkle",
+   "repo": "Verilean/sparkle",
+   "description": "A type-safe, formally verifiable HDL compiler in Lean 4. Inspired by Clash, built for high-assurance hardware synthesis.",
+   "stars": 204,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.2.2",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "sparkle",
+    "scope": "Verilean",
+    "git": "https://github.com/Verilean/sparkle",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "Lean by Example",
+   "repo": "lean-ja/lean-by-example",
+   "description": "プログラミング言語であるとともに定理証明支援系でもある Lean 言語と、その主要なライブラリの使い方を豊富なコード例とともに解説した資料です。",
+   "stars": 203,
+   "license": "",
+   "homepage": "https://lean-ja.github.io/lean-by-example/",
+   "topics": [
+    "manual",
+    "reference",
+    "japanese"
+   ],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.37.0-rc2",
+   "reservoir": true,
+   "install": {
+    "lake": "Lean by Example",
+    "scope": "lean-ja",
+    "git": "https://github.com/lean-ja/lean-by-example",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "auto",
+   "repo": "leanprover-community/lean-auto",
+   "description": "Experiments on automation for Lean",
+   "stars": 200,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-07",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "auto",
+    "scope": "leanprover-community",
+    "git": "https://github.com/leanprover-community/lean-auto",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "RiemannMasullo",
+   "repo": "mccorvie/riemann-masullo",
+   "description": "Lean 4 formalization of A. M. Masullo, The Music of the Primes",
+   "stars": 200,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-08",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "RiemannMasullo",
+    "git": "https://github.com/mccorvie/riemann-masullo",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "VCVio",
+   "repo": "Verified-zkEVM/VCVio",
+   "description": "Machine-checked cryptographic proofs in Lean, built on Mathlib: oracle computations, probability semantics, program logic, and lattice- and hash-based schemes.",
+   "stars": 188,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "VCVio",
+    "scope": "Verified-zkEVM",
+    "git": "https://github.com/Verified-zkEVM/VCVio",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "verbose",
+   "repo": "PatrickMassot/verbose-lean4",
+   "description": "Natural language tactics to teach mathematics using Lean 4",
+   "stars": 183,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.31.0",
+   "reservoir": true,
+   "install": {
+    "lake": "verbose",
+    "scope": "PatrickMassot",
+    "git": "https://github.com/PatrickMassot/verbose-lean4",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "cfsg",
+   "repo": "AxiomMath/CFSG",
+   "description": "A Lean formalization of the Classification of Finite Simple Groups",
+   "stars": 182,
+   "license": "Apache-2.0",
+   "homepage": "https://cfsg.axiommath.ai",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-01",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "cfsg",
+    "git": "https://github.com/AxiomMath/CFSG",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "ntptutorial",
+   "repo": "wellecks/ntptutorial",
+   "description": "Tutorial on neural theorem proving",
+   "stars": 180,
+   "license": "MIT",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-11-15",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:nightly-2023-06-10",
+   "reservoir": true,
+   "install": {
+    "lake": "ntptutorial",
+    "scope": "wellecks",
+    "git": "https://github.com/wellecks/ntptutorial",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "verity",
+   "repo": "lfglabs-dev/verity",
+   "description": "Formally verified smart contracts gives mathematical certainty across all inputs and execution paths. We bet that agents will make full formal verification practical.",
+   "stars": 180,
+   "license": "MIT",
+   "homepage": "https://veritylang.com",
+   "topics": [
+    "ethereum",
+    "evm",
+    "formal-verification",
+    "lean4",
+    "smart-contracts",
+    "verity-lean-stack"
+   ],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "verity",
+    "git": "https://github.com/lfglabs-dev/verity",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "doc-gen4",
+   "repo": "leanprover/doc-gen4",
+   "description": "Document Generator for Lean 4",
+   "stars": 179,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-03",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.37.0-rc2",
+   "reservoir": true,
+   "install": {
+    "lake": "doc-gen4",
+    "scope": "leanprover",
+    "git": "https://github.com/leanprover/doc-gen4",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "epistemic-protocols",
+   "repo": "jongwony/epistemic-protocols",
+   "description": "Epistemic protocols for Claude Code — structure human-AI interaction quality at every decision point - https://epistemic-protocols.com",
+   "stars": 178,
+   "license": "MIT",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.34.0",
+   "reservoir": true,
+   "install": {
+    "lake": "epistemic-protocols",
+    "scope": "jongwony",
+    "git": "https://github.com/jongwony/epistemic-protocols",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "Loom",
+   "repo": "verse-lab/loom",
+   "description": "Loom is a framework for automated generation of foundational multi-modal verifiers. This repository is a mirror with stable snapshots. Submit issues and PRs here.",
+   "stars": 178,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-08",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.24.0",
+   "reservoir": true,
+   "install": {
+    "lake": "Loom",
+    "scope": "verse-lab",
+    "git": "https://github.com/verse-lab/loom",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "primeGaps186",
+   "repo": "openai/PrimeGaps186",
+   "description": "Conditional Lean formalization and numerical certificate for prime gaps at most 186.",
+   "stars": 172,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-09-02",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "primeGaps186",
+    "git": "https://github.com/openai/PrimeGaps186",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "lean-zip",
+   "repo": "kim-em/lean-zip",
+   "description": "",
+   "stars": 166,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-10-03",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "lean-zip",
+    "git": "https://github.com/kim-em/lean-zip",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "loogle",
+   "repo": "nomeata/loogle",
+   "description": "Mathlib search tool",
+   "stars": 163,
+   "license": "Apache-2.0",
+   "homepage": "https://loogle.lean-lang.org/",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-03",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.30.0-rc1",
+   "reservoir": true,
+   "install": {
+    "lake": "loogle",
+    "scope": "nomeata",
+    "git": "https://github.com/nomeata/loogle",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "Stacks",
+   "repo": "AxiomMath/Stacks",
+   "description": "A Lean formalization of the Stacks Project",
+   "stars": 163,
+   "license": "Apache-2.0",
+   "homepage": "https://stacks.axiommath.ai",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-05",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "Stacks",
+    "git": "https://github.com/AxiomMath/Stacks",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "formal-quantum-computation",
+   "repo": "google-deepmind/formal-quantum-computation",
+   "description": "A Lean 4 library for formally specifying and verifying quantum programs, grounded in quantum Hoare logic with classical variables.",
+   "stars": 162,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-11-23",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "formal-quantum-computation",
+    "git": "https://github.com/google-deepmind/formal-quantum-computation",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "VeIR",
+   "repo": "opencompl/veir",
+   "description": "Verified Intermediate Representation",
+   "stars": 160,
+   "license": "NOASSERTION",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "VeIR",
+    "git": "https://github.com/opencompl/veir",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "lean-pool",
+   "repo": "LeanPool/lean-pool",
+   "description": "",
+   "stars": 157,
+   "license": "Apache-2.0",
+   "homepage": "https://leanpool.github.io/lean-pool/",
+   "topics": [
+    "math"
+   ],
+   "branch": "main",
+   "updated": "2026-11-29",
+   "version": "0.1.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "lean-pool",
+    "scope": "LeanPool",
+    "git": "https://github.com/LeanPool/lean-pool",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "llmstep",
+   "repo": "wellecks/llmstep",
+   "description": "llmstep: [L]LM proofstep suggestions in Lean 4.",
+   "stars": 157,
+   "license": "MIT",
+   "homepage": "",
+   "topics": [
+    "llm",
+    "theorem-proving"
+   ],
+   "branch": "master",
+   "updated": "2026-12-06",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.1.0",
+   "reservoir": true,
+   "install": {
+    "lake": "llmstep",
+    "scope": "wellecks",
+    "git": "https://github.com/wellecks/llmstep",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "quantumInfo",
+   "repo": "Timeroot/Lean-QuantumInfo",
+   "description": "Quantum information theory in Lean 4",
+   "stars": 154,
+   "license": "MIT",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-07",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.28.0",
+   "reservoir": true,
+   "install": {
+    "lake": "quantumInfo",
+    "scope": "Timeroot",
+    "git": "https://github.com/Timeroot/Lean-QuantumInfo",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "velvet",
+   "repo": "verse-lab/velvet",
+   "description": "An auto-active program verifier in Lean",
+   "stars": 152,
+   "license": "Apache-2.0",
+   "homepage": "https://velvetprover.dev",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.1.0",
+   "toolchain": "leanprover/lean4:v4.35.0",
+   "reservoir": true,
+   "install": {
+    "lake": "velvet",
+    "scope": "verse-lab",
+    "git": "https://github.com/verse-lab/velvet",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "lib",
+   "repo": "loganrjmurphy/LeanEuclid",
+   "description": "LeanEuclid is a benchmark for autoformalization in the domain of Euclidean geometry, targeting the proof assistant Lean.",
+   "stars": 149,
+   "license": "MIT",
+   "homepage": "http://arxiv.org/abs/2405.17216",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-11-29",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.19.0",
+   "reservoir": true,
+   "install": {
+    "lake": "lib",
+    "scope": "loganrjmurphy",
+    "git": "https://github.com/loganrjmurphy/LeanEuclid",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "yatima",
+   "repo": "argumentcomputer/yatima",
+   "description": "A zero-knowledge Lean4 compiler and kernel",
+   "stars": 149,
+   "license": "MIT",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-11-12",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:nightly-2023-01-10",
+   "reservoir": true,
+   "install": {
+    "lake": "yatima",
+    "scope": "argumentcomputer",
+    "git": "https://github.com/argumentcomputer/yatima",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "FormalisingMathematics2026",
+   "repo": "b-mehta/formalising-mathematics-notes",
+   "description": "Course notes for Formalising Mathematics 2026",
+   "stars": 148,
+   "license": "MIT",
+   "homepage": "https://b-mehta.github.io/formalising-mathematics-notes/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-07",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.32.0",
+   "reservoir": true,
+   "install": {
+    "lake": "FormalisingMathematics2026",
+    "scope": "b-mehta",
+    "git": "https://github.com/b-mehta/formalising-mathematics-notes",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "render",
+   "repo": "kmill/lean4-raytracer",
+   "description": "A simple raytracer written in Lean 4",
+   "stars": 147,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [
+    "raytracing"
+   ],
+   "branch": "master",
+   "updated": "2026-10-25",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.8.0-rc1",
+   "reservoir": true,
+   "install": {
+    "lake": "render",
+    "scope": "kmill",
+    "git": "https://github.com/kmill/lean4-raytracer",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "verso-manual",
+   "repo": "leanprover/reference-manual",
+   "description": "The Lean reference manual",
+   "stars": 147,
+   "license": "Apache-2.0",
+   "homepage": "https://lean-lang.org/doc/reference/latest/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.37.0-rc2",
+   "reservoir": true,
+   "install": {
+    "lake": "verso-manual",
+    "scope": "leanprover",
+    "git": "https://github.com/leanprover/reference-manual",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "Canonical",
+   "repo": "chasenorman/CanonicalLean",
+   "description": "A Lean tactic for Canonical, a search procedure for terms in dependent type theory.",
+   "stars": 146,
+   "license": "MIT",
+   "homepage": "https://chasenorman.com",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-08",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.36.0",
+   "reservoir": true,
+   "install": {
+    "lake": "Canonical",
+    "scope": "chasenorman",
+    "git": "https://github.com/chasenorman/CanonicalLean",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "SLT",
+   "repo": "YuanheZ/lean-stat-learning-theory",
+   "description": "[ICML2026] The first, fully verified, sorry-free, large-scale Lean 4 library for statistical learning theory, covering infrastructures for mordern statistics and learning theory.",
+   "stars": 146,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [
+    "autoformalization",
+    "formal-mathematics",
+    "formalization",
+    "high-dimensional-probability",
+    "high-dimensional-statistics",
+    "icml2026",
+    "lean4",
+    "learning-theory",
+    "machine-learning-theory",
+    "statistical-learning-theory"
+   ],
+   "branch": "main",
+   "updated": "2026-07-15",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "SLT",
+    "git": "https://github.com/YuanheZ/lean-stat-learning-theory",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "principia",
+   "repo": "ndrwnaguib/principia",
+   "description": "Rewriting Principia Mathematica in Lean",
+   "stars": 143,
+   "license": "",
+   "homepage": "https://ndrwnaguib.github.io/principia/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-02-05",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "principia",
+    "git": "https://github.com/ndrwnaguib/principia",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "ZeroToQED",
+   "repo": "sdiehl/zero-to-qed",
+   "description": "From Zero to QED: An informal introduction to formality with Lean 4",
+   "stars": 137,
+   "license": "MIT",
+   "homepage": "https://sdiehl.github.io/zero-to-qed/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-02",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.34.1",
+   "reservoir": true,
+   "install": {
+    "lake": "ZeroToQED",
+    "scope": "sdiehl",
+    "git": "https://github.com/sdiehl/zero-to-qed",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "leancil",
+   "repo": "NethermindEth/LeanCIL",
+   "description": "LeanCIL is a Lean 4 formal verification framework for .NET programs. It enables machine-checked proofs of correctness and safety against compiled Common Intermediate Language (CIL), supporting applications written in C#, F#, and other .NET languages.",
+   "stars": 137,
+   "license": "NOASSERTION",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "leancil",
+    "git": "https://github.com/NethermindEth/LeanCIL",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "cdc_lean",
+   "repo": "openai/cdc-lean",
+   "description": "",
+   "stars": 137,
+   "license": "",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-07-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "cdc_lean",
+    "git": "https://github.com/openai/cdc-lean",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "matrix_cookbook",
+   "repo": "eric-wieser/lean-matrix-cookbook",
+   "description": "The matrix cookbook, proved in the Lean theorem prover",
+   "stars": 136,
+   "license": "MIT",
+   "homepage": "",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-05",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.35.0",
+   "reservoir": true,
+   "install": {
+    "lake": "matrix_cookbook",
+    "scope": "eric-wieser",
+    "git": "https://github.com/eric-wieser/lean-matrix-cookbook",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "Cli",
+   "repo": "leanprover/lean4-cli",
+   "description": "A Lean 4 library for configuring Command Line Interfaces and parsing command line arguments.",
+   "stars": 133,
+   "license": "MIT",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.37.0-rc2",
+   "reservoir": true,
+   "install": {
+    "lake": "Cli",
+    "scope": "leanprover",
+    "git": "https://github.com/leanprover/lean4-cli",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "plausible",
+   "repo": "leanprover-community/plausible",
+   "description": "",
+   "stars": 133,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "0.1.0",
+   "toolchain": "leanprover/lean4:v4.37.0-rc2",
+   "reservoir": true,
+   "install": {
+    "lake": "plausible",
+    "scope": "leanprover-community",
+    "git": "https://github.com/leanprover-community/plausible",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "jixia",
+   "repo": "frenzymath/jixia",
+   "description": "A static analysis tool for Lean 4.",
+   "stars": 132,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-11-23",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.29.0",
+   "reservoir": true,
+   "install": {
+    "lake": "jixia",
+    "scope": "frenzymath",
+    "git": "https://github.com/frenzymath/jixia",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "lnsym",
+   "repo": "leanprover/LNSym",
+   "description": "Armv8 Native Code Symbolic Simulator in Lean",
+   "stars": 131,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-05",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.35.0",
+   "reservoir": true,
+   "install": {
+    "lake": "lnsym",
+    "scope": "leanprover",
+    "git": "https://github.com/leanprover/LNSym",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "EthLib",
+   "repo": "ethereum/EthLib",
+   "description": "Formally verified Ethereum primitives, written in Lean.",
+   "stars": 130,
+   "license": "CC0-1.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "master",
+   "updated": "2026-12-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "EthLib",
+    "git": "https://github.com/ethereum/EthLib",
+    "rev": "master"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "InfinityCosmos",
+   "repo": "emilyriehl/infinity-cosmos",
+   "description": "A blueprint for a formalization of infinity-cosmos theory in Lean.",
+   "stars": 126,
+   "license": "Apache-2.0",
+   "homepage": "https://emilyriehl.github.io/infinity-cosmos/",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-07",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.34.0-rc1",
+   "reservoir": true,
+   "install": {
+    "lake": "InfinityCosmos",
+    "scope": "emilyriehl",
+    "git": "https://github.com/emilyriehl/infinity-cosmos",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "leanaide",
+   "repo": "siddhartha-gadgil/LeanAide",
+   "description": "Tools based on AI for helping with Lean 4",
+   "stars": 125,
+   "license": "Apache-2.0",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-10-19",
+   "version": "0.0.0",
+   "toolchain": "leanprover/lean4:v4.28.0",
+   "reservoir": true,
+   "install": {
+    "lake": "leanaide",
+    "scope": "siddhartha-gadgil",
+    "git": "https://github.com/siddhartha-gadgil/LeanAide",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "LAMR",
+   "repo": "avigad/lamr",
+   "description": "Logic and Mechanized Reasoning",
+   "stars": 125,
+   "license": "",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-01-11",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "LAMR",
+    "git": "https://github.com/avigad/lamr",
+    "rev": "main"
+   }
+  },
+  {
+   "eco": "lean",
+   "name": "leanai",
+   "repo": "ccc-lean/leanai",
+   "description": "leanai — All-in-One AI: making Lean a general-purpose language",
+   "stars": 8,
+   "license": "MIT",
+   "homepage": "",
+   "topics": [],
+   "branch": "main",
+   "updated": "2026-12-09",
+   "version": "",
+   "toolchain": "",
+   "reservoir": false,
+   "install": {
+    "lake": "leanai",
+    "git": "https://github.com/ccc-lean/leanai",
+    "rev": "main"
+   }
+  }
+ ]
+}
