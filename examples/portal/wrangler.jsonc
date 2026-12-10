@@ -1,4 +1,4 @@
-// portal：列出所有範例應用的首頁（只有靜態檔案）
+// portal：rucloud.cc 的首頁：主打 rupm 與作者頁，下面列出範例應用（只有靜態檔案）
 // 連結依目前的網域產生：rucloud.cc → https://myshop.rucloud.cc/；portal.localhost:8700 → http://myshop.localhost:8700/
 {
   "name": "portal",

@@ -129,7 +129,7 @@ flowchart LR
 
 | 範例 | 內容 | `rucloud serve examples/rucloud.toml` 後的網址 |
 |---|---|---|
-| [examples/portal](examples/portal) | 首頁：列出所有範例應用的連結（只有靜態檔案；線上版 <https://rucloud.cc/>） | <http://portal.localhost:8700> |
+| [examples/portal](examples/portal) | 首頁：主打 rupm 套件搜尋與作者頁，範例應用列在下面（只有靜態檔案；線上版 <https://rucloud.cc/>） | <http://portal.localhost:8700> |
 | [examples/showcase](examples/showcase) | 所有綁定一次示範（R2、Queues、Cron、DO、Vectorize、限流、service binding） | <http://localhost:8710> |
 | [examples/hello](examples/hello) | 最小 Worker，給 showcase 的 service binding 呼叫 | <http://hello.localhost:8700> |
 | [examples/chat](examples/chat) | WebSocket 聊天室：每個房間一個 SQLite 型 Durable Object（hibernation API + `ctx.storage.sql`） | <http://localhost:8713> |

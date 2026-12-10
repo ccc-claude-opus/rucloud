@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rucloud 範例</title>
-<meta name="description" content="自架的 Cloudflare Workers 平台 rucloud：所有範例應用">
+<title>rucloud — 自架的 Cloudflare Workers 平台</title>
+<meta name="description" content="自架的 Cloudflare Workers 平台 rucloud：rupm 多語言套件搜尋，以及範例應用">
 <style>
   :root {
     --bg: #f7f7f5; --card: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --line: #e4e4e0;
@@ -27,21 +27,45 @@
   h1 span { color: var(--accent); }
   header p { margin: 0; color: var(--muted); max-width: 680px; }
   header a { color: var(--accent); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+  /* 主打：rupm 與作者頁 */
+  .feature { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 44px; }
+  .hero {
+    display: flex; flex-direction: column; gap: 14px; padding: 28px; border-radius: 18px;
+    background: linear-gradient(135deg, var(--accent-soft), var(--card) 70%); border: 1px solid var(--accent);
+  }
+  .hero .head .icon { width: 56px; height: 56px; font-size: 30px; border-radius: 14px; background: var(--card); }
+  .hero h2 { margin: 0; font-size: clamp(22px, 3.4vw, 28px); }
+  .hero h2 small { display: block; font-size: 15px; font-weight: 500; color: var(--muted); }
+  .hero p { margin: 0; font-size: 16px; }
+  .hero .langs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hero .langs span { background: var(--card); border: 1px solid var(--line); font-size: 13px; padding: 2px 10px; border-radius: 999px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .btn {
+    display: inline-block; padding: 9px 18px; border-radius: 10px; font-weight: 600; text-decoration: none;
+    border: 1px solid var(--accent); color: var(--accent); background: var(--card);
+  }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
+  code.cmd { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--card); border: 1px solid var(--line); padding: 7px 12px; border-radius: 8px; }
+  .side { display: flex; flex-direction: column; gap: 16px; }
+  .section-title { font-size: 15px; font-weight: 600; color: var(--muted); margin: 0 0 12px; display: flex; gap: 10px; align-items: center; }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  @media (max-width: 760px) { .feature { grid-template-columns: 1fr; } }
   .card {
-    display: flex; flex-direction: column; gap: 10px; padding: 20px;
+    display: flex; flex-direction: column; gap: 8px; padding: 14px 16px;
     background: var(--card); border: 1px solid var(--line); border-radius: 14px;
     color: inherit; text-decoration: none; transition: border-color .15s, transform .15s;
   }
   .card:hover, .card:focus-visible { border-color: var(--accent); transform: translateY(-2px); outline: none; }
   .head { display: flex; align-items: center; gap: 12px; }
   .icon {
-    flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
-    background: var(--accent-soft); font-size: 22px;
+    flex: none; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
+    background: var(--accent-soft); font-size: 19px;
   }
-  .name { font-weight: 650; font-size: 18px; }
+  .name { font-weight: 650; font-size: 16px; }
   .host { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
-  .desc { margin: 0; color: var(--text); font-size: 15px; flex: 1; }
+  .desc { margin: 0; color: var(--muted); font-size: 14px; flex: 1; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; }
   .tags span { background: var(--tag); color: var(--muted); font-size: 12px; padding: 2px 8px; border-radius: 999px; }
   footer { margin-top: 40px; color: var(--muted); font-size: 14px; }
@@ -51,13 +75,37 @@
 <body>
 <main>
   <header>
-    <h1>ru<span>cloud</span> 範例</h1>
-    <p>rucloud 是自架的 Cloudflare Workers 平台：Rust 寫基礎建設、Node.js 跑 Worker。下面每個應用都是一個現成的 wrangler 專案，不改程式碼就跑在這台主機上，各自有自己的網域與 HTTPS。
-      原始碼：<a href="https://github.com/ccc-claude-opus/rucloud">github.com/ccc-claude-opus/rucloud</a>
-      ・作者：<a href="https://ccc.rucloud.cc/">陳鍾誠</a></p>
+    <h1>ru<span>cloud</span></h1>
+    <p>自架的 Cloudflare Workers 平台：Rust 寫基礎建設、Node.js 跑 Worker。同一個 wrangler 專案，不改程式碼，既能部署到 Cloudflare，也能部署到自己的主機。
+      原始碼：<a href="https://github.com/ccc-claude-opus/rucloud">github.com/ccc-claude-opus/rucloud</a></p>
   </header>
+
+  <section class="feature">
+    <div class="hero">
+      <div class="head"><div class="icon">📦</div><h2>rupm<small>多語言套件搜尋與管理</small></h2></div>
+      <p>替 Lean、C/C++ 與 Cloudflare Workers / rucloud 應用整理 GitHub 上最重要的套件；Rust、npm、pip 直接轉接官方 registry。用一個指令搜尋、安裝，或把 GitHub 上的應用直接部署到 rucloud；自己的專案也能 <code>rupm publish</code> 收錄進來。</p>
+      <div class="langs"><span>Lean</span><span>C/C++</span><span>Workers 應用</span><span>Rust</span><span>npm</span><span>Python</span></div>
+      <div class="actions">
+        <a class="btn primary" id="rupm-link" href="https://rupm.rucloud.cc/">搜尋套件 →</a>
+        <code class="cmd">cargo install rupm</code>
+        <a class="btn" href="https://github.com/ccc-claude-opus/rupm">GitHub</a>
+      </div>
+    </div>
+    <div class="side">
+      <a class="card" id="ccc-link" href="https://ccc.rucloud.cc/">
+        <div class="head"><div class="icon">👤</div><div><div class="name">作者：陳鍾誠</div><div class="host">ccc.rucloud.cc</div></div></div>
+        <p class="desc">金門大學資工系。用 Rust 與 Lean 從零實作作業系統、編譯器、虛擬機、EDA 與 AI 的開源專案。</p>
+      </a>
+      <a class="card" href="https://github.com/ccc-claude-opus/rucloud">
+        <div class="head"><div class="icon">☁️</div><div><div class="name">部署自己的應用</div><div class="host">cargo install rucloud</div></div></div>
+        <p class="desc">rucloud dev 在本機開發，rucloud deploy 上傳新版本；支援 D1、KV、R2、Durable Objects、Queues、Cron。</p>
+      </a>
+    </div>
+  </section>
+
+  <h2 class="section-title">範例應用</h2>
   <div class="grid" id="apps"></div>
-  <footer>範例在 repo 的 <code>examples/</code>、完整的應用在 <code>apps/</code>；用 <code>rucloud deploy</code> 就能部署自己的應用。</footer>
+  <footer>範例在 repo 的 <code>examples/</code>、完整的應用在 <code>apps/</code>；每個應用都是現成的 wrangler 專案，各自有自己的網域與 HTTPS。也可以用 <code>rupm install app:friendbook</code> 把它們裝到你自己的 rucloud。</footer>
 </main>
 <script>
   const APPS = [
@@ -74,17 +122,19 @@
   ];
   // 依目前的網域產生連結：rucloud.cc → myshop.rucloud.cc；portal.localhost:8700 → myshop.localhost:8700
   const host = location.host.replace(/^portal\./, '');
+  document.getElementById('rupm-link').href = `${location.protocol}//rupm.${host}/`;
+  document.getElementById('ccc-link').href = `${location.protocol}//ccc.${host}/`;
   const el = document.getElementById('apps');
   for (const [name, icon, desc, tags] of APPS) {
     const a = document.createElement('a');
     a.className = 'card';
     a.href = `${location.protocol}//${name}.${host}/`;
     a.innerHTML = `<div class="head"><div class="icon">${icon}</div><div><div class="name"></div><div class="host"></div></div></div>
-      <p class="desc"></p><div class="tags">${tags.map(() => '<span></span>').join('')}</div>`;
+      <p class="desc"></p>`;
     a.querySelector('.name').textContent = name;
     a.querySelector('.host').textContent = `${name}.${host}`;
     a.querySelector('.desc').textContent = desc;
-    a.querySelectorAll('.tags span').forEach((s, i) => { s.textContent = tags[i]; });
+    a.title = tags.join('、');
     el.append(a);
   }
 </script>

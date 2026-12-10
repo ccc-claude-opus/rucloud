@@ -53,6 +53,21 @@
   .work p { margin: 8px 0 10px; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; }
   .tags span { background: var(--tag); color: var(--muted); font-size: 12px; padding: 2px 9px; border-radius: 999px; }
+  .lead { margin: -4px 0 16px; color: var(--muted); }
+  .group { margin: 0 0 22px; }
+  .group h3 { font-size: 15px; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
+  .projs { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .proj {
+    position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 14px; transition: border-color .15s;
+  }
+  .proj:hover, .proj:focus-within { border-color: var(--accent); }
+  .proj .name { font-size: 16px; font-weight: 700; color: var(--text); text-decoration: none; }
+  .proj .name::after { content: ''; position: absolute; inset: 0; border-radius: 14px; } /* 整張卡片都能點 */
+  .proj .name:focus-visible { outline: none; }
+  .proj .repo { font-size: 12.5px; color: var(--muted); }
+  .proj p { margin: 2px 0 0; font-size: 14.5px; line-height: 1.6; }
+  .proj .live { position: relative; z-index: 1; font-size: 13px; align-self: flex-start; }
   .pkgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
   .pkg {
     display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--card);
@@ -88,6 +103,11 @@
       <p class="role">國立金門大學 資訊工程學系 助理教授 · 程式設計、開放原始碼、網站設計（JavaScript / Python / C）</p>
       <div class="links">
         <a href="https://github.com/ccckmit">GitHub</a>
+        <a href="https://github.com/ccc-claude-opus">ccc-claude-opus</a>
+        <a href="https://github.com/ccc-lean">ccc-lean</a>
+        <a href="https://github.com/ccc-compiler">ccc-compiler</a>
+        <a href="https://github.com/cccrust">cccrust</a>
+        <a href="https://github.com/ccc-eda">ccc-eda</a>
         <a href="https://medium.com/@ccckmit">Medium 網誌</a>
         <a href="https://www.youtube.com/user/ccckmit">YouTube</a>
         <a href="mailto:ccc@nqu.edu.tw">ccc@nqu.edu.tw</a>
@@ -97,6 +117,15 @@
 
   <h2>作品</h2>
   <div class="works">
+    <a class="work" href="https://rupm.rucloud.cc/">
+      <div class="icon">📦</div>
+      <div>
+        <h3>rupm 多語言套件搜尋與管理</h3>
+        <div class="url">rupm.rucloud.cc</div>
+        <p>替 Lean、C/C++ 與 Cloudflare Workers / rucloud 應用整理 GitHub 上最重要的套件，Rust、npm、pip 直接轉接官方 registry；命令列工具 <code>cargo install rupm</code> 能搜尋、安裝，也能把自己放在 GitHub 上的專案收錄進來。</p>
+        <div class="tags"><span>Rust CLI</span><span>Lean</span><span>C/C++</span><span>Workers</span><span>rucloud</span></div>
+      </div>
+    </a>
     <a class="work" href="https://ccc-eda.github.io/rueda/web/dist/index.html">
       <div class="icon">🔌</div>
       <div>
@@ -125,6 +154,10 @@
       </div>
     </a>
   </div>
+
+  <h2>開源專案</h2>
+  <p class="lead">近期在 GitHub 上的專案，大多以 Rust 或 Lean 從零實作基礎軟體：作業系統、編譯器、虛擬機、EDA、AI。</p>
+  <div id="projects"></div>
 
   <h2>發佈的套件</h2>
   <div class="pkgs">
@@ -189,6 +222,80 @@
       <li>陳鍾誠，應用退火遺傳演算法解積體電路平面設計問題及其他應用，國立台灣大學資訊工程所碩士論文，1994。</li>
     </ol>
   </details>
+
+  <script>
+  // [repo, 說明, 線上網址（可省略）]
+  const PROJECTS = [
+    ['雲端與開發工具', [
+      ['ccc-claude-opus/rucloud', '自架的 Cloudflare Workers 相容平台：Rust 處理閘道與 D1、KV、R2、Durable Objects 等綁定，Node.js 執行 Worker；本站就跑在上面。', 'https://rucloud.cc/'],
+      ['ccc-claude-opus/rupm', '多語言套件管理器：Lean、C/C++、Workers 應用的索引與安裝，Rust / npm / pip 轉接官方工具，可收錄自己的 GitHub 專案。', 'https://rupm.rucloud.cc/'],
+      ['ccc-claude-opus/agge', '多模型 LLM agent 編排工具：對話、Graph 平行流程、自訂節點與模型，用文字標籤呼叫工具。'],
+    ]],
+    ['Lean', [
+      ['ccc-lean/leanai', '用 Lean 做的一站式 AI 工具包：張量、機器學習、神經網路、資料庫、Web 服務與強化學習環境，讓 Lean 成為通用語言。', 'https://ccc-lean.github.io/leanai/'],
+      ['ccc-lean/rulean', '以 Lean 4 實作的 λRC IR 解譯器：堆積、引用計數、IO 與序列化，能打包成獨立執行的 .ir 檔。'],
+      ['ccc-lean/ruolean', '用 Rust 讀取 Lean 4 的 .olean 並解碼 IR，再以 Cranelift JIT 執行函式。'],
+      ['ccc-lean/leanweb', 'Lean 4 的 Web 框架：HTTP、WebSocket、HTTPS / WSS、路由、爬蟲與限流。'],
+      ['ccc-lean/minimath', 'Lean 4 的迷你數學框架：邏輯、代數、幾何、微積分與測度論，各領域建立公理體系與形式化證明。'],
+      ['ccc-lean/lean-mathlib-books', '24 本繁體中文數學電子教科書（代數、幾何、分析…），每個概念都能展開對照 Lean 4 與 mathlib 原始碼。'],
+    ]],
+    ['作業系統、虛擬機與瀏覽器', [
+      ['ccc-claude-opus/ruos', 'Rust 寫的能力式微核心，核心跑在 WebAssembly 上，內建 pod 隔離、終端與 handle 圖。', 'https://ccc-claude-opus.github.io/ruos/'],
+      ['ccc-claude-opus/ruxos', '類 UNIX 的 Rust 核心，支援 AArch64 與 RISC-V，能掛載 ext4 並執行 Linux 使用者空間程式。'],
+      ['ccc-claude-opus/ruvm', '無外部相依的類 QEMU 模擬器：RISC-V 64 與 AArch64，能啟動未修改的 Debian Linux，支援網路、SMP 與 HVF / KVM 加速。'],
+      ['ccc-claude-opus/ruwebos', '以瀏覽器為介面的作業系統，手機與桌機都能用，整合本機的 Cloudflare 相容伺服器與虛擬機。'],
+      ['ccc-claude-opus/rubrowser', 'Rust 寫成、編譯成 WebAssembly 的瀏覽器，自己渲染 HTML / CSS，在沙箱中執行頁面腳本。'],
+      ['ccc-claude-opus/rujse', 'Rust 寫的 JavaScript 引擎，以即時編譯（JIT）執行腳本。'],
+    ]],
+    ['編譯器與程式語言', [
+      ['ccc-compiler/mini-lean', 'Rust 實作的精簡依賴型別證明引擎：正規化求值判定定義相等，支援隱式引數、歸納型別、模式匹配與商型。'],
+      ['ccc-compiler/mlr', '編譯到 MLIR 的高階語言：五階段降級、反向模式自動微分，編譯器沒有外部相依。'],
+      ['ccc-compiler/rml', '類 ML 的函式式語言，轉譯成 Rust：HM 型別推論、代數資料型別、所有權與移動後使用檢查。'],
+      ['ccc-claude-opus/rupy', '把有型別的 Python 子集轉譯成可讀的 Rust，自動推斷借用或複製，無法保證與 CPython 一致時明確報錯。'],
+      ['ccc-compiler/c6', '約 700 行的 C 語言編譯器：能自我編譯、輸出堆疊機組合語言、除錯追蹤與 JIT 執行。'],
+    ]],
+    ['EDA 與硬體', [
+      ['ccc-eda/rueda', '從 Veryl 硬體描述語言到晶片的 Rust EDA：模擬、合成成閘級電路、電路圖、FPGA（iCE40）與 ASIC（SKY130），可在瀏覽器執行。', 'https://ccc-eda.github.io/rueda/web/dist/index.html'],
+      ['ccc-lean/leaneda', 'Lean 4 的 EDA 工具：把 HLS DSL 轉成形式證明並產生 Veryl，輸出報告與測試向量。'],
+      ['cccrust/eda4', 'Rust 的 EDA 工具鏈：Verilog 解析與轉譯、類比電路模擬，以及 iCE40 FPGA 合成、佈線、位元流產生與燒錄。'],
+      ['cccrust/muse-computer', '用 Meta Muse Spark 1.3 設計的完整電腦系統：作業系統、編譯器與 CPU（Rust + Verilog）。'],
+    ]],
+    ['AI 與資料庫', [
+      ['cccrust/rutorch', '像 PyTorch 的 Rust 神經網路框架：自動微分與張量，CPU 與 Metal 後端，附 XOR、決策邊界與 CharGPT 示範。'],
+      ['ccc-claude-opus/mini-lm', '用 297 個字的受限中文訓練字元級 Transformer 小模型：預訓練、問答微調、對話與網頁翻譯。'],
+      ['cccrust/db6', '可插拔儲存引擎的統一資料庫：記憶體、B-Tree、LSM、SQL、BM25 全文檢索與訊息佇列。'],
+    ]],
+    ['教材', [
+      ['ccckmit/course0', '金門大學資工系課程教材：從零學電腦科學，用 Verilog 做 CPU，用 Python 探索編譯器與機器學習。', 'https://ccckmit.github.io/course0/'],
+      ['ccckmit/computer0', '從零 DIY 電腦技術：作業系統、編譯器、虛擬機、密碼學與 AI，以 C 和 Python 為主。'],
+    ]],
+  ];
+  const box = document.getElementById('projects');
+  for (const [title, items] of PROJECTS) {
+    const g = document.createElement('section');
+    g.className = 'group';
+    g.innerHTML = '<h3></h3><div class="projs"></div>';
+    g.querySelector('h3').textContent = title;
+    for (const [repo, desc, live] of items) {
+      const a = document.createElement('div');
+      a.className = 'proj';
+      a.innerHTML = '<a class="name"></a><span class="repo"></span><p></p>';
+      a.querySelector('.name').href = `https://github.com/${repo}`;
+      a.querySelector('.name').textContent = repo.split('/')[1];
+      a.querySelector('.repo').textContent = `github.com/${repo}`;
+      a.querySelector('p').textContent = desc;
+      if (live) {
+        const l = document.createElement('a');
+        l.className = 'live';
+        l.href = live;
+        l.textContent = `線上版：${live.replace(/^https:\/\//, '').replace(/\/$/, '')}`;
+        a.append(l);
+      }
+      g.querySelector('.projs').append(a);
+    }
+    box.append(g);
+  }
+</script>
 
   <footer>
     資料來源：<a href="https://csie.nqu.edu.tw/p/404-1038-2377.php?Lang=zh-tw">金門大學資工系個人資料頁</a>。本站跑在自架的 <a href="https://rucloud.cc/">rucloud</a> 上。
