@@ -1,5 +1,0 @@
-{
-  "_comment": "一定要收進索引的 GitHub 套件（不管星數、Reservoir 有沒有收錄）。格式 owner/repo。",
-  "lean": ["ccc-lean/leanai"],
-  "cpp": []
-}
