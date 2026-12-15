@@ -28,7 +28,7 @@ say() { printf '\033[1m==> %s\033[0m\n' "$*"; }
 DIR="$(cd "$1" 2>/dev/null && pwd)" || die "找不到資料夾 $1"
 command -v rucloud >/dev/null || die "找不到 rucloud：先執行 cargo install rucloud"
 command -v python3 >/dev/null || die "需要 python3"
-[ -f "$KEY" ] || die "找不到 SSH 金鑰 $KEY（用 RUCLOUD_SSH_KEY 指定）"
+[ -f "$KEY" ] || die "找不到 SSH 金鑰 ${KEY}（用 RUCLOUD_SSH_KEY 指定）"
 SSH=(ssh -i "$KEY" -o BatchMode=yes -o ConnectTimeout=15)
 
 TMP="$(mktemp -d)"
@@ -99,7 +99,7 @@ for a in json.load(sys.stdin):
 case "$KIND" in
   config) die "$NAME 是主機設定檔裡的應用，不能用這個腳本覆蓋（換一個名稱）" ;;
   dynamic) die "$NAME 是 app-builder 產生的專案，不能用這個腳本覆蓋" ;;
-  managed) say "更新 $NAME（之前上傳過）" ;;
+  managed) say "更新 ${NAME}（之前上傳過）" ;;
   *) say "新增 $NAME" ;;
 esac
 
@@ -108,7 +108,7 @@ rucloud deploy "$SRC" --app "$NAME" --admin "$ADMIN" -m "upload-site.sh：$(base
 
 # 第一次連 HTTPS 時主機才申請憑證：先連一次，順便確認網站正常
 URL="https://$NAME.$DOMAIN/"
-say "確認 $URL（第一次會申請憑證，最多等一分鐘）"
+say "確認 ${URL}（第一次會申請憑證，最多等一分鐘）"
 code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$URL" || true)"
 if [ "$code" = "200" ]; then
   say "完成：$URL"
