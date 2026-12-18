@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rucloud — 自架的 Cloudflare Workers 平台</title>
-<meta name="description" content="自架的 Cloudflare Workers 平台 rucloud：rupm 多語言套件搜尋，以及範例應用">
+<meta name="description" content="自架的 Cloudflare Workers 平台 rucloud：rupm 多語言套件搜尋、rusearch 全文搜尋，以及範例應用">
 <style>
   :root {
     --bg: #f7f7f5; --card: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --line: #e4e4e0;
@@ -92,6 +92,10 @@
       </div>
     </div>
     <div class="side">
+      <a class="card" id="search-link" href="https://search.rucloud.cc/">
+        <div class="head"><div class="icon">🔎</div><div><div class="name">rusearch 搜尋</div><div class="host">search.rucloud.cc</div></div></div>
+        <p class="desc">Rust 寫的全文搜尋引擎（Tantivy + 中文 n-gram），Worker + wasm 跑在 rucloud 上。現在索引 1,000 個 Lean 4 GitHub repo，支援片語、tag:、stars:&gt;= 等查詢語法。</p>
+      </a>
       <a class="card" id="ccc-link" href="https://ccc.rucloud.cc/">
         <div class="head"><div class="icon">👤</div><div><div class="name">作者：陳鍾誠</div><div class="host">ccc.rucloud.cc</div></div></div>
         <p class="desc">金門大學資工系。用 Rust 與 Lean 從零實作作業系統、編譯器、虛擬機、EDA 與 AI 的開源專案。</p>
@@ -124,6 +128,7 @@
   const host = location.host.replace(/^portal\./, '');
   document.getElementById('rupm-link').href = `${location.protocol}//rupm.${host}/`;
   document.getElementById('ccc-link').href = `${location.protocol}//ccc.${host}/`;
+  document.getElementById('search-link').href = `${location.protocol}//search.${host}/`;
   const el = document.getElementById('apps');
   for (const [name, icon, desc, tags] of APPS) {
     const a = document.createElement('a');
