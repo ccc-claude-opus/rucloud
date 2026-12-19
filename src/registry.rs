@@ -5,6 +5,7 @@
 
 use crate::app::Slot;
 use crate::config::DomainCfg;
+use crate::native::Native;
 use anyhow::{Result, bail};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, RwLock};
@@ -38,6 +39,9 @@ pub struct Registry {
     dynamic: RwLock<BTreeSet<String>>,
     managed: RwLock<BTreeSet<String>>,
     installed: RwLock<BTreeSet<String>>,
+    /// 原生 sidecar（[[native]]）：名稱 → 程式，網域 → 程式
+    natives: RwLock<BTreeMap<String, Arc<Native>>>,
+    native_hosts: RwLock<HashMap<String, Arc<Native>>>,
     /// 保留的網域（例如管理介面的 [admin] host）：應用不能用，但會申請憑證
     reserved: RwLock<BTreeSet<String>>,
     pub domain: Option<DomainCfg>,
@@ -101,6 +105,11 @@ impl Registry {
             {
                 bail!("網域 {h} 已經給了應用 {}", other.name);
             }
+            if let Some(other) = self.native_hosts.read().unwrap().get(h)
+                && other.name() != name
+            {
+                bail!("網域 {h} 已經給了 native 應用 {}", other.name());
+            }
         }
         Ok(())
     }
@@ -119,6 +128,39 @@ impl Registry {
         for h in hosts {
             map.insert(h, slot.clone());
         }
+    }
+
+    /// 註冊原生 sidecar：網域來自 hosts 與 [domain] 的 <名稱>.<base>
+    pub fn insert_native(&self, native: Arc<Native>) -> Result<()> {
+        let name = native.name().to_string();
+        if self.apps.read().unwrap().contains_key(&name) || self.natives.read().unwrap().contains_key(&name) {
+            bail!("應用名稱重複：{name}");
+        }
+        let mut hosts: Vec<String> = native.cfg.hosts.iter().map(|h| h.to_ascii_lowercase()).collect();
+        if let Some(d) = &self.domain {
+            hosts.push(format!("{name}.{}", d.base.trim_matches('.').to_ascii_lowercase()));
+        }
+        hosts.sort();
+        hosts.dedup();
+        self.check_hosts(&name, &hosts)?;
+        for h in hosts {
+            self.native_hosts.write().unwrap().insert(h, native.clone());
+        }
+        self.natives.write().unwrap().insert(name, native);
+        Ok(())
+    }
+
+    pub fn natives(&self) -> Vec<Arc<Native>> {
+        self.natives.read().unwrap().values().cloned().collect()
+    }
+
+    /// edge 用：先精確比對網域，再用第一段當名稱（rubook.localhost → rubook）
+    pub fn native_by_host(&self, host: &str) -> Option<Arc<Native>> {
+        let host = host.to_ascii_lowercase();
+        if let Some(n) = self.native_hosts.read().unwrap().get(&host) {
+            return Some(n.clone());
+        }
+        self.natives.read().unwrap().get(host.split('.').next().unwrap_or("")).cloned()
     }
 
     pub fn remove(&self, name: &str) -> Option<Arc<Slot>> {
@@ -155,6 +197,7 @@ impl Registry {
     /// 所有應用的網域與保留的網域（自動憑證用）
     pub fn all_hosts(&self) -> Vec<String> {
         let mut v: Vec<String> = self.hosts.read().unwrap().keys().cloned().collect();
+        v.extend(self.native_hosts.read().unwrap().keys().cloned());
         v.extend(self.reserved.read().unwrap().iter().cloned());
         v.sort();
         v
@@ -163,7 +206,9 @@ impl Registry {
     /// 精確比對網域（應用的或保留的）
     pub fn owns_host(&self, host: &str) -> bool {
         let host = host.to_ascii_lowercase();
-        self.hosts.read().unwrap().contains_key(&host) || self.reserved.read().unwrap().contains(&host)
+        self.hosts.read().unwrap().contains_key(&host)
+            || self.native_hosts.read().unwrap().contains_key(&host)
+            || self.reserved.read().unwrap().contains(&host)
     }
 
     pub fn reserve(&self, host: &str) {

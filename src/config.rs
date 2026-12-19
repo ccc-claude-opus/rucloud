@@ -413,6 +413,9 @@ pub struct ServeConfig {
     pub shutdown_timeout: u64,
     #[serde(default, rename = "app")]
     pub apps: Vec<AppEntry>,
+    /// 原生 sidecar：站長自己的原生程式（rubook 等），rucloud 啟動、監督、反向代理
+    #[serde(default, rename = "native")]
+    pub natives: Vec<crate::native::NativeCfg>,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -645,6 +648,13 @@ pub fn load_serve_config(path: &Path) -> Result<ServeConfig> {
             }
         }
     }
+    for n in &mut cfg.natives {
+        if let Some(cwd) = &n.cwd
+            && cwd.is_relative()
+        {
+            n.cwd = Some(base.join(cwd));
+        }
+    }
     Ok(cfg)
 }
 
@@ -701,6 +711,24 @@ id = "x"
         assert!(st.d1_databases.is_empty(), "綁定不會繼承");
         assert_eq!(st.kv_namespaces[0].binding, "KV");
         assert!(load_wrangler(&dir, Some("nope")).is_err());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn parses_native_sidecar() {
+        let dir = std::env::temp_dir().join(format!("rucloud-native-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("rucloud.toml"),
+            "[[native]]\nname = \"rubook\"\ncommand = [\"rubook\", \"--port\", \"8766\"]\nport = 8766\ncwd = \"notebooks\"\n",
+        )
+        .unwrap();
+        let cfg = load_serve_config(&dir.join("rucloud.toml")).unwrap();
+        assert_eq!(cfg.natives.len(), 1);
+        assert_eq!(cfg.natives[0].name, "rubook");
+        assert_eq!(cfg.natives[0].command, ["rubook", "--port", "8766"]);
+        assert!(cfg.natives[0].restart);
+        assert_eq!(cfg.natives[0].cwd.as_deref(), Some(dir.join("notebooks").as_path()));
         let _ = std::fs::remove_dir_all(dir);
     }
 

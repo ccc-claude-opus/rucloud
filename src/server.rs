@@ -175,6 +175,9 @@ pub async fn run(cfg: ServeConfig, dev: bool) -> Result<()> {
     for (slot, _) in &apps {
         registry.insert(slot.clone(), crate::registry::Kind::Config)?;
     }
+    for n in &cfg.natives {
+        registry.insert_native(crate::native::Native::new(n.clone())?)?;
+    }
     let mailer = Arc::new(crate::email::Mailer::open(&state_root, cfg.email.clone())?);
     let ai = Arc::new(crate::ai::Ai::open(&state_root, cfg.ai.clone())?);
     let hub = Arc::new(Hub {
@@ -189,6 +192,14 @@ pub async fn run(cfg: ServeConfig, dev: bool) -> Result<()> {
 
     // 對外的伺服器都掛在 shutdown 上：收到 SIGTERM 就停止收新連線，等進行中的請求做完
     let shutdown = tokio_util::sync::CancellationToken::new();
+    for native in registry.natives() {
+        let host = match &cfg.domain {
+            Some(d) => format!("{}.{}", native.name(), d.base),
+            None => format!("{}.localhost", native.name()),
+        };
+        tracing::info!("[native:{}] {}（127.0.0.1:{}）", native.name(), host, native.cfg.port);
+        tokio::spawn(native.supervise(shutdown.clone()));
+    }
     let mut servers: Vec<tokio::task::JoinHandle<()>> = Vec::new();
     macro_rules! serve {
         ($listener:expr, $svc:expr) => {{

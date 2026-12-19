@@ -66,6 +66,9 @@ pub async fn edge_handler(
         .filter(|(_, p)| p.chars().all(|c| c.is_ascii_digit()))
         .map(|(h, _)| h)
         .unwrap_or(host);
+    if let Some(native) = registry.native_by_host(host) {
+        return native.proxy(req, peer).await;
+    }
     match registry.by_host(host) {
         Some(slot) => handle(&slot.get(), req, peer).await,
         None => (StatusCode::NOT_FOUND, format!("rucloud：沒有應用對應到主機 {host}\n")).into_response(),

@@ -2,6 +2,8 @@
 
 ## 未發布
 
+* **原生 sidecar**（`[[native]]`，rucloud 擴充）：rucloud.toml 宣告站長自己的原生程式（rubook 等），rucloud 啟動、監督、健康檢查、掛了退避重啟，並以子網域反向代理（TLS、Host 分派、ACME 憑證與 Worker 應用共用）。指令是 argv 陣列不經 shell；不可信應用不能宣告。原型限制：WebSocket upgrade 尚未轉接、管理 API 尚未涵蓋。見 [doc/native.md](doc/native.md)。
+
 * 修正：應用的 log 檔（`<state>/<應用>/logs/`）沒有上限，大量請求時會把磁碟寫滿，之後 D1 寫入失敗、整個服務停擺。現在一個應用的 log 檔合計不超過 `log_max_mb`（預設 64 MB）：當天的檔超過四分之一就換成 `YYYY-MM-DD.1.log`，最舊的檔先刪。
 
 ## 1.8.0 — 安裝的應用、寄信、Images、作業系統層級的隔離

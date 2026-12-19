@@ -37,6 +37,7 @@ mod images;
 mod email;
 mod egress;
 mod sandbox;
+mod native;
 mod workflows;
 mod ws;
 
@@ -407,6 +408,7 @@ async fn main() -> Result<()> {
                     (None, None) => None,
                     _ => anyhow::bail!("--tls-cert 和 --tls-key 要一起給"),
                 },
+                natives: vec![],
                 apps: vec![AppEntry {
                     path: app,
                     name: None,
