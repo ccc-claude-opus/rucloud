@@ -150,6 +150,10 @@ impl Registry {
         Ok(())
     }
 
+    pub fn native(&self, name: &str) -> Option<Arc<Native>> {
+        self.natives.read().unwrap().get(name).cloned()
+    }
+
     pub fn natives(&self) -> Vec<Arc<Native>> {
         self.natives.read().unwrap().values().cloned().collect()
     }

@@ -325,12 +325,11 @@ fn valid_dynamic_name(name: &str, prefix: &str) -> Result<()> {
 
 /// 執行中新增的應用清單：dynamic.json（[dynamic]）、managed.json（部署時自動新增的）
 fn list_path(ctx: &Ctx, kind: Kind) -> PathBuf {
-    ctx.state_root
-        .join(match kind {
-            Kind::Dynamic => "dynamic.json",
-            Kind::Installed => "installed.json",
-            _ => "managed.json",
-        })
+    ctx.state_root.join(match kind {
+        Kind::Dynamic => "dynamic.json",
+        Kind::Installed => "installed.json",
+        _ => "managed.json",
+    })
 }
 
 fn read_list(ctx: &Ctx, kind: Kind) -> Vec<String> {
@@ -356,26 +355,29 @@ fn update_list(ctx: &Ctx, kind: Kind, name: &str, present: bool) -> Result<()> {
 /// 執行中新增的應用的設定。path 指到一個空資料夾：沒有 .dev.vars（密鑰用 rucloud secret 設定）。
 /// [dynamic] 的應用另外有自己的沙箱、記憶體與卡住的上限
 /// 限制：(instances, memory_mb, max_block_ms)
-type Limits = (usize, u32, u64);
+type Limits = (usize, u32, u64, Option<u64>);
 
 fn runtime_entry(limits: Option<Limits>, ctx: &Ctx, name: &str) -> Result<crate::config::AppEntry> {
     let source = ctx.state_root.join(name).join("source");
     std::fs::create_dir_all(&source)?;
     let mut v = serde_json::json!({ "path": source, "name": name, "d1_migrate": true, "sandbox": true });
-    if let Some((instances, memory_mb, max_block_ms)) = limits {
+    if let Some((instances, memory_mb, max_block_ms, idle)) = limits {
         v["instances"] = instances.into();
         v["memory_mb"] = memory_mb.into();
         v["max_block_ms"] = max_block_ms.into();
+        if let Some(idle) = idle {
+            v["idle_timeout_secs"] = idle.into();
+        }
     }
     Ok(serde_json::from_value(v)?)
 }
 
 fn dynamic_limits(d: &crate::config::DynamicCfg) -> Limits {
-    (d.instances, d.memory_mb, d.max_block_ms)
+    (d.instances, d.memory_mb, d.max_block_ms, d.idle_timeout_secs)
 }
 
 fn install_entry(i: &crate::config::InstallCfg, ctx: &Ctx, name: &str) -> Result<crate::config::AppEntry> {
-    let mut e = runtime_entry(Some((i.instances, i.memory_mb, i.max_block_ms)), ctx, name)?;
+    let mut e = runtime_entry(Some((i.instances, i.memory_mb, i.max_block_ms, i.idle_timeout_secs)), ctx, name)?;
     e.installed = true;
     e.untrusted = true;
     Ok(e)
@@ -502,8 +504,10 @@ impl Deployer {
     async fn create(&self, name: &str, entry: crate::config::AppEntry, kind: Kind, tar_gz: Vec<u8>, message: String) -> Result<Version> {
         // 已經有資料（例如移除時保留了資料、或原本是設定檔裡的應用）：失敗時不能刪
         let had_state = self.ctx.state_root.join(name).join("versions").is_dir()
-            || std::fs::read_dir(self.ctx.state_root.join(name))
-                .is_ok_and(|d| d.filter_map(|e| e.ok()).any(|e| e.file_name() != "source" && e.file_name() != "versions"));
+            || std::fs::read_dir(self.ctx.state_root.join(name)).is_ok_and(|d| {
+                d.filter_map(|e| e.ok())
+                    .any(|e| e.file_name() != "source" && e.file_name() != "versions")
+            });
         let before = manifest(&self.ctx, name);
         let result = async {
             let (me, n) = (self.clone_handle(), name.to_string());

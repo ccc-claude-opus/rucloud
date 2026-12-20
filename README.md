@@ -90,7 +90,7 @@ flowchart LR
 | `rucloud serve [rucloud.toml]` | 依設定檔同時跑多個應用（正式部署） |
 | `rucloud init [資料夾] -t hello \| typescript \| d1 \| durable-object` | 從範本建立新專案 |
 | `rucloud types [應用資料夾]` | 產生 `Env` 的 TypeScript 型別（worker-configuration.d.ts） |
-| `rucloud check [rucloud.toml \| 應用資料夾]` | 檢查設定（打錯字、找不到的檔案、重複的埠、不支援的 wrangler 欄位） |
+| `rucloud check [rucloud.toml \| 應用資料夾] [--cloudflare]` | 檢查設定（打錯字、找不到的檔案、重複的埠、不支援的 wrangler 欄位）；`--cloudflare` 檢查搬到 Cloudflare 會不會壞，見 [doc/cloudflare.md](doc/cloudflare.md) |
 | `rucloud d1 execute <應用資料夾> <資料庫> --file schema.sql \| --command "SELECT …"` | 對本機 D1 執行 SQL |
 | `rucloud d1 export <應用資料夾> <資料庫> -o dump.sql` | 匯出 D1 |
 | `rucloud d1 migrations create \| list \| apply <應用資料夾> <資料庫>` | D1 migrations（同 wrangler 的格式） |

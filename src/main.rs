@@ -17,9 +17,13 @@ mod config;
 mod d1;
 mod deploy;
 mod durable;
+mod egress;
+mod email;
 mod gateway;
+mod images;
 mod init;
 mod kv;
+mod native;
 mod observe;
 mod pool;
 mod proxy;
@@ -28,16 +32,12 @@ mod r2;
 mod registry;
 mod replicate;
 mod s3;
+mod sandbox;
 mod secrets;
 mod server;
 mod tls;
 mod types;
 mod vectorize;
-mod images;
-mod email;
-mod egress;
-mod sandbox;
-mod native;
 mod workflows;
 mod ws;
 
@@ -149,6 +149,9 @@ enum Cmd {
     Check {
         #[arg(default_value = "rucloud.toml")]
         target: PathBuf,
+        /// 檢查搬到 Cloudflare 會不會壞（rucloud 獨有功能、Cloudflare 不支援的 Node API、rucloud 不支援的綁定）
+        #[arg(long)]
+        cloudflare: bool,
     },
     /// D1 資料庫操作（execute、export、migrations）
     D1 {
@@ -409,6 +412,7 @@ async fn main() -> Result<()> {
                     _ => anyhow::bail!("--tls-cert 和 --tls-key 要一起給"),
                 },
                 natives: vec![],
+                idle_timeout_secs: None,
                 apps: vec![AppEntry {
                     path: app,
                     name: None,
@@ -428,6 +432,7 @@ async fn main() -> Result<()> {
                     log_files: true,
                     log_max_mb: None,
                     do_idle_ms: None,
+                    idle_timeout_secs: None,
                     installed: false,
                     untrusted: false,
                     isolate: false,
@@ -452,8 +457,8 @@ async fn main() -> Result<()> {
             init::create(&dir, &template, name.as_deref(), force)
         }
         Cmd::Types { app, env, output } => types::run(&app, env.as_deref(), output.as_deref()),
-        Cmd::Check { target } => {
-            if !check::run(&target)? {
+        Cmd::Check { target, cloudflare } => {
+            if !check::run(&target, cloudflare)? {
                 std::process::exit(1);
             }
             Ok(())

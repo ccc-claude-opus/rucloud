@@ -33,7 +33,7 @@ test('管理介面與 /stats、/queues', async () => {
     assert.equal(body.token_required, true);
     assert.match(body.version, /^\d+\.\d+\.\d+$/);
     const sc = body.apps.find((a) => a.name === 'showcase');
-    assert.deepEqual(sc.workers, { ready: 2, total: 2, restarts: 0 });
+    assert.deepEqual(sc.workers, { ready: 2, total: 2, sleeping: 0, restarts: 0 });
     assert.ok(sc.requests.worker['2xx'] >= 2);
     assert.ok(sc.requests.asset['2xx'] >= 1, '等待啟動的探測也會打 /');
     assert.equal(sc.cache.enabled, true);

@@ -7,7 +7,8 @@
 //
 // 邊讀邊改：標籤被切在兩段之間時會等下一段；文字節點可能分成好幾次 text()（最後一次 lastInTextNode 是 true）。
 // 選擇器支援 * 標籤 #id .class [attr] [attr=v] [attr^=v] [attr$=v] [attr*=v] [attr~=v] [attr|=v]、後代（空白）與子代（>），
-// 以及 :first-child、:not(簡單選擇器)；不支援 :nth-child 等其他虛擬類別。
+// 以及 :first-child、:first-of-type、:nth-child(an+b)、:nth-of-type(an+b)、:not(簡單選擇器)。
+// 串流處理看不到後面的兄弟元素，所以不支援 :last-child、:only-child、:empty。
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes', 'plaintext']);
@@ -19,8 +20,8 @@ const content = (c, opts) => (opts?.html ? String(c) : escText(c));
 // ---------- 選擇器 ----------
 
 function parseCompound(src) {
-  const c = { tag: null, id: null, classes: [], attrs: [], not: [], firstChild: false };
-  const re = /\*|[a-zA-Z][\w-]*|#[\w-]+|\.[\w-]+|\[\s*([\w:-]+)\s*(?:([~|^$*]?=)\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]*))\s*(i)?\s*)?\]|:first-child|:not\(([^)]*)\)/gy;
+  const c = { tag: null, id: null, classes: [], attrs: [], not: [], firstChild: false, firstOfType: false, nthChild: null, nthOfType: null };
+  const re = /\*|[a-zA-Z][\w-]*|#[\w-]+|\.[\w-]+|\[\s*([\w:-]+)\s*(?:([~|^$*]?=)\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]*))\s*(i)?\s*)?\]|:first-child|:first-of-type|:nth-child\(([^)]*)\)|:nth-of-type\(([^)]*)\)|:not\(([^)]*)\)/gy;
   let m;
   let pos = 0;
   while (pos < src.length) {
@@ -32,17 +33,32 @@ function parseCompound(src) {
     else if (t[0] === '.') c.classes.push(t.slice(1));
     else if (t[0] === '[') c.attrs.push({ name: m[1].toLowerCase(), op: m[2] || null, value: m[3] ?? m[4] ?? m[5] ?? '', ci: !!m[6] });
     else if (t === ':first-child') c.firstChild = true;
-    else if (t.startsWith(':not(')) c.not.push(parseCompound(m[7].trim()));
+    else if (t === ':first-of-type') c.firstOfType = true;
+    else if (t.startsWith(':nth-child(')) c.nthChild = parseNth(m[7]);
+    else if (t.startsWith(':nth-of-type(')) c.nthOfType = parseNth(m[8]);
+    else if (t.startsWith(':not(')) c.not.push(parseCompound(m[9].trim()));
     else c.tag = t.toLowerCase();
     pos = re.lastIndex;
   }
   return c;
 }
 
+// an+b：odd / even / n / -n+3 / 2n+1 / 純數字
+function parseNth(src) {
+  const t = String(src).replace(/\s+/g, '').toLowerCase();
+  if (t === 'odd') return [2, 1];
+  if (t === 'even') return [2, 0];
+  const m = /^([+-]?\d*)n([+-]\d+)?$/.exec(t);
+  if (m) return [m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : Number(m[1]), m[2] ? Number(m[2]) : 0];
+  if (/^[+-]?\d+$/.test(t)) return [0, Number(t)];
+  throw new TypeError(`HTMLRewriter：不支援的 nth 寫法「${src}」`);
+}
+const nthMatch = ([a, b], pos) => (a === 0 ? pos === b : (pos - b) % a === 0 && (pos - b) / a >= 0);
+
 function parseSelector(sel) {
   // 結果：由右到左的 [{compound, combinator}]，combinator 是和「左邊那一個」的關係
   const parts = [];
-  const tokens = sel.trim().replace(/\s*>\s*/g, ' > ').split(/\s+/);
+  const tokens = sel.trim().replace(/\(([^)]*)\)/g, (_, x) => `(${x.replace(/\s+/g, '')})`).replace(/\s*>\s*/g, ' > ').split(/\s+/);
   let comb = ' ';
   for (const tok of tokens) {
     if (tok === '>') { comb = '>'; continue; }
@@ -79,6 +95,9 @@ function compoundMatch(c, node) {
   }
   if (!c.attrs.every((a) => attrMatch(a, el))) return false;
   if (c.firstChild && node.index !== 0) return false;
+  if (c.firstOfType && node.typeIndex !== 0) return false;
+  if (c.nthChild && !nthMatch(c.nthChild, node.index + 1)) return false;
+  if (c.nthOfType && !nthMatch(c.nthOfType, node.typeIndex + 1)) return false;
   if (c.not.some((n) => compoundMatch(n, node))) return false;
   return true;
 }
@@ -325,7 +344,7 @@ class Processor {
     this.out = '';
     this.stack = [];        // { el, index, childCount, skip, pendingAfter }
     this.skipDepth = 0;     // >0：在被移除 / 被替換內容的元素裡面
-    this.root = { childCount: 0 };
+    this.root = { childCount: 0, typeCounts: new Map() };
   }
 
   take() { const o = this.out; this.out = ''; return o; }
@@ -350,7 +369,10 @@ class Processor {
       if (this.skipDepth > 0) { if (!VOID.has(tok.name) && !tok.selfClosing) this.skipDepth++; return; }
       const parent = stack[stack.length - 1] || this.root;
       const el = new Element(tok.name, tok.attrs, tok.selfClosing);
-      const node = { el, index: parent.childCount++, childCount: 0 };
+      parent.typeCounts ??= new Map();
+      const typeIndex = parent.typeCounts.get(tok.name) || 0;
+      parent.typeCounts.set(tok.name, typeIndex + 1);
+      const node = { el, index: parent.childCount++, typeIndex, childCount: 0, typeCounts: new Map() };
       stack.push(node);
       for (const r of this.handlersFor('element')) await r.h.element(el);
       const isVoid = VOID.has(tok.name) || tok.selfClosing;

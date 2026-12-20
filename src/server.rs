@@ -144,6 +144,7 @@ pub async fn run(cfg: ServeConfig, dev: bool) -> Result<()> {
         http,
         dev,
         granted: Arc::new(granted),
+        idle_timeout_secs: cfg.idle_timeout_secs,
     };
     let mut apps: Vec<(Arc<Slot>, &crate::config::AppEntry)> = Vec::new();
     for entry in &cfg.apps {

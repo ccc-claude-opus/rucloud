@@ -2,7 +2,14 @@
 
 ## 未發布
 
-* **原生 sidecar**（`[[native]]`，rucloud 擴充）：rucloud.toml 宣告站長自己的原生程式（rubook 等），rucloud 啟動、監督、健康檢查、掛了退避重啟，並以子網域反向代理（TLS、Host 分派、ACME 憑證與 Worker 應用共用）。指令是 argv 陣列不經 shell；不可信應用不能宣告。原型限制：WebSocket upgrade 尚未轉接、管理 API 尚未涵蓋。見 [doc/native.md](doc/native.md)。
+* **Cloudflare 相容（單機版）**：
+  * `rucloud check --cloudflare`：檢查搬到 Cloudflare 會不會壞（rucloud 獨有功能、wrangler 擴充欄位、Cloudflare 不支援的 Node API），並列出 rucloud 不支援的綁定；新增 [doc/cloudflare.md](doc/cloudflare.md) 對照表。
+  * 資料搬家：`rucloud d1 import`（export 已有，SQL 格式和 wrangler 互通）、`rucloud kv export/import`（JSON）、`rucloud r2 export/import`（tar，含 metadata）。
+  * R2 條件式 put（`onlyIf`，條件不成立回 `null`）；WebSocket `permessage-deflate` 壓縮；HTMLRewriter `:nth-child` / `:nth-of-type` / `:first-of-type`；Durable Object point-in-time recovery 本機快照版（`getCurrentBookmark` / `getBookmarkForTime` / `onNextSessionRestoreBookmark`，不會自動拍快照）。
+  * **scale to zero**：`idle_timeout_secs`（全域 / `[[app]]` / `[dynamic]` / `[install]`，不設 = 不停）閒置停掉 Worker 程序，請求、Cron、佇列、鬧鐘喚醒冷啟動；管理 API 顯示 `sleeping`。
+  * Workers AI 圖片生成（回傳 ReadableStream）、語音合成（`{audio: base64}`）、語音轉文字（whisper）轉發到 OpenAI 相容後端；`[ai]` 可設 `image_model` / `speech_model` / `transcription_model`。
+
+* **原生 sidecar**（`[[native]]`，rucloud 擴充）：rucloud.toml 宣告站長自己的原生程式（rubook 等），rucloud 啟動、監督、健康檢查、掛了退避重啟，並以子網域反向代理（TLS、Host 分派、ACME 憑證與 Worker 應用共用）。指令是 argv 陣列不經 shell；不可信應用不能宣告。WebSocket upgrade 原始 TCP 轉接（live canvas 可用）；管理 API（`/apps`、`/health`、`/stats`、`/metrics`、dashboard）顯示 native 狀態。見 [doc/native.md](doc/native.md)。
 
 * 修正：應用的 log 檔（`<state>/<應用>/logs/`）沒有上限，大量請求時會把磁碟寫滿，之後 D1 寫入失敗、整個服務停擺。現在一個應用的 log 檔合計不超過 `log_max_mb`（預設 64 MB）：當天的檔超過四分之一就換成 `YYYY-MM-DD.1.log`，最舊的檔先刪。
 

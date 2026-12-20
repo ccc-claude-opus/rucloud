@@ -18,7 +18,7 @@ test('health、metrics、logs、tail、log 檔', async () => {
     await fetch(`http://127.0.0.1:${port}/a`);
     const health = await json(`http://127.0.0.1:${admin}/health`);
     assert.equal(health.status, 200);
-    assert.deepEqual(health.body.apps.slow.workers, { ready: 1, total: 1 });
+    assert.deepEqual(health.body.apps.slow.workers, { ready: 1, total: 1, sleeping: 0 });
 
     // tail：開著的時候發請求，要收到 console 與 request 兩種紀錄
     const tail = spawn(BIN, ['tail', 'slow', '--admin', `http://127.0.0.1:${admin}`, '-n', '0', '--json'], { cwd: ROOT });

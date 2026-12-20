@@ -83,30 +83,30 @@ flowchart LR
 
 | 版本 | 主題 | 內容 |
 |---|---|---|
-| 1.9.0 | 相容性看得見 | `rucloud check --cloudflare`；範例標示能在哪裡跑；CI 驗證 wrangler 讀得懂每個範例；`doc/cloudflare.md`；靜態網站的三種放法 |
-| 1.10.0 | 兩邊互相搬家 | D1 / KV / R2 的匯出與匯入；GitHub Actions 部署範本；`rucloud deploy --from github:…` |
-| 2.0.0 | 小主機放很多應用 | 閒置的應用停止 Worker 程序（scale to zero）；個人網站範本 |
+| 1.9.0 ✓ | 相容性看得見 | `rucloud check --cloudflare`；範例標示能在哪裡跑；CI 驗證 wrangler 讀得懂每個範例；`doc/cloudflare.md`；靜態網站的三種放法 |
+| 1.10.0 ✓ | 兩邊互相搬家 | D1 / KV / R2 的匯出與匯入；GitHub Actions 部署範本；`rucloud deploy --from github:…` |
+| 2.0.0 ✓（scale to zero 部分） | 小主機放很多應用 | 閒置的應用停止 Worker 程序（scale to zero）；個人網站範本 |
 
 ### 1.9.0 — 相容性看得見
 
-* **`rucloud check --cloudflare`**：檢查專案搬到 Cloudflare 會不會壞，例如用了只有 rucloud 才有的東西（`[dynamic]`、`rucloud.toml` 才有的設定、Cloudflare 不支援的 Node API），或可能超過 Cloudflare 免費方案的限制（例如很長的串流、大量 CPU）。反過來，也列出 Cloudflare 有、但 rucloud 不支援的綁定。
+* **`rucloud check --cloudflare`** ✓：檢查專案搬到 Cloudflare 會不會壞——rucloud 獨有功能（`[dynamic]`、`[install]`、`[[native]]`、`[replicate]`、`[ai_gateway]`、`[isolation]`）、wrangler 擴充欄位（R2 `event_notifications`、Queues `retry_delay`、Vectorize `metric`）、Cloudflare 不支援的 Node API（`node:child_process`、`node:worker_threads`、`node:dgram`、`node:sqlite`、可寫 `node:fs`、`process.exit`、`__dirname`），並列出 Cloudflare 有、rucloud 不支援的綁定。
 * **範例標示能在哪裡跑**：每個範例都標「Cloudflare ✓ / rucloud ✓」。只能在 rucloud 跑的範例（例如 app-builder 用了 `[dynamic]` 和長時間的 AI 串流）要清楚標出來。
 * **CI 驗證**：每個範例都用 `wrangler deploy --dry-run` 驗證 wrangler 讀得懂。實際部署到 Cloudflare 需要帳號與 token，之後再加。
-* **`doc/cloudflare.md`**：一張表列出每種綁定在兩邊的支援狀況與差異。
+* **`doc/cloudflare.md`** ✓：一張表列出每種綁定在兩邊的支援狀況與差異，含資料搬家指令。
 * **靜態網站的三種放法**（文件）：GitHub Pages、Cloudflare、rucloud 主機，以及各自的 DNS 設定。放在 GitHub Pages 的網站用 CNAME 掛在自己的網域下，流量直接走 GitHub、不經過主機；rucloud 只替屬於應用的網域申請憑證，所以不會跟它衝突。
 * **portal 改成統一的作品清單**：同時列出主機上的應用、放在 GitHub Pages 與 Cloudflare 的網站，每張卡片標示放在哪裡、能在哪裡跑，並附原始碼連結。
 
 ### 1.10.0 — 兩邊互相搬家
 
-* **D1**：`rucloud d1 export` / `import`，格式和 `wrangler d1 export` 相同（SQL 檔），可以在 Cloudflare 與 rucloud 之間互搬。
-* **KV、R2**：匯出與匯入。R2 已經有 S3 相容 API，先寫文件說明怎麼用 rclone 搬。
+* **D1** ✓：`rucloud d1 export` / `import`，格式和 `wrangler d1 export` 相同（SQL 檔），可以在 Cloudflare 與 rucloud 之間互搬。
+* **KV、R2** ✓：`rucloud kv export/import`（JSON，值 base64 含 metadata/expiration）、`rucloud r2 export/import`（tar：manifest.json + 物件內容含 metadata）；R2 也可用 S3 相容 API 配合 rclone 搬（doc/cloudflare.md）。
 * **密鑰**：`rucloud secret` 與 `wrangler secret` 的對照寫進文件。
 * **GitHub Actions 部署範本**：push 之後部署到 GitHub Pages、Cloudflare、rucloud 主機其中一個或多個，原始碼只有一份，改一行設定就能換地方。
 * **`rucloud deploy --from github:擁有者/repo --path 子資料夾`**：直接從 GitHub 拿檔案部署，不必先 clone。
 
 ### 2.0.0 — 小主機放很多應用
 
-* **閒置的應用停止 Worker 程序（scale to zero）**：一段時間沒有請求就停掉，有請求時再啟動，和 Cloudflare 一樣「有請求才執行」。1 GB 的小主機也能放幾十個個人網站與應用；也解決 `[dynamic]` 每個應用多一個 Node 程序、可能吃光記憶體的問題。需要處理冷啟動時間、Durable Object 的狀態、Cron 與佇列（停掉的應用也要能被喚醒）。
+* **閒置的應用停止 Worker 程序（scale to zero）** ✓：`idle_timeout_secs`（全域、`[[app]]`、`[dynamic]`、`[install]` 都可設，0 = 不停；不設 = 不停，預設行為不變）。閒置超過且沒有進行中的請求就停掉程序；請求、Cron、佇列、鬧鐘、service binding 都經 `pool.endpoint()` 喚醒（冷啟動）。Durable Object 狀態在 SQLite 檔，不受影響。管理 API 的 workers 顯示 `sleeping` 數。注意：串流回應與 WebSocket 連線不算進行中請求，閒置時間要設得比它們長。
 * **純靜態的個人網站不啟動 Node**（已經是這樣：只有 assets 的應用由 Rust 直接回應），在文件中強調這是架個人網站的主要用法。
 * **`rucloud init -t site`**：個人網站範本，Cloudflare、rucloud、GitHub Pages 都能部署。
 
@@ -123,6 +123,14 @@ flowchart LR
 * 在 scale to zero 之前，先限制 `[dynamic] max_apps`（例如 5），避免 app-builder 產生的專案吃光 1 GB 的記憶體。
 * 開啟 `[replicate]`，把資料持續備份到 Cloudflare R2：主機上的資料也備份到 Cloudflare。
 * 補上 favicon、Open Graph 預覽，以及各範例「← 所有範例」的回首頁連結。
+
+## 單機版相容缺口（已補）
+
+* R2 條件式 put（`onlyIf`，含 `get` 的時間條件）✓
+* WebSocket `permessage-deflate` ✓
+* HTMLRewriter `:nth-child` / `:nth-of-type` / `:first-of-type` ✓（`:last-child` 等串流做不到）
+* Durable Object point-in-time recovery 本機快照版 ✓（不會自動拍快照）
+* Workers AI 圖片生成 / TTS / STT 轉發 ✓（後端需支援對應 endpoint）
 
 ## 之後再考慮
 

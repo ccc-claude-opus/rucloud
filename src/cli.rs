@@ -73,6 +73,14 @@ pub enum D1Cmd {
         #[arg(long)]
         no_data: bool,
     },
+    /// 匯入 SQL 檔（export 的輸出，或 wrangler d1 export 的檔案）：rucloud d1 import <應用> <資料庫> --file backup.sql
+    Import {
+        #[command(flatten)]
+        app: AppRef,
+        database: String,
+        #[arg(long)]
+        file: PathBuf,
+    },
     /// migrations（和 wrangler d1 migrations 相同的資料夾與紀錄表）
     Migrations {
         #[command(subcommand)]
@@ -146,6 +154,24 @@ pub enum KvCmd {
         #[arg(long)]
         binding: String,
     },
+    /// 匯出整個 namespace 成 JSON（值 base64，含 metadata 與 expiration）
+    Export {
+        #[command(flatten)]
+        app: AppRef,
+        #[arg(long)]
+        binding: String,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
+    /// 從 export 的 JSON 匯入（已過期的略過）
+    Import {
+        #[command(flatten)]
+        app: AppRef,
+        #[arg(long)]
+        binding: String,
+        #[arg(long)]
+        file: PathBuf,
+    },
 }
 
 #[derive(Subcommand)]
@@ -154,6 +180,22 @@ pub enum R2Cmd {
     Object {
         #[command(subcommand)]
         cmd: R2ObjectCmd,
+    },
+    /// 匯出整個 bucket 成 tar（manifest.json + 物件內容，含 metadata）
+    Export {
+        #[command(flatten)]
+        app: AppRef,
+        bucket: String,
+        #[arg(short, long)]
+        output: PathBuf,
+    },
+    /// 從 export 的 tar 匯入
+    Import {
+        #[command(flatten)]
+        app: AppRef,
+        bucket: String,
+        #[arg(long)]
+        file: PathBuf,
     },
 }
 
@@ -242,6 +284,13 @@ pub fn d1(cmd: D1Cmd) -> Result<()> {
                 }
                 None => print!("{sql}"),
             }
+        }
+        D1Cmd::Import { app, database, file } => {
+            let r = app.resolve()?;
+            let (db, path, _) = open_d1(&r, &database)?;
+            let sql = std::fs::read_to_string(&file).with_context(|| format!("讀不到 {}", file.display()))?;
+            let out = db.exec(&sql)?;
+            println!("匯入了 {} 句 SQL（{}）", out["count"], path.display());
         }
         D1Cmd::Migrations {
             cmd: MigrationsCmd::List { app, database },
@@ -342,6 +391,57 @@ pub fn kv(cmd: KvCmd) -> Result<()> {
             let r = app.resolve()?;
             kv_store(&r, &binding)?.delete(&binding, &key)?;
         }
+        KvCmd::Export { app, binding, output } => {
+            use base64::Engine;
+            let r = app.resolve()?;
+            let entries = kv_store(&r, &binding)?.export_all(&binding)?;
+            let items: Vec<Value> = entries
+                .iter()
+                .map(|(k, e)| {
+                    let mut o = json!({ "key": k, "value": base64::engine::general_purpose::STANDARD.encode(&e.value) });
+                    if let Some(m) = &e.metadata {
+                        o["metadata"] = serde_json::from_str(m).unwrap_or(Value::Null);
+                    }
+                    if let Some(t) = e.expiration {
+                        o["expiration"] = json!(t);
+                    }
+                    o
+                })
+                .collect();
+            let text = serde_json::to_string_pretty(&json!({ "binding": binding, "entries": items }))?;
+            match output {
+                Some(f) => {
+                    std::fs::write(&f, text)?;
+                    eprintln!("已匯出 {} 筆到 {}", entries.len(), f.display());
+                }
+                None => println!("{text}"),
+            }
+        }
+        KvCmd::Import { app, binding, file } => {
+            use base64::Engine;
+            let r = app.resolve()?;
+            let kv = kv_store(&r, &binding)?;
+            let doc: Value = serde_json::from_str(&std::fs::read_to_string(&file)?).context("匯入檔要是 kv export 的 JSON")?;
+            let mut n = 0;
+            for e in doc["entries"].as_array().into_iter().flatten() {
+                let (Some(key), Some(val)) = (e["key"].as_str(), e["value"].as_str()) else {
+                    continue;
+                };
+                let exp = e["expiration"].as_i64();
+                if exp.is_some_and(|t| t <= crate::kv::now_secs()) {
+                    continue;
+                }
+                let bytes = base64::engine::general_purpose::STANDARD.decode(val).context("value 不是 base64")?;
+                let meta = if e["metadata"].is_null() {
+                    None
+                } else {
+                    Some(e["metadata"].to_string())
+                };
+                kv.put(&binding, key, &bytes, meta.as_deref(), exp)?;
+                n += 1;
+            }
+            println!("匯入了 {n} 筆");
+        }
     }
     Ok(())
 }
@@ -367,7 +467,94 @@ fn split_path(p: &str) -> Result<(&str, &str)> {
 }
 
 pub fn r2(cmd: R2Cmd) -> Result<()> {
-    let R2Cmd::Object { cmd } = cmd;
+    match cmd {
+        R2Cmd::Export { app, bucket, output } => r2_export(&app, &bucket, &output),
+        R2Cmd::Import { app, bucket, file } => r2_import(&app, &bucket, &file),
+        R2Cmd::Object { cmd } => r2_object(cmd),
+    }
+}
+
+fn r2_export(app: &AppRef, bucket: &str, output: &Path) -> Result<()> {
+    let r = app.resolve()?;
+    let store = r2_store(&r, bucket)?;
+    let mut objects = Vec::new();
+    let mut cursor: Option<String> = None;
+    loop {
+        let page = store.list(bucket, "", 1000, cursor.as_deref(), None)?;
+        objects.extend(page["objects"].as_array().into_iter().flatten().cloned());
+        match page["cursor"].as_str() {
+            Some(c) if page["truncated"] == json!(true) => cursor = Some(c.to_string()),
+            _ => break,
+        }
+    }
+    let file = std::fs::File::create(output)?;
+    let mut tar = tar::Builder::new(file);
+    let manifest = json!({ "bucket": bucket, "objects": objects });
+    let text = serde_json::to_vec_pretty(&manifest)?;
+    let mut h = tar::Header::new_gnu();
+    h.set_size(text.len() as u64);
+    h.set_mode(0o644);
+    tar.append_data(&mut h, "manifest.json", &text[..])?;
+    for (i, o) in objects.iter().enumerate() {
+        let key = o["key"].as_str().unwrap_or("");
+        let path = store.file_path(bucket, key);
+        let mut f = std::fs::File::open(&path).with_context(|| format!("讀不到物件 {key}"))?;
+        let mut h = tar::Header::new_gnu();
+        h.set_size(o["size"].as_u64().unwrap_or(0));
+        h.set_mode(0o644);
+        tar.append_data(&mut h, format!("objects/{i}"), &mut f)?;
+    }
+    tar.finish()?;
+    eprintln!("已匯出 {} 個物件到 {}", objects.len(), output.display());
+    Ok(())
+}
+
+fn r2_import(app: &AppRef, bucket: &str, file: &Path) -> Result<()> {
+    let r = app.resolve()?;
+    let store = r2_store(&r, bucket)?;
+    let mut archive = tar::Archive::new(std::fs::File::open(file)?);
+    let mut manifest: Option<Value> = None;
+    let mut blobs: std::collections::HashMap<String, Vec<u8>> = std::collections::HashMap::new();
+    for entry in archive.entries()? {
+        let mut entry = entry?;
+        let name = entry.path()?.to_string_lossy().into_owned();
+        let mut data = Vec::new();
+        std::io::Read::read_to_end(&mut entry, &mut data)?;
+        if name == "manifest.json" {
+            manifest = Some(serde_json::from_slice(&data).context("manifest.json 格式不對")?);
+        } else {
+            blobs.insert(name, data);
+        }
+    }
+    let manifest = manifest.context("匯入檔裡沒有 manifest.json（要是 r2 export 的 tar）")?;
+    let mut n = 0;
+    for (i, o) in manifest["objects"].as_array().into_iter().flatten().enumerate() {
+        let Some(key) = o["key"].as_str() else { continue };
+        let data = blobs
+            .get(&format!("objects/{i}"))
+            .with_context(|| format!("tar 裡缺少物件 {key} 的內容"))?;
+        let tmp = store.tmp_path();
+        std::fs::write(&tmp, data)?;
+        let etag = o["etag"]
+            .as_str()
+            .map(String::from)
+            .unwrap_or_else(|| hex::encode(<md5::Md5 as md5::Digest>::digest(data)));
+        store.commit(
+            bucket,
+            key,
+            &tmp,
+            data.len() as u64,
+            &etag,
+            &o["httpMetadata"],
+            &o["customMetadata"],
+        )?;
+        n += 1;
+    }
+    println!("匯入了 {n} 個物件");
+    Ok(())
+}
+
+fn r2_object(cmd: R2ObjectCmd) -> Result<()> {
     match cmd {
         R2ObjectCmd::Put {
             app,

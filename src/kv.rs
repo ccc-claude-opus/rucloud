@@ -97,6 +97,25 @@ impl Kv {
         Ok(out)
     }
 
+    /// 匯出整個 namespace（未過期的），給 `rucloud kv export` 用
+    pub fn export_all(&self, ns: &str) -> Result<Vec<(String, Entry)>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare_cached(
+            "SELECT key, value, metadata, expiration FROM kv WHERE ns = ? AND (expiration IS NULL OR expiration > ?) ORDER BY key",
+        )?;
+        let rows = stmt.query_map(params![ns, now_secs()], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                Entry {
+                    value: r.get(1)?,
+                    metadata: r.get(2)?,
+                    expiration: r.get(3)?,
+                },
+            ))
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     pub fn purge_expired(&self) -> Result<usize> {
         let conn = self.conn.lock().unwrap();
         Ok(conn.execute("DELETE FROM kv WHERE expiration IS NOT NULL AND expiration <= ?", [now_secs()])?)

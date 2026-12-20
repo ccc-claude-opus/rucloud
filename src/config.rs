@@ -411,6 +411,9 @@ pub struct ServeConfig {
     /// 收到 SIGTERM 後最多等幾秒讓進行中的請求做完
     #[serde(default = "thirty")]
     pub shutdown_timeout: u64,
+    /// scale to zero：Worker 程序閒置幾秒就停掉，有請求/Cron/佇列/鬧鐘再啟動（冷啟動）。
+    /// 不設 = 不停（預設）；[[app]] 的 idle_timeout_secs 可以覆蓋，0 = 該應用不停
+    pub idle_timeout_secs: Option<u64>,
     #[serde(default, rename = "app")]
     pub apps: Vec<AppEntry>,
     /// 原生 sidecar：站長自己的原生程式（rubook 等），rucloud 啟動、監督、反向代理
@@ -487,6 +490,8 @@ pub struct AppEntry {
     pub cache_mb: Option<usize>,
     /// Durable Object 閒置多久（毫秒）就從記憶體移除；0 = 不移除。預設 60000
     pub do_idle_ms: Option<u64>,
+    /// scale to zero：閒置幾秒停掉 Worker 程序（覆蓋全域 idle_timeout_secs；0 = 不停）
+    pub idle_timeout_secs: Option<u64>,
     /// Worker 的 log 每天寫一個檔（<state>/<應用>/logs/）
     #[serde(default = "yes")]
     pub log_files: bool,
@@ -545,6 +550,8 @@ pub struct DynamicCfg {
     /// 事件迴圈卡住多久（毫秒）就重開程序
     #[serde(default = "dyn_block")]
     pub max_block_ms: u64,
+    /// scale to zero：閒置幾秒停掉 Worker 程序（不設用全域 idle_timeout_secs）
+    pub idle_timeout_secs: Option<u64>,
 }
 
 /// `[install]`：安裝的應用。像手機的 App：程式碼由安裝程式（grant 的應用）取得、檢查後交給 rucloud，
@@ -570,6 +577,8 @@ pub struct InstallCfg {
     pub memory_mb: u32,
     #[serde(default = "install_block")]
     pub max_block_ms: u64,
+    /// scale to zero：閒置幾秒停掉 Worker 程序（不設用全域 idle_timeout_secs）
+    pub idle_timeout_secs: Option<u64>,
 }
 
 /// 安裝的應用的權限（<state>/<應用>/grants.json）

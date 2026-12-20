@@ -17,7 +17,8 @@ import { isIP } from 'node:net';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { HTMLRewriter } from './html-rewriter.mjs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { mkdirSync, rmSync, readFileSync } from 'node:fs';
+import { mkdirSync, rmSync, readFileSync, copyFileSync, readdirSync, existsSync } from 'node:fs';
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { dirname, relative, sep } from 'node:path';
 
 const spec = JSON.parse(process.env.RUCLOUD_SPEC);
@@ -349,21 +350,23 @@ function hibernationEvent(ws, type, props) {
 }
 
 // 在一條已經完成 handshake 的連線上收發 WebSocket 訊框（伺服器端：送出不加遮罩）
-function wsTransport(socket, head, client) {
+function wsTransport(socket, head, client, deflate = false) {
   let buf = head?.length ? Buffer.from(head) : Buffer.alloc(0);
   let frags = [];
   let fragOp = 0;
+  let fragCompressed = false;
   let closeSent = false;
   let done = false;
   const server = client._peer;
   socket.setNoDelay(true);
 
-  const frame = (op, payload) => {
+  const frame = (op, payload, rsv1 = false) => {
     const len = payload.length;
+    const b0 = 0x80 | (rsv1 ? 0x40 : 0) | op;
     let hdr;
-    if (len < 126) hdr = Buffer.from([0x80 | op, len]);
-    else if (len < 65536) { hdr = Buffer.alloc(4); hdr[0] = 0x80 | op; hdr[1] = 126; hdr.writeUInt16BE(len, 2); }
-    else { hdr = Buffer.alloc(10); hdr[0] = 0x80 | op; hdr[1] = 127; hdr.writeBigUInt64BE(BigInt(len), 2); }
+    if (len < 126) hdr = Buffer.from([b0, len]);
+    else if (len < 65536) { hdr = Buffer.alloc(4); hdr[0] = b0; hdr[1] = 126; hdr.writeUInt16BE(len, 2); }
+    else { hdr = Buffer.alloc(10); hdr[0] = b0; hdr[1] = 127; hdr.writeBigUInt64BE(BigInt(len), 2); }
     if (!socket.destroyed) socket.write(Buffer.concat([hdr, payload]));
   };
   const finish = (code, reason, wasClean) => {
@@ -375,10 +378,19 @@ function wsTransport(socket, head, client) {
   const transport = {
     send(data) {
       if (closeSent) return;
-      if (typeof data === 'string') frame(0x1, Buffer.from(data, 'utf8'));
-      else if (data instanceof ArrayBuffer) frame(0x2, Buffer.from(data));
-      else if (ArrayBuffer.isView(data)) frame(0x2, Buffer.from(data.buffer, data.byteOffset, data.byteLength));
-      else frame(0x1, Buffer.from(String(data), 'utf8'));
+      let op = 0x1;
+      let payload;
+      if (typeof data === 'string') payload = Buffer.from(data, 'utf8');
+      else if (data instanceof ArrayBuffer) { op = 0x2; payload = Buffer.from(data); }
+      else if (ArrayBuffer.isView(data)) { op = 0x2; payload = Buffer.from(data.buffer, data.byteOffset, data.byteLength); }
+      else payload = Buffer.from(String(data), 'utf8');
+      // permessage-deflate：每則訊息獨立壓縮（no_context_takeover），去掉尾巴的 00 00 ff ff
+      if (deflate && payload.length >= 64) {
+        const z = deflateRawSync(payload);
+        const cut = z.length >= 4 && z.subarray(z.length - 4).equals(Buffer.from([0, 0, 0xff, 0xff])) ? z.subarray(0, z.length - 4) : z;
+        if (cut.length < payload.length) { frame(op, Buffer.from(cut), true); return; }
+      }
+      frame(op, payload);
     },
     close(code = 1000, reason = '') {
       if (closeSent) return;
@@ -397,7 +409,12 @@ function wsTransport(socket, head, client) {
     else transport.send(m);
   }
 
-  const deliver = (op, payload) => {
+  const deliver = (op, payload, compressed = false) => {
+    if (compressed) {
+      try { payload = inflateRawSync(Buffer.concat([payload, Buffer.from([0, 0, 0xff, 0xff])])); }
+      catch { transport.close(1007, 'invalid compressed message'); socket.destroy(); return; }
+      if (payload.length > MAX_WS_MESSAGE) { transport.close(1009, 'message too big'); socket.destroy(); return; }
+    }
     const data = op === 0x1 ? payload.toString('utf8') : payload.buffer.slice(payload.byteOffset, payload.byteOffset + payload.byteLength);
     server._dispatch('message', { data });
   };
@@ -405,6 +422,7 @@ function wsTransport(socket, head, client) {
     buf = buf.length ? Buffer.concat([buf, chunk]) : chunk;
     while (buf.length >= 2) {
       const fin = (buf[0] & 0x80) !== 0;
+      const rsv1 = (buf[0] & 0x40) !== 0;
       const op = buf[0] & 0x0f;
       const masked = (buf[1] & 0x80) !== 0;
       let len = buf[1] & 0x7f;
@@ -420,10 +438,10 @@ function wsTransport(socket, head, client) {
       buf = buf.subarray(off + len);
       if (op === 0x0) {
         frags.push(payload);
-        if (fin) { deliver(fragOp, Buffer.concat(frags)); frags = []; }
+        if (fin) { deliver(fragOp, Buffer.concat(frags), fragCompressed); frags = []; fragCompressed = false; }
       } else if (op === 0x1 || op === 0x2) {
-        if (fin) deliver(op, payload);
-        else { fragOp = op; frags = [payload]; }
+        if (fin) deliver(op, payload, rsv1);
+        else { fragOp = op; frags = [payload]; fragCompressed = rsv1; }
       } else if (op === 0x8) {
         const code = payload.length >= 2 ? payload.readUInt16BE(0) : 1005;
         const reason = payload.length > 2 ? payload.subarray(2).toString('utf8') : '';
@@ -448,12 +466,15 @@ function acceptLocalWebSocket(req, socket, head, response) {
   const key = req.headers['sec-websocket-key'];
   if (!key) { socket.end('HTTP/1.1 400 Bad Request\r\ncontent-length: 0\r\n\r\n'); return; }
   const accept = createHash('sha1').update(key + WS_GUID).digest('base64');
+  const deflate = /(^|,)\s*permessage-deflate\b/.test(req.headers['sec-websocket-extensions'] || '');
   let out = `HTTP/1.1 101 Switching Protocols\r\nupgrade: websocket\r\nconnection: Upgrade\r\nsec-websocket-accept: ${accept}\r\n`;
+  if (deflate) out += 'sec-websocket-extensions: permessage-deflate; server_no_context_takeover; client_no_context_takeover\r\n';
   response.headers.forEach((v, k) => {
-    if (!/^(upgrade|connection|sec-websocket-accept|content-length|content-type)$/i.test(k)) out += `${k}: ${v}\r\n`;
+    if (!/^(upgrade|connection|sec-websocket-accept|sec-websocket-extensions|content-length|content-type)$/i.test(k)) out += `${k}: ${v}\r\n`;
   });
   socket.write(`${out}\r\n`);
-  wsTransport(socket, head, response.webSocket);
+  if (response.webSocket) response.webSocket.extensions = deflate ? 'permessage-deflate' : '';
+  wsTransport(socket, head, response.webSocket, deflate);
 }
 
 // 回應來自另一個程序（Durable Object、service binding）：兩條連線的位元組直接對接
@@ -700,7 +721,10 @@ class R2Bucket {
       if (!head) return null;
       const c = options.onlyIf;
       const strip = (s) => String(s).replace(/"/g, '');
-      if ((c.etagMatches && strip(c.etagMatches) !== head.etag) || (c.etagDoesNotMatch && strip(c.etagDoesNotMatch) === head.etag)) return head;
+      const up = head.uploaded instanceof Date ? head.uploaded.getTime() : new Date(head.uploaded).getTime();
+      if ((c.etagMatches && strip(c.etagMatches) !== head.etag) || (c.etagDoesNotMatch && strip(c.etagDoesNotMatch) === head.etag)
+        || (c.uploadedBefore && !(up < new Date(c.uploadedBefore).getTime()))
+        || (c.uploadedAfter && !(up > new Date(c.uploadedAfter).getTime()))) return head;
     }
     const q = new URLSearchParams({ key });
     const r = options.range;
@@ -714,11 +738,15 @@ class R2Bucket {
     return new R2ObjectBody(meta, res, range);
   }
   async put(key, value, options = {}) {
-    const opts = encodeURIComponent(JSON.stringify({ httpMetadata: httpMetadataOf(options.httpMetadata), customMetadata: options.customMetadata || {} }));
+    // 條件式 put：onlyIf 條件不成立時回傳 null、不寫入（和 Cloudflare 一樣）
+    const onlyIf = options.onlyIf ? { ...options.onlyIf } : undefined;
+    if (onlyIf) for (const k of ['uploadedBefore', 'uploadedAfter']) if (onlyIf[k] != null) onlyIf[k] = new Date(onlyIf[k]).getTime();
+    const opts = encodeURIComponent(JSON.stringify({ httpMetadata: httpMetadataOf(options.httpMetadata), customMetadata: options.customMetadata || {}, onlyIf }));
     const res = await nativeFetch(`${this.base}/object?key=${enc(key)}`, {
       method: 'PUT', headers: { ...AUTH, 'x-r2-put': opts }, body: toBody(value), duplex: 'half',
     });
-    return new R2Object(await readJson(res));
+    const obj = await readJson(res);
+    return obj === null ? null : new R2Object(obj);
   }
   async delete(keys) {
     await rpc(`${this.base}/delete`, { keys: Array.isArray(keys) ? keys : [keys] }).catch((e) => { if (!/JSON/.test(e.message)) throw e; });
@@ -887,6 +915,9 @@ class DurableObjectStorage {
   async transaction(fn) { return fn(this); }
   transactionSync(fn) { return fn(); }
   async sync() {}
+  async getCurrentBookmark() { throw new Error('Point-in-time recovery 只支援 SQLite 型 Durable Object（migrations 的 new_sqlite_classes）'); }
+  async getBookmarkForTime() { throw new Error('Point-in-time recovery 只支援 SQLite 型 Durable Object（migrations 的 new_sqlite_classes）'); }
+  async onNextSessionRestoreBookmark() { throw new Error('Point-in-time recovery 只支援 SQLite 型 Durable Object（migrations 的 new_sqlite_classes）'); }
   get sql() { throw new Error('SQL is not enabled for this Durable Object class：請在 wrangler 的 migrations 用 new_sqlite_classes 宣告'); }
 }
 
@@ -1094,6 +1125,35 @@ class SqliteDurableObjectStorage {
     }
   }
   async sync() {}
+  // Point-in-time recovery（本機快照版）：getCurrentBookmark 拍一張 SQLite 快照（VACUUM INTO），
+  // getBookmarkForTime 回傳該時間點之前最近的快照（沒有就丟錯；不會自動拍，所以要先呼叫過 getCurrentBookmark），
+  // onNextSessionRestoreBookmark 立刻把資料庫換回快照（下一次存取重新開啟）。快照存在 <db>.pitr/，保留最近 32 張。
+  _pitrDir() { return `${this._file}.pitr`; }
+  async getCurrentBookmark() {
+    const db = this._open();
+    mkdirSync(this._pitrDir(), { recursive: true });
+    const bookmark = `${Date.now()}-${randomBytes(4).toString('hex')}`;
+    db.exec(`VACUUM INTO '${this._pitrDir()}/${bookmark}.sqlite'`);
+    const snaps = readdirSync(this._pitrDir()).filter((f) => f.endsWith('.sqlite')).sort();
+    for (const f of snaps.slice(0, Math.max(0, snaps.length - 32))) rmSync(`${this._pitrDir()}/${f}`, { force: true });
+    return bookmark;
+  }
+  async getBookmarkForTime(time) {
+    const t = time instanceof Date ? time.getTime() : Number(time);
+    const snaps = existsSync(this._pitrDir()) ? readdirSync(this._pitrDir()).filter((f) => f.endsWith('.sqlite')).sort() : [];
+    const ok = snaps.filter((f) => Number(f.split('-')[0]) <= t);
+    if (!ok.length) throw new Error('getBookmarkForTime：這個時間點之前沒有快照（rucloud 只保留 getCurrentBookmark 拍過的快照，不會自動拍）');
+    return ok[ok.length - 1].replace(/\.sqlite$/, '');
+  }
+  async onNextSessionRestoreBookmark(bookmark) {
+    const snap = `${this._pitrDir()}/${String(bookmark).replace(/[^\w-]/g, '')}.sqlite`;
+    if (!existsSync(snap)) throw new Error(`找不到 bookmark ${bookmark} 的快照`);
+    const before = await this.getCurrentBookmark();
+    if (this._db) { this._db.close(); this._db = null; }
+    copyFileSync(snap, this._file);
+    for (const f of [`${this._file}-wal`, `${this._file}-shm`]) rmSync(f, { force: true });
+    return before;
+  }
 }
 
 class DurableObjectState {
@@ -1288,7 +1348,12 @@ function makeSendEmail(name) {
 function makeAi() {
   return {
     async run(model, inputs, options = {}) {
-      if (!inputs?.stream) return rpc(`${B}/ai/run`, { model, inputs });
+      if (!inputs?.stream) {
+        const r = await rpc(`${B}/ai/run`, { model, inputs });
+        // 圖片生成：Cloudflare 回傳 ReadableStream（PNG 位元組）
+        if (r && r.$rucloud_image) return new Response(Buffer.from(r.$rucloud_image, 'base64')).body;
+        return r;
+      }
       // 串流：回傳 SSE 的 ReadableStream（data: {"response":"…"}），和 Workers AI 一樣
       const res = await nativeFetch(`${B}/ai/run`, { method: 'POST', headers: { ...AUTH, 'content-type': 'application/json' }, body: JSON.stringify({ model, inputs }) });
       if (!res.ok) await readJson(res);

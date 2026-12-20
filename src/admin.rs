@@ -175,18 +175,32 @@ async fn health(State(admin): S) -> Response {
         .into_iter()
         .map(|(name, slot)| {
             let a = slot.get();
-            let workers = a.pool.as_ref().map(|p| json!({ "ready": p.ready_count(), "total": p.len() }));
+            let workers = a
+                .pool
+                .as_ref()
+                .map(|p| json!({ "ready": p.ready_count(), "total": p.len(), "sleeping": p.sleeping_count() }));
             (name, json!({ "workers": workers }))
+        })
+        .collect();
+    let natives: BTreeMap<String, serde_json::Value> = admin
+        .apps
+        .natives()
+        .iter()
+        .map(|n| {
+            (
+                n.name().to_string(),
+                json!({ "healthy": n.healthy(), "pid": n.pid(), "restarts": n.restarts() }),
+            )
         })
         .collect();
     if admin.draining.load(Ordering::Relaxed) {
         return (
             StatusCode::SERVICE_UNAVAILABLE,
-            axum::Json(json!({ "status": "draining", "apps": apps })),
+            axum::Json(json!({ "status": "draining", "apps": apps, "natives": natives })),
         )
             .into_response();
     }
-    axum::Json(json!({ "status": "ok", "apps": apps })).into_response()
+    axum::Json(json!({ "status": "ok", "apps": apps, "natives": natives })).into_response()
 }
 
 async fn metrics(State(admin): S) -> Response {
@@ -213,6 +227,12 @@ async fn metrics(State(admin): S) -> Response {
             c.api.stats().1
         ));
     }
+    out.push_str("# HELP rucloud_native_healthy native 程式健康檢查（1 通過、0 失敗）\n# TYPE rucloud_native_healthy gauge\n");
+    out.push_str("# HELP rucloud_native_restarts_total native 程式重啟次數\n# TYPE rucloud_native_restarts_total counter\n");
+    for n in admin.apps.natives() {
+        out.push_str(&format!("rucloud_native_healthy{{app=\"{}\"}} {}\n", n.name(), n.healthy() as u8));
+        out.push_str(&format!("rucloud_native_restarts_total{{app=\"{}\"}} {}\n", n.name(), n.restarts()));
+    }
     out.push_str("# HELP rucloud_queue_messages 佇列裡的訊息數\n# TYPE rucloud_queue_messages gauge\n");
     let q = admin.queues.clone();
     for (queue, n) in tokio::task::spawn_blocking(move || q.depth()).await.unwrap_or_default() {
@@ -222,7 +242,8 @@ async fn metrics(State(admin): S) -> Response {
 }
 
 async fn apps(State(admin): S) -> axum::Json<serde_json::Value> {
-    axum::Json(json!(
+    let mut list: Vec<serde_json::Value> = admin.apps.natives().iter().map(|n| n.status()).collect();
+    list.extend(
         admin
             .apps
             .all()
@@ -239,8 +260,9 @@ async fn apps(State(admin): S) -> axum::Json<serde_json::Value> {
                     "version": crate::deploy::manifest(&admin.deployer.ctx, n).current,
                 })
             })
-            .collect::<Vec<_>>()
-    ))
+            .collect::<Vec<_>>(),
+    );
+    axum::Json(json!(list))
 }
 
 #[derive(Deserialize)]
@@ -253,19 +275,27 @@ fn not_found(app: &str) -> Response {
 }
 
 async fn logs(State(admin): S, Path(app): Path<String>, Query(q): Query<LogQuery>) -> Response {
-    match admin.apps.get(&app) {
-        Some(a) => axum::Json(a.shared.logs.recent(q.n.unwrap_or(100))).into_response(),
-        None => not_found(&app),
+    if let Some(a) = admin.apps.get(&app) {
+        return axum::Json(a.shared.logs.recent(q.n.unwrap_or(100))).into_response();
     }
+    if let Some(n) = admin.apps.native(&app) {
+        return axum::Json(n.logs.recent(q.n.unwrap_or(100))).into_response();
+    }
+    not_found(&app)
 }
 
 async fn tail(State(admin): S, Path(app): Path<String>, Query(q): Query<LogQuery>) -> Response {
-    let Some(a) = admin.apps.get(&app) else {
+    // Worker 應用或 native 程式，log 介面相同
+    let logs = if let Some(a) = admin.apps.get(&app) {
+        a.shared.logs.clone()
+    } else if let Some(n) = admin.apps.native(&app) {
+        n.logs.clone()
+    } else {
         return not_found(&app);
     };
     // 先訂閱再取最近的紀錄，中間進來的不會漏掉（頂多重複一筆）
-    let rx = a.shared.logs.subscribe();
-    let recent = a.shared.logs.recent(q.n.unwrap_or(20));
+    let rx = logs.subscribe();
+    let recent = logs.recent(q.n.unwrap_or(20));
     let head = futures_util::stream::iter(
         recent
             .into_iter()
@@ -627,11 +657,10 @@ async fn stats(State(admin): S) -> Response {
             m["dir"] = json!(a.dir);
             m["version"] = json!(crate::deploy::manifest(&admin.deployer.ctx, name).current);
             m["hosts"] = json!(admin.apps.hosts_of(name));
-            m["workers"] = json!(
-                a.pool
-                    .as_ref()
-                    .map(|p| json!({ "ready": p.ready_count(), "total": p.len(), "restarts": p.restarts() }))
-            );
+            m["workers"] =
+                json!(a.pool.as_ref().map(
+                    |p| json!({ "ready": p.ready_count(), "total": p.len(), "sleeping": p.sleeping_count(), "restarts": p.restarts() })
+                ));
             m["cache"] = json!({
                 "enabled": c.edge.is_some(),
                 "hits": c.hits.load(Ordering::Relaxed),
@@ -656,6 +685,7 @@ async fn stats(State(admin): S) -> Response {
         "draining": admin.draining.load(Ordering::Relaxed),
         "token_required": admin.token.is_some(),
         "apps": apps,
+        "natives": admin.apps.natives().iter().map(|n| n.status()).collect::<Vec<_>>(),
     }))
     .into_response()
 }

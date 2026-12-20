@@ -284,10 +284,51 @@ async fn r2_put(State(hub): S, Path((app, binding)): Path<(String, String)>, Que
     } else {
         json!({})
     };
+    // 條件式 put（onlyIf）：條件不成立回 null、不寫入（和 Cloudflare 一樣）
+    if opts["onlyIf"].is_object() {
+        let cond = opts["onlyIf"].clone();
+        let (b3, k3) = (b.clone(), key.clone());
+        let head = blocking({
+            let r2 = r2.clone();
+            move || r2.head(&b3, &k3)
+        })
+        .await?;
+        if !r2_condition(&cond, head.as_ref()) {
+            let _ = std::fs::remove_file(&tmp);
+            return Ok(Json(Value::Null));
+        }
+    }
     let (b2, k2) = (b.clone(), key.clone());
     let obj = blocking(move || r2.commit(&b, &key, &tmp, got.size, &got.md5, &http, &custom)).await?;
     crate::r2::notify(&app, &hub.queues, &b2, "PutObject", &k2, Some(&obj));
     Ok(Json(obj))
+}
+
+/// R2 的 onlyIf 條件：etagMatches / etagDoesNotMatch / uploadedBefore / uploadedAfter。
+/// 物件不存在時 etagMatches 與時間條件不成立、etagDoesNotMatch 成立（可以建立）
+fn r2_condition(cond: &Value, head: Option<&Value>) -> bool {
+    let strip = |v: &Value| v.as_str().map(|s| s.replace('"', ""));
+    if let Some(want) = strip(&cond["etagMatches"])
+        && head.and_then(|h| h["etag"].as_str()) != Some(want.as_str())
+    {
+        return false;
+    }
+    if let Some(want) = strip(&cond["etagDoesNotMatch"])
+        && head.and_then(|h| h["etag"].as_str()) == Some(want.as_str())
+    {
+        return false;
+    }
+    let uploaded = head.and_then(|h| h["uploaded"].as_i64());
+    for (key, before) in [("uploadedBefore", true), ("uploadedAfter", false)] {
+        if let Some(t) = cond[key].as_i64() {
+            match uploaded {
+                Some(u) if before && u < t => {}
+                Some(u) if !before && u > t => {}
+                _ => return false,
+            }
+        }
+    }
+    true
 }
 
 async fn r2_delete(State(hub): S, Path((app, binding)): Path<(String, String)>, Query(q): Query<R2Query>) -> R<StatusCode> {
@@ -417,7 +458,10 @@ async fn queue_send(State(hub): S, Path((app, queue)): Path<(String, String)>, J
     // only to the queues the app produces to (its wrangler config), not to any name
     let app = hub.app(&app)?;
     if !app.cfg.queues.producers.iter().any(|p| p.queue == queue) {
-        return Err(ApiError(StatusCode::FORBIDDEN, format!("{} 沒有佇列 {queue} 的生產者綁定", app.name)));
+        return Err(ApiError(
+            StatusCode::FORBIDDEN,
+            format!("{} 沒有佇列 {queue} 的生產者綁定", app.name),
+        ));
     }
     let queues = hub.queues.clone();
     let msgs = body["messages"].as_array().cloned().unwrap_or_default();
@@ -676,7 +720,12 @@ async fn service(State(hub): S, Path((app, binding)): Path<(String, String)>, mu
 
 /// 綁定設定的 props（JSON 字串），給目標應用的 ctx.props
 fn target_props(services: &[crate::config::ServiceCfg], binding: &str) -> Option<String> {
-    services.iter().find(|s| s.binding == binding)?.props.as_ref().map(|p| p.to_string())
+    services
+        .iter()
+        .find(|s| s.binding == binding)?
+        .props
+        .as_ref()
+        .map(|p| p.to_string())
 }
 
 // ---------- Workflows ----------

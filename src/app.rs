@@ -57,6 +57,8 @@ pub struct Ctx {
     pub dev: bool,
     /// [dynamic] 的 grant：應用名稱 → 額外放進 env 的變數（RUCLOUD_ADMIN_URL、RUCLOUD_DYNAMIC_TOKEN）
     pub granted: Arc<BTreeMap<String, BTreeMap<String, String>>>,
+    /// 全域 scale to zero 閒置秒數（rucloud.toml 的 idle_timeout_secs）
+    pub idle_timeout_secs: Option<u64>,
 }
 
 /// 跨版本不變的東西：換版時新舊 Worker 程序會同時存在一下子，token 要相同；計數與 log 也要接續
@@ -158,7 +160,11 @@ impl Slot {
             // 每個應用一把自己的 token：Worker 只能用它存取自己的綁定
             token: format!("{:032x}", rand::random::<u128>()),
             metrics: Arc::default(),
-            logs: Arc::new(crate::observe::Logs::new(&name, entry.log_files.then(|| state.join("logs")), entry.log_max_mb.unwrap_or(64) << 20)),
+            logs: Arc::new(crate::observe::Logs::new(
+                &name,
+                entry.log_files.then(|| state.join("logs")),
+                entry.log_max_mb.unwrap_or(64) << 20,
+            )),
         };
         let app = App::load(entry, ctx, code_dir, &name, &shared)?;
         Ok(Arc::new(Slot {
@@ -276,7 +282,10 @@ impl App {
         });
         let logs = shared.logs.clone();
         // npm 套件的 exports 條件和 wrangler 打包時一樣：workerd、worker、browser（Node 自己的 node、import 也在）
-        let mut node_args: Vec<String> = ["workerd", "worker", "browser"].iter().map(|c| format!("--conditions={c}")).collect();
+        let mut node_args: Vec<String> = ["workerd", "worker", "browser"]
+            .iter()
+            .map(|c| format!("--conditions={c}"))
+            .collect();
         if entry.sandbox {
             // 可讀：應用資料夾、rucloud 的執行環境；可寫：SQLite 型 Durable Object 的資料夾
             let runtime_dir = ctx.host_js.parent().unwrap_or(&ctx.host_js);
@@ -309,8 +318,13 @@ impl App {
                 ctx.sandbox.clone().unwrap(),
                 crate::sandbox::Cage {
                     app: name.clone(),
-                    ro: [runtime_dir, dir.clone()].into_iter().chain(entry.allow_read.iter().cloned()).collect(),
-                    rw: std::iter::once(state.join("do-sqlite")).chain(entry.allow_write.iter().cloned()).collect(),
+                    ro: [runtime_dir, dir.clone()]
+                        .into_iter()
+                        .chain(entry.allow_read.iter().cloned())
+                        .collect(),
+                    rw: std::iter::once(state.join("do-sqlite"))
+                        .chain(entry.allow_write.iter().cloned())
+                        .collect(),
                     egress,
                     allow_connect: {
                         // 設定的，加上 rucloud 給它的管理 API（[dynamic]、[install] 的 grant）
@@ -344,6 +358,10 @@ impl App {
                     cage,
                     token: token.clone(),
                     logs: logs.clone(),
+                    idle_timeout: match entry.idle_timeout_secs.or(ctx.idle_timeout_secs) {
+                        Some(0) | None => None,
+                        Some(secs) => Some(std::time::Duration::from_secs(secs)),
+                    },
                 },
                 entry.instances,
             )

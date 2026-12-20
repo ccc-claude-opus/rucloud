@@ -25,7 +25,7 @@ impl Report {
     }
 }
 
-pub fn run(target: &Path) -> anyhow::Result<bool> {
+pub fn run(target: &Path, cloudflare: bool) -> anyhow::Result<bool> {
     let mut r = Report::default();
     let cfg = if target.is_dir() {
         println!("應用 {}", target.display());
@@ -46,6 +46,9 @@ pub fn run(target: &Path) -> anyhow::Result<bool> {
 
     check_node(&mut r);
     check_ports(&cfg, &mut r);
+    if cloudflare {
+        check_cloudflare_cfg(&cfg, &mut r);
+    }
 
     let mut names: HashMap<String, usize> = HashMap::new();
     let mut hosts: HashMap<String, String> = HashMap::new();
@@ -60,7 +63,7 @@ pub fn run(target: &Path) -> anyhow::Result<bool> {
                 r.err(&format!("host {h} 同時給了 {other} 和 {name}"));
             }
         }
-        if let Some(svcs) = check_app(entry, &mut r) {
+        if let Some(svcs) = check_app(entry, &mut r, cloudflare) {
             for s in svcs {
                 services.push((name.clone(), s));
             }
@@ -207,7 +210,11 @@ fn check_ports(cfg: &ServeConfig, r: &mut Report) {
             "安裝的應用：最多 {} 個，每個 {} MB；可以綁定到 {}",
             i.max_apps,
             i.memory_mb,
-            if i.services.is_empty() { "（沒有）".to_string() } else { i.services.join("、") }
+            if i.services.is_empty() {
+                "（沒有）".to_string()
+            } else {
+                i.services.join("、")
+            }
         ));
     }
     if let Some(rp) = &cfg.replicate {
@@ -236,7 +243,7 @@ fn check_ports(cfg: &ServeConfig, r: &mut Report) {
 }
 
 /// 回傳這個應用的 service binding 目標
-fn check_app(entry: &AppEntry, r: &mut Report) -> Option<Vec<String>> {
+fn check_app(entry: &AppEntry, r: &mut Report, cloudflare: bool) -> Option<Vec<String>> {
     let dir = match entry.path.canonicalize() {
         Ok(d) => d,
         Err(_) => {
@@ -255,7 +262,16 @@ fn check_app(entry: &AppEntry, r: &mut Report) -> Option<Vec<String>> {
         }
     };
     for (key, why) in config::unsupported_keys(&dir, entry.env.as_deref()) {
-        r.warn(&format!("wrangler 設定的 {key}：{why}"));
+        if cloudflare {
+            r.warn(&format!(
+                "Cloudflare 有、rucloud 不支援的綁定/設定 {key}：{why}（在 Cloudflare 可以用，搬回 rucloud 不行）"
+            ));
+        } else {
+            r.warn(&format!("wrangler 設定的 {key}：{why}"));
+        }
+    }
+    if cloudflare {
+        check_cloudflare_app(&dir, entry, &w, r);
     }
     let routes = w.route_hosts();
     if !routes.is_empty() {
@@ -309,4 +325,139 @@ fn check_app(entry: &AppEntry, r: &mut Report) -> Option<Vec<String>> {
         r.ok(&format!("Durable Objects：{}", classes.join("、")));
     }
     Some(w.services.iter().map(|s| s.service.clone()).collect())
+}
+
+/// `check --cloudflare`：rucloud.toml 裡 Cloudflare 沒有的東西
+fn check_cloudflare_cfg(cfg: &ServeConfig, r: &mut Report) {
+    println!("\nCloudflare 相容性（搬到 Cloudflare 會不會壞）");
+    let mut only = Vec::new();
+    if cfg.dynamic.is_some() {
+        only.push("[dynamic] 執行中新增應用");
+    }
+    if cfg.install.is_some() {
+        only.push("[install] 安裝的應用");
+    }
+    if !cfg.natives.is_empty() {
+        only.push("[[native]] 原生 sidecar");
+    }
+    if cfg.replicate.is_some() {
+        only.push("[replicate] 持續複寫");
+    }
+    if cfg.ai_gateway.is_some() {
+        only.push("[ai_gateway] AI Gateway 代理");
+    }
+    if cfg.s3.is_some() {
+        only.push("[s3] R2 的 S3 相容 API（Cloudflare 要另外開 R2 S3 token）");
+    }
+    if cfg.isolation.is_some() {
+        only.push("[isolation] 作業系統層級隔離");
+    }
+    if cfg.email.is_some() {
+        only.push("[email] SMTP 寄信設定（Cloudflare 用 Email Routing 驗證的地址）");
+    }
+    for o in &only {
+        r.warn(&format!("rucloud 獨有、Cloudflare 沒有：{o}"));
+    }
+    if only.is_empty() {
+        r.ok("rucloud.toml 沒有用到 rucloud 獨有的功能");
+    }
+    r.ok("Cloudflare 有、rucloud 不支援的綁定見 doc/cloudflare.md（Containers、Browser Rendering、Tail Workers、Workers for Platforms、mTLS、Secrets Store、Pipelines、VPC services、unsafe）");
+}
+
+/// Cloudflare 不支援或行為不同的 Node API（rucloud 等同永遠開著 nodejs_compat 且是真的 Node）
+const CF_NODE_UNSUPPORTED: &[(&str, &str)] = &[
+    ("node:child_process", "Cloudflare 不能開子程序"),
+    ("child_process", "Cloudflare 不能開子程序"),
+    ("node:worker_threads", "Cloudflare 不支援 worker_threads"),
+    ("worker_threads", "Cloudflare 不支援 worker_threads"),
+    ("node:cluster", "Cloudflare 不支援 cluster"),
+    ("node:dgram", "Cloudflare 不支援 UDP（dgram）"),
+    ("node:fs", "Cloudflare 的檔案系統是唯讀的虛擬檔案系統，寫入與大部分 fs 操作會失敗"),
+    (
+        "node:fs/promises",
+        "Cloudflare 的檔案系統是唯讀的虛擬檔案系統，寫入與大部分 fs 操作會失敗",
+    ),
+    (
+        "node:sqlite",
+        "Cloudflare 沒有 node:sqlite；請用 D1 或 Durable Object 的 SQLite storage",
+    ),
+    ("node:inspector", "Cloudflare 不支援 inspector"),
+    ("node:vm", "Cloudflare 不支援 node:vm（eval / new Function 也受限）"),
+    ("process.exit", "Cloudflare 沒有 process.exit"),
+    ("__dirname", "Cloudflare 沒有 __dirname / __filename"),
+    ("__filename", "Cloudflare 沒有 __dirname / __filename"),
+];
+
+fn check_cloudflare_app(dir: &Path, entry: &AppEntry, w: &config::Wrangler, r: &mut Report) {
+    // wrangler 設定裡的 rucloud 擴充欄位
+    if let Ok(raw) = config::load_wrangler_value(dir, entry.env.as_deref()) {
+        let text = raw.to_string();
+        for (key, why) in [
+            (
+                "event_notifications",
+                "R2 事件通知在 Cloudflare 要用 wrangler r2 bucket notification 設定，wrangler 設定裡沒有這個欄位",
+            ),
+            ("retry_delay", "Queues consumer 的 retry_delay 是 rucloud 擴充，Cloudflare 會忽略"),
+            ("\"metric\"", "Vectorize 的 metric 是 rucloud 擴充；Cloudflare 在建立索引時指定"),
+        ] {
+            if text.contains(key) {
+                r.warn(&format!("rucloud 擴充欄位 {key}：{why}"));
+            }
+        }
+    }
+    if !entry.sandbox {
+        r.warn("sandbox = false：程式碼可能用了 Cloudflare 沒有的檔案/子程序存取");
+    }
+    if w.compatibility_date.is_none() {
+        r.warn("wrangler 設定沒有 compatibility_date，Cloudflare 部署時需要");
+    }
+    // 掃原始碼（不進 node_modules）
+    let mut hits = 0;
+    scan_source(dir, dir, r, &mut hits);
+    if hits == 0 {
+        r.ok("原始碼沒有掃到 Cloudflare 不支援的 Node API");
+    }
+}
+
+fn scan_source(root: &Path, dir: &Path, r: &mut Report, hits: &mut usize) {
+    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    for e in rd.flatten() {
+        let p = e.path();
+        let name = e.file_name().to_string_lossy().into_owned();
+        if p.is_dir() {
+            if !matches!(name.as_str(), "node_modules" | ".git" | ".rucloud" | "dist" | "target") {
+                scan_source(root, &p, r, hits);
+            }
+            continue;
+        }
+        let ext = p.extension().and_then(|x| x.to_str()).unwrap_or("");
+        if !matches!(ext, "js" | "mjs" | "cjs" | "ts" | "mts" | "tsx" | "jsx") {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(&p) else { continue };
+        for (pat, why) in CF_NODE_UNSUPPORTED {
+            // node:child_process 已報過就不要再報 child_process
+            if !pat.starts_with("node:") && text.contains(&format!("node:{pat}")) {
+                continue;
+            }
+            if text.contains(pat) {
+                *hits += 1;
+                let rel = p.strip_prefix(root).unwrap_or(&p).display();
+                r.warn(&format!("{rel} 用了 {pat}：{why}"));
+            }
+        }
+        if text.contains("RUCLOUD_") {
+            *hits += 1;
+            let rel = p.strip_prefix(root).unwrap_or(&p).display();
+            r.warn(&format!("{rel} 讀了 RUCLOUD_* 環境變數，Cloudflare 上不會有"));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn cf_node_list_covers_child_process() {
+        assert!(super::CF_NODE_UNSUPPORTED.iter().any(|(p, _)| *p == "node:child_process"));
+    }
 }

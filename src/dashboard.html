@@ -200,7 +200,13 @@
           <dt>程序重開</dt><dd>${w ? w.restarts : '—'}</dd>
           <dt>快取命中</dt><dd>${hitRate}</dd>
         </dl></div>`;
-    }).join('') || '<p class="muted">沒有應用</p>';
+    }).join('') + (stats.natives || []).map((n) => `<div class="card">
+        <h3>${esc(n.name)} <span class="badge ${n.healthy ? 'ok' : 'warn'}">native ${n.healthy ? '健康' : '未通過'}</span></h3>
+        <dl class="kv">
+          <dt>指令</dt><dd>${esc((n.command || []).join(' '))}</dd>
+          <dt>本機埠</dt><dd>127.0.0.1:${n.port}</dd>
+          <dt>pid / 重啟</dt><dd>${n.pid ?? '—'} / ${n.restarts}</dd>
+        </dl></div>`).join('') || '<p class="muted">沒有應用</p>';
     document.querySelectorAll('.card.app').forEach((c) => { c.onclick = () => select(c.dataset.app); });
     if (current) renderDetail();
   }

@@ -20,19 +20,33 @@ pub fn is_upgrade(headers: &HeaderMap) -> bool {
 
 /// 把 upgrade 請求轉給 Worker 程序的 Unix socket。headers 是已經整理好（含內部標頭）的請求標頭。
 pub async fn tunnel(
-    mut req: Request,
+    req: Request,
     sock: &std::path::Path,
     path: &str,
     headers: &HeaderMap,
     gauge: Option<std::sync::Arc<crate::observe::Metrics>>,
 ) -> Result<Response<Body>> {
+    let stream = UnixStream::connect(sock).await.context("連不到 Worker 程序")?;
+    tunnel_stream(req, stream, path, headers, "worker", gauge).await
+}
+
+/// 把 upgrade 請求轉給一條已連上的串流（Worker 的 Unix socket 或 native 程式的 TCP）。
+/// host 是寫進轉發請求的 Host 標頭。
+pub async fn tunnel_stream<S>(
+    mut req: Request,
+    mut stream: S,
+    path: &str,
+    headers: &HeaderMap,
+    host: &str,
+    gauge: Option<std::sync::Arc<crate::observe::Metrics>>,
+) -> Result<Response<Body>>
+where
+    S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
+{
     let upgrade = req.headers().get(header::UPGRADE).cloned();
     let on_upgrade = hyper::upgrade::on(&mut req);
 
-    let mut head = format!(
-        "{} {path} HTTP/1.1\r\nhost: worker\r\nconnection: Upgrade\r\n",
-        req.method()
-    );
+    let mut head = format!("{} {path} HTTP/1.1\r\nhost: {host}\r\nconnection: Upgrade\r\n", req.method());
     if let Some(u) = upgrade.as_ref().and_then(|u| u.to_str().ok()) {
         head.push_str(&format!("upgrade: {u}\r\n"));
     }
@@ -49,7 +63,6 @@ pub async fn tunnel(
     }
     head.push_str("\r\n");
 
-    let mut stream = UnixStream::connect(sock).await.context("連不到 Worker 程序")?;
     stream.write_all(head.as_bytes()).await?;
 
     // 讀回應標頭
@@ -59,12 +72,12 @@ pub async fn tunnel(
             break i;
         }
         if buf.len() > MAX_HEAD {
-            bail!("Worker 的回應標頭太長");
+            bail!("對方的回應標頭太長");
         }
         let mut chunk = [0u8; 4096];
         let n = stream.read(&mut chunk).await?;
         if n == 0 {
-            bail!("Worker 在回應前就關閉了連線");
+            bail!("對方在回應前就關閉了連線");
         }
         buf.extend_from_slice(&chunk[..n]);
     };
@@ -75,7 +88,7 @@ pub async fn tunnel(
         .next()
         .and_then(|l| l.split(' ').nth(1))
         .and_then(|s| s.parse().ok())
-        .context("Worker 的回應格式不對")?;
+        .context("對方的回應格式不對")?;
     let mut builder = Response::builder().status(StatusCode::from_u16(status)?);
     let mut content_length = None;
     for line in lines {

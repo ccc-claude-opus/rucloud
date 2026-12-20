@@ -4,7 +4,7 @@
 use anyhow::{Result, bail};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU16, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Command;
@@ -26,13 +26,32 @@ pub struct WorkerSpec {
     pub max_block: Option<Duration>,
     pub token: String,
     pub logs: Arc<crate::observe::Logs>,
+    /// scale to zero：閒置這麼久（且沒有進行中的請求）就停掉程序，下次 endpoint() 再啟動
+    pub idle_timeout: Option<Duration>,
 }
 
 /// 一個 Worker 程序：它的 Unix socket，和連到那個 socket 的 HTTP client
+/// 進行中請求的計數守衛：endpoint() 回傳的 Endpoint 帶著它，drop 時遞減。
+/// scale to zero 只在計數為 0 且閒置夠久時才停程序
+#[derive(Clone)]
+struct Guard(Arc<AtomicUsize>);
+impl Guard {
+    fn new(c: Arc<AtomicUsize>) -> Self {
+        c.fetch_add(1, Ordering::Relaxed);
+        Self(c)
+    }
+}
+impl Drop for Guard {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
 #[derive(Clone)]
 pub struct Endpoint {
     pub client: reqwest::Client,
     pub sock: Arc<PathBuf>,
+    _guard: Option<Guard>,
 }
 
 impl Endpoint {
@@ -44,7 +63,11 @@ impl Endpoint {
             .pool_max_idle_per_host(256)
             .build()
             .expect("Unix socket 的 HTTP client");
-        Self { client, sock: Arc::new(sock) }
+        Self {
+            client,
+            sock: Arc::new(sock),
+            _guard: None,
+        }
     }
 
     /// 請求這個程序的網址（主機名稱沒有意義，連線走 socket）
@@ -72,6 +95,13 @@ pub struct Pool {
     restart: watch::Sender<u64>,
     stop: tokio_util::sync::CancellationToken,
     restarts: std::sync::atomic::AtomicU64,
+    /// scale to zero：每個程序最後一次被 endpoint() 取用的時間（unix 毫秒）
+    last_used: Vec<AtomicU64>,
+    in_flight: Vec<Arc<AtomicUsize>>,
+    /// 睡著的程序（被閒置停掉、等喚醒）
+    sleeping: Vec<AtomicBool>,
+    wake: Notify,
+    idle_timeout: Option<Duration>,
 }
 
 /// 啟動失敗的原因：spawn 只回「No such file or directory」，不說是哪個檔案不見了。
@@ -115,6 +145,11 @@ impl Pool {
             restart,
             stop: tokio_util::sync::CancellationToken::new(),
             restarts: std::sync::atomic::AtomicU64::new(0),
+            last_used: (0..n).map(|_| AtomicU64::new(now_ms())).collect(),
+            in_flight: (0..n).map(|_| Arc::new(AtomicUsize::new(0))).collect(),
+            sleeping: (0..n).map(|_| AtomicBool::new(false)).collect(),
+            wake: Notify::new(),
+            idle_timeout: spec.idle_timeout,
         });
         // 籠子裡的 Worker 連到外面的唯一通道
         if let Some((sb, cage)) = &spec.cage
@@ -156,6 +191,10 @@ impl Pool {
     }
 
     /// 取一個可用的程序。affinity 指定時固定用那一個（Durable Objects 用）。
+    pub fn sleeping_count(&self) -> usize {
+        self.sleeping.iter().filter(|s| s.load(Ordering::Acquire)).count()
+    }
+
     pub async fn endpoint(&self, affinity: Option<usize>) -> Result<Endpoint> {
         let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
         loop {
@@ -163,9 +202,21 @@ impl Pool {
             tokio::pin!(notified);
             notified.as_mut().enable();
             if let Some(i) = self.try_slot(affinity) {
-                return Ok(self.endpoints[i].clone());
+                self.last_used[i].store(now_ms(), Ordering::Relaxed);
+                let mut ep = self.endpoints[i].clone();
+                ep._guard = Some(Guard::new(self.in_flight[i].clone()));
+                return Ok(ep);
             }
-            if tokio::time::timeout_at(deadline, notified).await.is_err() {
+            // scale to zero：需要的程序睡著了就喚醒它（冷啟動）
+            let target = affinity
+                .map(|i| i % self.slots.len())
+                .unwrap_or_else(|| self.rr.load(Ordering::Relaxed) % self.slots.len());
+            if self.sleeping[target].load(Ordering::Acquire) {
+                self.wake.notify_waiters();
+            }
+            // 每秒醒來重送喚醒通知，避免和 supervise 的等待擦身而過
+            let wait = deadline.min(tokio::time::Instant::now() + Duration::from_secs(1));
+            if tokio::time::timeout_at(wait, notified).await.is_err() && tokio::time::Instant::now() >= deadline {
                 bail!("Worker 程序 30 秒內沒有啟動完成");
             }
         }
@@ -177,7 +228,9 @@ impl Pool {
             return Some(i % n).filter(|&i| self.slots[i].load(Ordering::Acquire) != 0);
         }
         let start = self.rr.fetch_add(1, Ordering::Relaxed);
-        (0..n).map(|k| (start + k) % n).find(|&i| self.slots[i].load(Ordering::Acquire) != 0)
+        (0..n)
+            .map(|k| (start + k) % n)
+            .find(|&i| self.slots[i].load(Ordering::Acquire) != 0)
     }
 
     pub fn restart(&self) {
@@ -194,6 +247,20 @@ async fn supervise(pool: Arc<Pool>, spec: Arc<WorkerSpec>, i: usize) {
     };
     let mut backoff = Duration::from_millis(200);
     loop {
+        // scale to zero：睡著就等 endpoint() 喚醒（或 restart / stop）
+        if pool.sleeping[i].load(Ordering::Acquire) {
+            let woke = pool.wake.notified();
+            tokio::pin!(woke);
+            woke.as_mut().enable();
+            tokio::select! {
+                _ = woke => {}
+                _ = restart.changed() => {}
+                _ = pool.stop.cancelled() => return,
+            }
+            pool.sleeping[i].store(false, Ordering::Release);
+            pool.last_used[i].store(now_ms(), Ordering::Relaxed);
+            tracing::info!("[{tag}] 喚醒 Worker 程序（冷啟動）");
+        }
         let started = Instant::now();
         // 上一個程序留下的 socket 檔
         let sock = pool.endpoints[i].sock.clone();
@@ -302,6 +369,14 @@ async fn supervise(pool: Arc<Pool>, spec: Arc<WorkerSpec>, i: usize) {
                 let _ = child.kill().await;
                 return;
             }
+            _ = idle_sleep(&pool, i) => {
+                tracing::info!("[{tag}] 閒置太久，停掉 Worker 程序（scale to zero）");
+                pool.slots[i].store(0, Ordering::Release);
+                pool.sleeping[i].store(true, Ordering::Release);
+                let _ = child.kill().await;
+                drop(stdin);
+                continue;
+            }
         };
         pool.restarts.fetch_add(1, Ordering::Relaxed);
         pool.slots[i].store(0, Ordering::Release);
@@ -337,6 +412,30 @@ async fn watchdog(pool: &Pool, spec: &WorkerSpec, i: usize) -> Duration {
         match tokio::time::timeout(limit, ping).await {
             Ok(_) => {}
             Err(_) => return limit,
+        }
+    }
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// scale to zero：程序 ready、沒有進行中的請求、且閒置超過 idle_timeout 才回傳
+async fn idle_sleep(pool: &Pool, i: usize) {
+    let Some(timeout) = pool.idle_timeout else {
+        return std::future::pending().await;
+    };
+    loop {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        if pool.slots[i].load(Ordering::Acquire) == 0 || pool.in_flight[i].load(Ordering::Relaxed) > 0 {
+            continue;
+        }
+        let idle_ms = now_ms().saturating_sub(pool.last_used[i].load(Ordering::Relaxed));
+        if idle_ms >= timeout.as_millis() as u64 {
+            return;
         }
     }
 }

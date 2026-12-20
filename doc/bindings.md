@@ -38,7 +38,7 @@ return new Response(null, { status: 101, webSocket: client });
 * 閘道把 upgrade 請求用原始 TCP 轉給 Worker 程序，101 之後位元組直接對接；WebSocket 訊框由 Node 端的 rucloud 執行環境處理（文字、二進位、分段、ping/pong、close）。
 * 轉給 Durable Object（`return stub.fetch(request)`）或 service binding 時，跨程序同樣是位元組對接，不會多一層解碼。
 * 101 送出前 `send()` 的訊息會先排隊，連線接上後依序送出。
-* 單則訊息上限 32 MB。不支援 `permessage-deflate` 壓縮。
+* 單則訊息上限 32 MB。`permessage-deflate` 壓縮 ✓（協商 `server_no_context_takeover; client_no_context_takeover`，每則訊息獨立壓縮；小於 64 bytes 不壓）。
 * Worker 主動連出：`const ws = (await fetch(url, { headers: { Upgrade: 'websocket' } })).webSocket; ws.accept();`（用 Node 內建的 WebSocket 客戶端，`Sec-WebSocket-Protocol` 以外的自訂標頭不會送出）。
 
 ## HTMLRewriter
@@ -53,12 +53,12 @@ return new HTMLRewriter()
 
 | 項目 | 支援 |
 |---|---|
-| 選擇器 | `*`、標籤、`#id`、`.class`、`[attr]`、`[attr=v]` `^=` `$=` `*=` `~=` `\|=`（可加 `i`）、後代（空白）、子代（`>`）、`:first-child`、`:not(簡單選擇器)` |
+| 選擇器 | `*`、標籤、`#id`、`.class`、`[attr]`、`[attr=v]` `^=` `$=` `*=` `~=` `\|=`（可加 `i`）、後代（空白）、子代（`>`）、`:first-child`、`:first-of-type`、`:nth-child(an+b)`、`:nth-of-type(an+b)`（含 odd/even）、`:not(簡單選擇器)` |
 | Element | `tagName`、`attributes`、`getAttribute` `hasAttribute` `setAttribute` `removeAttribute`、`before` `after` `prepend` `append` `replace` `setInnerContent`（`{ html: true }` 時不跳脫）、`remove` `removeAndKeepContent`、`onEndTag(end => end.before/after/remove)` |
 | Text / Comment | `text`、`replace` `before` `after` `remove`；文字 handler 收到比對到的元素（含後代）裡的文字 |
 | Document | `doctype`、`text`、`comments`、`end(end => end.append())` |
 
-邊讀邊改：每收到一段就處理能確定的部分並送出；標籤被切在兩段之間時會等下一段。一個文字節點可能分成好幾次 `text()`，最後一次的 `lastInTextNode` 是 `true`。和 Cloudflare 的差異：不支援 `:nth-child` 等其他虛擬類別。
+邊讀邊改：每收到一段就處理能確定的部分並送出；標籤被切在兩段之間時會等下一段。一個文字節點可能分成好幾次 `text()`，最後一次的 `lastInTextNode` 是 `true`。和 Cloudflare 的差異：串流處理看不到後面的兄弟元素，不支援 `:last-child`、`:only-child`、`:empty`。
 
 ## Static Assets
 
@@ -93,7 +93,7 @@ return new HTMLRewriter()
 
 Multipart：`createMultipartUpload(key, {httpMetadata, customMetadata})` → `uploadPart(n, value)`（回傳 `{partNumber, etag}`）→ `complete(parts)`；也有 `resumeMultipartUpload(key, uploadId)` 與 `abort()`。
 
-不支援：條件式 put、`include` 選項（中繼資料一律回傳）、`ssecKey`。
+條件式 put ✓：`put(key, value, { onlyIf: { etagMatches, etagDoesNotMatch, uploadedBefore, uploadedAfter } })`，條件不成立回傳 `null`、不寫入（`get` 的 onlyIf 含時間條件）。不支援：`include` 選項（中繼資料一律回傳）、`ssecKey`。
 
 ### S3 相容 API
 
@@ -163,7 +163,7 @@ curl -X POST localhost:8799/queues/jobs/messages -H 'content-type: application/j
 | `alarm()` | ✓；失敗 10 秒後重試 |
 | WebSocket hibernation：`ctx.acceptWebSocket(ws, tags)`、`getWebSockets(tag)`、`getTags`、`setWebSocketAutoResponse`、`webSocketMessage/Close/Error`、`serializeAttachment` | ✓（物件不會真的休眠，一直留在記憶體） |
 | SQLite 型（`migrations` 的 `new_sqlite_classes`）：`ctx.storage.sql.exec()`、`ctx.storage.kv`、`transactionSync` | ✓（見下方） |
-| Point-in-time recovery（`getBookmarkForTime` 等） | 不支援 |
+| Point-in-time recovery | 本機快照版（SQLite 型）：`getCurrentBookmark()` 拍 SQLite 快照（VACUUM INTO，存 `<db>.pitr/`，保留最近 32 張）、`getBookmarkForTime(t)` 回傳該時間前最近的快照、`onNextSessionRestoreBookmark(bookmark)` 把資料庫換回快照。差異：不會自動拍快照，要先呼叫過 `getCurrentBookmark()`；非 SQLite 型丟出清楚的錯誤 |
 
 ### SQLite 型 Durable Object
 
@@ -329,7 +329,17 @@ daily_tokens = 200000                    # 每個應用每天最多幾個 token�
 | `RUCLOUD_AI_MODEL` | 可省略；設定後忽略程式碼裡的 `@cf/...` 名稱 |
 | `RUCLOUD_AI_EMBEDDING_MODEL` | 可省略；`{text}` 輸入用的 embedding 模型 |
 
-支援 `{messages}`、`{prompt}`（回傳 `{response}`）與 `{text}`（回傳 `{shape, data}`）。`{ stream: true }` 回傳 SSE 的 `ReadableStream`（`data: {"response":"…"}`，最後是 `data: [DONE]`），可以直接 `new Response(stream, { headers: { 'content-type': 'text/event-stream' } })`。不支援圖片、語音模型。
+支援 `{messages}`、`{prompt}`（回傳 `{response}`）與 `{text}`（回傳 `{shape, data}`）。`{ stream: true }` 回傳 SSE 的 `ReadableStream`（`data: {"response":"…"}`，最後是 `data: [DONE]`），可以直接 `new Response(stream, { headers: { 'content-type': 'text/event-stream' } })`。
+
+圖片與語音模型（依模型名稱判斷，後端需支援對應的 OpenAI 相容 endpoint）：
+
+| 模型 | 輸入 | 後端 endpoint | 回傳 |
+|---|---|---|---|
+| `@cf/stabilityai/stable-diffusion-*`、`@cf/black-forest-labs/flux-*` 等圖片模型 | `{prompt, width?, height?}` | `/images/generations`（b64_json） | `ReadableStream`（圖片位元組，同 Cloudflare） |
+| `@cf/myshell-ai/melotts` 等 TTS | `{prompt, lang?}` | `/audio/speech` | `{audio: base64}` |
+| `@cf/openai/whisper` 等 STT | `{audio: base64 \| number[]}` | `/audio/transcriptions`（multipart） | `{text, word_count}` |
+
+模型名稱可以用 `[ai]` 的 `image_model` / `speech_model` / `transcription_model`（或環境變數 `RUCLOUD_AI_IMAGE_MODEL` 等）覆蓋。
 
 ## AI Gateway
 
