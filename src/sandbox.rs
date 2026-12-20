@@ -91,7 +91,6 @@ fn seccomp_program() -> Vec<u8> {
         SYS_userfaultfd,
         SYS_perf_event_open,
         SYS_kexec_load,
-        SYS_kexec_file_load,
         SYS_init_module,
         SYS_finit_module,
         SYS_delete_module,
@@ -115,7 +114,10 @@ fn seccomp_program() -> Vec<u8> {
         SYS_fspick,
     ];
     #[cfg(target_arch = "x86_64")]
-    deny.extend([SYS_iopl, SYS_ioperm, SYS_modify_ldt, SYS_uselib]);
+    deny.extend([SYS_iopl, SYS_ioperm, SYS_modify_ldt, SYS_uselib, SYS_kexec_file_load]);
+    // aarch64 的 libc 沒有 SYS_kexec_file_load 常數，用號碼 294
+    #[cfg(target_arch = "aarch64")]
+    deny.push(294);
     #[cfg(target_arch = "x86_64")]
     const ARCH: u32 = 0xC000_003E; // AUDIT_ARCH_X86_64
     #[cfg(target_arch = "aarch64")]

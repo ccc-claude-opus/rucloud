@@ -102,11 +102,17 @@ async fn handle(mut c: UnixStream, allow: &[(String, u16)]) -> Result<()> {
         let port: u16 = port.parse().context("埠號不對")?;
         let addr = match resolve_public(host, port, allow).await {
             Ok(a) => a,
-            Err(e) => return Ok(refuse(&mut c, "403 Forbidden", &format!("{e:#}")).await),
+            Err(e) => {
+                refuse(&mut c, "403 Forbidden", &format!("{e:#}")).await;
+                return Ok(());
+            }
         };
         let mut up = match TcpStream::connect(addr).await {
             Ok(s) => s,
-            Err(e) => return Ok(refuse(&mut c, "502 Bad Gateway", &format!("連不上 {host}：{e}")).await),
+            Err(e) => {
+                refuse(&mut c, "502 Bad Gateway", &format!("連不上 {host}：{e}")).await;
+                return Ok(());
+            }
         };
         c.write_all(b"HTTP/1.1 200 Connection Established\r\n\r\n").await?;
         if !rest.is_empty() {
@@ -133,11 +139,17 @@ async fn handle(mut c: UnixStream, allow: &[(String, u16)]) -> Result<()> {
     };
     let addr = match resolve_public(host, port, allow).await {
         Ok(a) => a,
-        Err(e) => return Ok(refuse(&mut c, "403 Forbidden", &format!("{e:#}")).await),
+        Err(e) => {
+            refuse(&mut c, "403 Forbidden", &format!("{e:#}")).await;
+            return Ok(());
+        }
     };
     let mut up = match TcpStream::connect(addr).await {
         Ok(s) => s,
-        Err(e) => return Ok(refuse(&mut c, "502 Bad Gateway", &format!("連不上 {host}：{e}")).await),
+        Err(e) => {
+            refuse(&mut c, "502 Bad Gateway", &format!("連不上 {host}：{e}")).await;
+            return Ok(());
+        }
     };
     let mut out = format!("{method} {path} {version}\r\n");
     for l in lines.filter(|l| !l.is_empty()) {
