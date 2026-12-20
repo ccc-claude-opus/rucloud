@@ -1,0 +1,14 @@
+# rucloud 單機 docker 版設定：資料存在 /data（volume），範例應用在 /apps
+state_dir = "/data"
+
+# 依 Host 分派：http://<應用名稱>.localhost:8700
+[edge]
+port = 8700
+
+# 管理埠：/health、/metrics、log（compose 只對本機開放）
+[admin]
+port = 8799
+bind = "0.0.0.0"
+
+[[app]]
+path = "/apps/hello"

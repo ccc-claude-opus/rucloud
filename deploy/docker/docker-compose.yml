@@ -1,0 +1,20 @@
+# rucloud 單機版：docker compose up -d --build
+# 應用：http://hello.localhost:8700/（依 Host 分派）；管理：http://127.0.0.1:8799/health
+services:
+  rucloud:
+    build: .
+    image: rucloud:latest
+    ports:
+      - "8700:8700"
+      - "127.0.0.1:8799:8799"
+    volumes:
+      - rucloud-data:/data
+    restart: unless-stopped
+    stop_grace_period: 40s
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8799/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+
+volumes:
+  rucloud-data:
