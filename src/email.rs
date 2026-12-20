@@ -90,7 +90,10 @@ impl Mailer {
         if let Some(c) = &cfg {
             check(c).context("寄信的設定")?;
         }
-        Ok(Self { path, cfg: RwLock::new(cfg) })
+        Ok(Self {
+            path,
+            cfg: RwLock::new(cfg),
+        })
     }
 
     /// 給管理 API 看的設定（不含密碼）
@@ -123,7 +126,12 @@ impl Mailer {
 
     /// 寄一封 MIME 格式的信。binding 是應用的 send_email 綁定（管理 API 的測試信沒有）
     pub async fn send(&self, binding: Option<&SendEmailCfg>, from: &str, to: &[String], raw: &[u8]) -> Result<()> {
-        let cfg = self.cfg.read().unwrap().clone().context("還沒設定寄信（SMTP），請先在設定裡填寄信的帳號")?;
+        let cfg = self
+            .cfg
+            .read()
+            .unwrap()
+            .clone()
+            .context("還沒設定寄信（SMTP），請先在設定裡填寄信的帳號")?;
         if to.is_empty() {
             bail!("沒有收件人");
         }

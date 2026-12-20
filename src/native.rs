@@ -308,7 +308,17 @@ impl Native {
         .iter()
         .map(|s| s.to_string())
         .collect();
-        for d in ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/lib32", "/etc/ssl", "/etc/ca-certificates", "/etc/resolv.conf"] {
+        for d in [
+            "/usr",
+            "/bin",
+            "/sbin",
+            "/lib",
+            "/lib64",
+            "/lib32",
+            "/etc/ssl",
+            "/etc/ca-certificates",
+            "/etc/resolv.conf",
+        ] {
             let p = std::path::Path::new(d);
             match std::fs::read_link(p) {
                 Ok(target) => a.extend(["--symlink".into(), target.to_string_lossy().into_owned(), d.into()]),

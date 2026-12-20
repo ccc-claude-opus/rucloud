@@ -39,12 +39,18 @@ pub fn is_public(ip: IpAddr) -> bool {
 async fn resolve_public(host: &str, port: u16, allow: &[(String, u16)]) -> Result<SocketAddr> {
     let host = host.trim_start_matches('[').trim_end_matches(']');
     if allow.iter().any(|(h, p)| *p == port && h.eq_ignore_ascii_case(host)) {
-        return tokio::net::lookup_host((host, port)).await?.next().with_context(|| format!("查不到 {host}"));
+        return tokio::net::lookup_host((host, port))
+            .await?
+            .next()
+            .with_context(|| format!("查不到 {host}"));
     }
     if host.eq_ignore_ascii_case("localhost") || host.to_ascii_lowercase().ends_with(".localhost") {
         bail!("{host}：只能連到網際網路上的位址");
     }
-    let addrs: Vec<SocketAddr> = tokio::net::lookup_host((host, port)).await.with_context(|| format!("查不到 {host}"))?.collect();
+    let addrs: Vec<SocketAddr> = tokio::net::lookup_host((host, port))
+        .await
+        .with_context(|| format!("查不到 {host}"))?
+        .collect();
     if addrs.is_empty() {
         bail!("查不到 {host}");
     }
@@ -85,7 +91,11 @@ async fn handle(mut c: UnixStream, allow: &[(String, u16)]) -> Result<()> {
     let mut lines = head.split("\r\n");
     let first = lines.next().unwrap_or("");
     let mut parts = first.split(' ');
-    let (method, target, version) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""), parts.next().unwrap_or("HTTP/1.1"));
+    let (method, target, version) = (
+        parts.next().unwrap_or(""),
+        parts.next().unwrap_or(""),
+        parts.next().unwrap_or("HTTP/1.1"),
+    );
 
     if method.eq_ignore_ascii_case("CONNECT") {
         let (host, port) = target.rsplit_once(':').context("CONNECT 的目標要是 host:port")?;
@@ -132,7 +142,10 @@ async fn handle(mut c: UnixStream, allow: &[(String, u16)]) -> Result<()> {
     let mut out = format!("{method} {path} {version}\r\n");
     for l in lines.filter(|l| !l.is_empty()) {
         let name = l.split(':').next().unwrap_or("").trim().to_ascii_lowercase();
-        if matches!(name.as_str(), "proxy-connection" | "proxy-authorization" | "connection" | "keep-alive") {
+        if matches!(
+            name.as_str(),
+            "proxy-connection" | "proxy-authorization" | "connection" | "keep-alive"
+        ) {
             continue;
         }
         out.push_str(l);
@@ -185,7 +198,20 @@ mod tests {
         for a in ["1.1.1.1", "8.8.8.8", "2606:4700::1111"] {
             assert!(is_public(a.parse().unwrap()), "{a}");
         }
-        for a in ["127.0.0.1", "10.0.2.2", "192.168.1.1", "172.16.0.1", "100.64.0.1", "169.254.1.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:127.0.0.1", "224.0.0.1"] {
+        for a in [
+            "127.0.0.1",
+            "10.0.2.2",
+            "192.168.1.1",
+            "172.16.0.1",
+            "100.64.0.1",
+            "169.254.1.1",
+            "0.0.0.0",
+            "::1",
+            "fd00::1",
+            "fe80::1",
+            "::ffff:127.0.0.1",
+            "224.0.0.1",
+        ] {
             assert!(!is_public(a.parse().unwrap()), "{a}");
         }
     }

@@ -1,11 +1,11 @@
 //! Images 綁定（`env.IMAGES`）：讀圖片資訊、縮放、裁切、旋轉、翻轉、模糊、調亮度對比、疊圖，輸出 JPEG / PNG / WebP / GIF。
 //! 用 image crate，在 rucloud 裡做，不連到外部。和 Cloudflare 的差別：WebP 只有無損壓縮（quality 不影響），
 //! 不能輸出 AVIF，也不讀 AVIF / SVG（SVG 只回報格式）。
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use base64::Engine;
-use image::{imageops, DynamicImage, GenericImageView, ImageFormat, ImageReader, Rgba, RgbaImage};
+use image::{DynamicImage, GenericImageView, ImageFormat, ImageReader, Rgba, RgbaImage, imageops};
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::io::Cursor;
 
 /// 解碼後的上限：寬高與記憶體（免得一張很大的圖片吃光記憶體）
@@ -114,14 +114,26 @@ fn color(s: &str) -> Result<Rgba<u8>> {
         return Ok(Rgba(c));
     }
     if let Some(h) = s.strip_prefix('#') {
-        let h: String = if h.len() == 3 { h.chars().flat_map(|c| [c, c]).collect() } else { h.to_string() };
+        let h: String = if h.len() == 3 {
+            h.chars().flat_map(|c| [c, c]).collect()
+        } else {
+            h.to_string()
+        };
         if h.len() == 6 || h.len() == 8 {
             let b = hex::decode(&h).context("顏色格式不對")?;
             return Ok(Rgba([b[0], b[1], b[2], *b.get(3).unwrap_or(&255)]));
         }
     }
-    if let Some(inner) = s.strip_prefix("rgba(").or_else(|| s.strip_prefix("rgb(")).and_then(|r| r.strip_suffix(')')) {
-        let p: Vec<f32> = inner.split(',').map(|x| x.trim().parse::<f32>()).collect::<Result<_, _>>().context("顏色格式不對")?;
+    if let Some(inner) = s
+        .strip_prefix("rgba(")
+        .or_else(|| s.strip_prefix("rgb("))
+        .and_then(|r| r.strip_suffix(')'))
+    {
+        let p: Vec<f32> = inner
+            .split(',')
+            .map(|x| x.trim().parse::<f32>())
+            .collect::<Result<_, _>>()
+            .context("顏色格式不對")?;
         if p.len() == 3 || p.len() == 4 {
             let a = p.get(3).map(|a| (a.clamp(0.0, 1.0) * 255.0).round() as u8).unwrap_or(255);
             return Ok(Rgba([p[0] as u8, p[1] as u8, p[2] as u8, a]));
@@ -175,7 +187,11 @@ fn resize(img: DynamicImage, t: &Transform) -> Result<DynamicImage> {
         let s = (tw as f64 / w0 as f64).min(th as f64 / h0 as f64);
         let s = if enlarge { s } else { s.min(1.0) };
         let (w, h) = (((w0 as f64 * s).round() as u32).max(1), ((h0 as f64 * s).round() as u32).max(1));
-        if (w, h) == (w0, h0) { img.clone() } else { img.resize_exact(w, h, filter) }
+        if (w, h) == (w0, h0) {
+            img.clone()
+        } else {
+            img.resize_exact(w, h, filter)
+        }
     };
     Ok(match fit {
         "scale-down" => contain(&img, false),
@@ -250,7 +266,9 @@ fn apply(mut img: DynamicImage, t: &Transform) -> Result<DynamicImage> {
         img = img.adjust_contrast((c - 1.0) * 100.0);
     }
     if let Some(o) = &t.overlay {
-        let data = base64::engine::general_purpose::STANDARD.decode(&o.image).context("疊圖的資料不對")?;
+        let data = base64::engine::general_purpose::STANDARD
+            .decode(&o.image)
+            .context("疊圖的資料不對")?;
         let mut top = decode(&data)?.to_rgba8();
         if let Some(a) = o.opacity {
             let a = a.clamp(0.0, 1.0);
@@ -305,7 +323,11 @@ pub fn transform(data: &[u8], steps: &[Transform], out: &Output) -> Result<(Vec<
         "" => bail!("output 要給 format"),
         f => bail!("output 不支援格式 {f}"),
     }
-    let ct = if format.starts_with("image/") { format } else { "application/octet-stream" };
+    let ct = if format.starts_with("image/") {
+        format
+    } else {
+        "application/octet-stream"
+    };
     Ok((buf, ct.to_string()))
 }
 
@@ -314,9 +336,17 @@ mod tests {
     use super::*;
 
     fn png(w: u32, h: u32) -> Vec<u8> {
-        let img = RgbaImage::from_fn(w, h, |x, _| if x < w / 2 { Rgba([255, 0, 0, 255]) } else { Rgba([0, 0, 255, 255]) });
+        let img = RgbaImage::from_fn(w, h, |x, _| {
+            if x < w / 2 {
+                Rgba([255, 0, 0, 255])
+            } else {
+                Rgba([0, 0, 255, 255])
+            }
+        });
         let mut buf = Vec::new();
-        DynamicImage::ImageRgba8(img).write_to(&mut Cursor::new(&mut buf), ImageFormat::Png).unwrap();
+        DynamicImage::ImageRgba8(img)
+            .write_to(&mut Cursor::new(&mut buf), ImageFormat::Png)
+            .unwrap();
         buf
     }
 
@@ -333,7 +363,10 @@ mod tests {
     fn fits() {
         let src = png(400, 200);
         let out = |v: Value| {
-            let o = Output { format: "image/png".into(), ..Default::default() };
+            let o = Output {
+                format: "image/png".into(),
+                ..Default::default()
+            };
             transform(&src, &[t(v)], &o).unwrap().0
         };
         assert_eq!(size(&out(json!({ "width": 100 }))), (100, 50));
@@ -344,8 +377,16 @@ mod tests {
         assert_eq!(size(&out(json!({ "width": 30, "height": 70, "fit": "squeeze" }))), (30, 70));
         assert_eq!(size(&out(json!({ "rotate": 90 }))), (200, 400));
         // cover + gravity left：留下左半邊的紅色
-        let o = Output { format: "rgba".into(), ..Default::default() };
-        let (raw, _) = transform(&src, &[t(json!({ "width": 10, "height": 10, "fit": "cover", "gravity": "left" }))], &o).unwrap();
+        let o = Output {
+            format: "rgba".into(),
+            ..Default::default()
+        };
+        let (raw, _) = transform(
+            &src,
+            &[t(json!({ "width": 10, "height": 10, "fit": "cover", "gravity": "left" }))],
+            &o,
+        )
+        .unwrap();
         assert_eq!(&raw[..4], &[255, 0, 0, 255]);
     }
 
@@ -353,12 +394,34 @@ mod tests {
     fn formats() {
         let src = png(64, 32);
         for f in ["image/jpeg", "image/webp", "image/gif", "image/png"] {
-            let (b, ct) = transform(&src, &[], &Output { format: f.into(), quality: Some(70), ..Default::default() }).unwrap();
+            let (b, ct) = transform(
+                &src,
+                &[],
+                &Output {
+                    format: f.into(),
+                    quality: Some(70),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
             assert_eq!(ct, f);
             assert_eq!(info(&b).unwrap()["format"], f);
         }
-        assert!(transform(&src, &[], &Output { format: "image/avif".into(), ..Default::default() }).is_err());
-        assert_eq!(info(b"<svg xmlns='http://www.w3.org/2000/svg'/>").unwrap()["format"], "image/svg+xml");
+        assert!(
+            transform(
+                &src,
+                &[],
+                &Output {
+                    format: "image/avif".into(),
+                    ..Default::default()
+                }
+            )
+            .is_err()
+        );
+        assert_eq!(
+            info(b"<svg xmlns='http://www.w3.org/2000/svg'/>").unwrap()["format"],
+            "image/svg+xml"
+        );
         assert!(info(b"not an image").is_err());
         assert_eq!(color("#fff").unwrap(), Rgba([255, 255, 255, 255]));
         assert_eq!(color("rgba(0,0,0,0.5)").unwrap(), Rgba([0, 0, 0, 128]));

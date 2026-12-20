@@ -48,7 +48,13 @@ fn tmp_mb() -> u32 {
 
 impl Default for IsolationCfg {
     fn default() -> Self {
-        Self { mode: auto(), user: worker_user(), cpu: half(), pids: pids(), tmp_mb: tmp_mb() }
+        Self {
+            mode: auto(),
+            user: worker_user(),
+            cpu: half(),
+            pids: pids(),
+            tmp_mb: tmp_mb(),
+        }
     }
 }
 
@@ -71,12 +77,42 @@ fn seccomp_program() -> Vec<u8> {
     use libc::*;
     #[allow(unused_mut)]
     let mut deny: Vec<c_long> = vec![
-        SYS_ptrace, SYS_process_vm_readv, SYS_process_vm_writev, SYS_mount, SYS_umount2, SYS_pivot_root, SYS_setns,
-        SYS_keyctl, SYS_add_key, SYS_request_key, SYS_bpf, SYS_userfaultfd, SYS_perf_event_open, SYS_kexec_load,
-        SYS_kexec_file_load, SYS_init_module, SYS_finit_module, SYS_delete_module, SYS_swapon, SYS_swapoff, SYS_reboot,
-        SYS_acct, SYS_quotactl, SYS_open_by_handle_at, SYS_name_to_handle_at, SYS_syslog, SYS_io_uring_setup,
-        SYS_io_uring_enter, SYS_io_uring_register, SYS_fanotify_init, SYS_move_mount, SYS_open_tree, SYS_fsopen,
-        SYS_fsconfig, SYS_fsmount, SYS_fspick,
+        SYS_ptrace,
+        SYS_process_vm_readv,
+        SYS_process_vm_writev,
+        SYS_mount,
+        SYS_umount2,
+        SYS_pivot_root,
+        SYS_setns,
+        SYS_keyctl,
+        SYS_add_key,
+        SYS_request_key,
+        SYS_bpf,
+        SYS_userfaultfd,
+        SYS_perf_event_open,
+        SYS_kexec_load,
+        SYS_kexec_file_load,
+        SYS_init_module,
+        SYS_finit_module,
+        SYS_delete_module,
+        SYS_swapon,
+        SYS_swapoff,
+        SYS_reboot,
+        SYS_acct,
+        SYS_quotactl,
+        SYS_open_by_handle_at,
+        SYS_name_to_handle_at,
+        SYS_syslog,
+        SYS_io_uring_setup,
+        SYS_io_uring_enter,
+        SYS_io_uring_register,
+        SYS_fanotify_init,
+        SYS_move_mount,
+        SYS_open_tree,
+        SYS_fsopen,
+        SYS_fsconfig,
+        SYS_fsmount,
+        SYS_fspick,
     ];
     #[cfg(target_arch = "x86_64")]
     deny.extend([SYS_iopl, SYS_ioperm, SYS_modify_ldt, SYS_uselib]);
@@ -107,7 +143,9 @@ fn seccomp_program() -> Vec<u8> {
     }
     p.push((RET_K, 0, 0, ALLOW));
     p.push((RET_K, 0, 0, EPERM_));
-    p.iter().flat_map(|(code, jt, jf, k)| [&code.to_le_bytes()[..], &[*jt, *jf], &k.to_le_bytes()].concat()).collect()
+    p.iter()
+        .flat_map(|(code, jt, jf, k)| [&code.to_le_bytes()[..], &[*jt, *jf], &k.to_le_bytes()].concat())
+        .collect()
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -158,11 +196,17 @@ fn setup_cgroups() -> Option<PathBuf> {
     let rel = text.lines().find_map(|l| l.strip_prefix("0::"))?;
     let own = Path::new("/sys/fs/cgroup").join(rel.trim_start_matches('/'));
     let have = std::fs::read_to_string(own.join("cgroup.controllers")).ok()?;
-    let want: Vec<&str> = ["memory", "pids", "cpu"].into_iter().filter(|c| have.split_whitespace().any(|h| h == *c)).collect();
+    let want: Vec<&str> = ["memory", "pids", "cpu"]
+        .into_iter()
+        .filter(|c| have.split_whitespace().any(|h| h == *c))
+        .collect();
     if want.is_empty() {
         return None;
     }
-    let enable = |dir: &Path| want.iter().all(|c| write(&dir.join("cgroup.subtree_control"), &format!("+{c}")).is_ok());
+    let enable = |dir: &Path| {
+        want.iter()
+            .all(|c| write(&dir.join("cgroup.subtree_control"), &format!("+{c}")).is_ok())
+    };
     if !enable(&own) {
         let leaf = own.join("rucloud");
         std::fs::create_dir_all(&leaf).ok()?;
@@ -229,13 +273,26 @@ impl Sandbox {
         let sb = Sandbox {
             bwrap,
             user,
-            cgroups: if root || Path::new("/sys/fs/cgroup/cgroup.controllers").exists() { setup_cgroups() } else { None },
+            cgroups: if root || Path::new("/sys/fs/cgroup/cgroup.controllers").exists() {
+                setup_cgroups()
+            } else {
+                None
+            },
             seccomp,
             cfg,
         };
         // 真的開一個籠子試試（user namespace 可能被核心或 AppArmor 擋掉）
         let mut probe = std::process::Command::new(&sb.bwrap);
-        probe.args(["--unshare-all", "--unshare-user", "--disable-userns", "--die-with-parent", "--ro-bind", "/", "/", "true"]);
+        probe.args([
+            "--unshare-all",
+            "--unshare-user",
+            "--disable-userns",
+            "--die-with-parent",
+            "--ro-bind",
+            "/",
+            "/",
+            "true",
+        ]);
         if let Some((uid, gid)) = sb.user {
             use std::os::unix::process::CommandExt;
             probe.uid(uid).gid(gid);
@@ -248,7 +305,11 @@ impl Sandbox {
         tracing::info!(
             "不可信的應用（與 isolate = true 的應用）的 Worker 放進 bubblewrap 的籠子{}{}，seccomp 過濾系統呼叫",
             sb.user.map(|(u, _)| format!("，使用者 uid {u}")).unwrap_or_default(),
-            if sb.cgroups.is_some() { "，cgroup 限制資源" } else { "（沒有 cgroup v2：不限資源）" }
+            if sb.cgroups.is_some() {
+                "，cgroup 限制資源"
+            } else {
+                "（沒有 cgroup v2：不限資源）"
+            }
         );
         Ok(Some(Arc::new(sb)))
     }
@@ -283,14 +344,30 @@ impl Sandbox {
             }
         }
         let Some(root) = &self.cgroups else { return Ok(None) };
-        let name: String = cage.app.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
+        let name: String = cage
+            .app
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect();
         let dir = root.join(name);
         std::fs::create_dir_all(&dir)?;
         let n = instances.max(1) as u64;
-        let mem = cage.memory_mb.map(|m| format!("{}", (m as u64 + 128) * n * 1024 * 1024)).unwrap_or_else(|| "max".into());
+        let mem = cage
+            .memory_mb
+            .map(|m| format!("{}", (m as u64 + 128) * n * 1024 * 1024))
+            .unwrap_or_else(|| "max".into());
         let _ = write(&dir.join("memory.max"), &mem);
         let _ = write(&dir.join("pids.max"), &(self.cfg.pids as u64 * n).to_string());
-        let _ = write(&dir.join("cpu.max"), &format!("{} 100000", ((self.cfg.cpu * 100_000.0) as u64).max(1000)));
+        let _ = write(
+            &dir.join("cpu.max"),
+            &format!("{} 100000", ((self.cfg.cpu * 100_000.0) as u64).max(1000)),
+        );
         Ok(Some(CString::new(dir.join("cgroup.procs").as_os_str().as_bytes())?))
     }
 
@@ -310,7 +387,16 @@ impl Sandbox {
         ];
         let s = |p: &Path| p.to_string_lossy().into_owned();
         // 系統：Node 與它的函式庫（/bin、/lib 在 merged-usr 的系統上是連結）
-        for d in ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/lib32", "/etc/ssl", "/etc/ca-certificates"] {
+        for d in [
+            "/usr",
+            "/bin",
+            "/sbin",
+            "/lib",
+            "/lib64",
+            "/lib32",
+            "/etc/ssl",
+            "/etc/ca-certificates",
+        ] {
             let p = Path::new(d);
             match std::fs::read_link(p) {
                 Ok(target) => a.extend(["--symlink".into(), s(&target), d.into()]),
@@ -319,14 +405,26 @@ impl Sandbox {
             }
         }
         // Node 不在 /usr 底下時（例如 /opt/node/bin/node），整個安裝資料夾唯讀放進來
-        let node_path = if node.contains('/') { PathBuf::from(node) } else { find_in_path(node).context("找不到 node")? };
+        let node_path = if node.contains('/') {
+            PathBuf::from(node)
+        } else {
+            find_in_path(node).context("找不到 node")?
+        };
         let node_path = node_path.canonicalize().unwrap_or(node_path);
         if !node_path.starts_with("/usr") {
-            let root = node_path.parent().and_then(|b| if b.ends_with("bin") { b.parent() } else { Some(b) }).unwrap_or(&node_path);
+            let root = node_path
+                .parent()
+                .and_then(|b| if b.ends_with("bin") { b.parent() } else { Some(b) })
+                .unwrap_or(&node_path);
             a.extend(["--ro-bind".into(), s(root), s(root)]);
         }
         a.extend(["--proc".into(), "/proc".into(), "--dev".into(), "/dev".into()]);
-        a.extend(["--size".into(), (self.cfg.tmp_mb as u64 * 1024 * 1024).to_string(), "--tmpfs".into(), "/tmp".into()]);
+        a.extend([
+            "--size".into(),
+            (self.cfg.tmp_mb as u64 * 1024 * 1024).to_string(),
+            "--tmpfs".into(),
+            "/tmp".into(),
+        ]);
         for p in &cage.ro {
             if p.exists() {
                 a.extend(["--ro-bind".into(), s(p), s(p)]);
