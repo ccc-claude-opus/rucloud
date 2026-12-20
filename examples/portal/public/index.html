@@ -100,6 +100,10 @@
         <div class="head"><div class="icon">🔎</div><div><div class="name">rusearch 搜尋</div><div class="host">search.rucloud.cc</div></div></div>
         <p class="desc">Rust 寫的全文搜尋引擎（Tantivy + 中文 n-gram），Worker + wasm 跑在 rucloud 上。現在索引 1,000 個 Lean 4 GitHub repo，支援片語、tag:、stars:&gt;= 等查詢語法。</p>
       </a>
+      <a class="card" id="rubook-link" href="https://rubook.rucloud.cc/">
+        <div class="head"><div class="icon">📓</div><div><div class="name">rubook 筆記本</div><div class="host">rubook.rucloud.cc</div></div></div>
+        <p class="desc">多語言 ipynb 執行環境：每個 cell 可混合 Lean、Python、Rust、JavaScript，支援 Mermaid 與 TeX。本機執行，經 rupm 安裝。<br><code>rupm install rust:ccc-claude-opus/rubook --bin</code></p>
+      </a>
       <a class="card" id="ccc-link" href="https://ccc.rucloud.cc/">
         <div class="head"><div class="icon">👤</div><div><div class="name">作者：陳鍾誠</div><div class="host">ccc.rucloud.cc</div></div></div>
         <p class="desc">金門大學資工系。用 Rust 與 Lean 從零實作作業系統、編譯器、虛擬機、EDA 與 AI 的開源專案。</p>
@@ -130,6 +134,7 @@
   document.getElementById('rupm-link').href = `${location.protocol}//rupm.${host}/`;
   document.getElementById('ccc-link').href = `${location.protocol}//ccc.${host}/`;
   document.getElementById('search-link').href = `${location.protocol}//search.${host}/`;
+  document.getElementById('rubook-link').href = `${location.protocol}//rubook.${host}/`;
   const el = document.getElementById('apps');
   for (const [name, icon, desc, tags] of APPS) {
     const a = document.createElement('a');
