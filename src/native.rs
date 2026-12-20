@@ -326,6 +326,14 @@ impl Native {
                 Err(_) => {}
             }
         }
+        // 籠子內 uid/gid 對齊外面，cwd（bind 可寫）才寫得進去
+        #[cfg(target_os = "linux")]
+        a.extend([
+            "--uid".into(),
+            unsafe { libc::getuid() }.to_string(),
+            "--gid".into(),
+            unsafe { libc::getgid() }.to_string(),
+        ]);
         a.extend(["--proc".into(), "/proc".into(), "--dev".into(), "/dev".into()]);
         a.extend(["--tmpfs".into(), "/tmp".into()]);
         if let Some(cwd) = &self.cfg.cwd {
