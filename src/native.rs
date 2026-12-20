@@ -332,9 +332,10 @@ impl Native {
         if self.cfg.memory_mb.is_none() && self.cfg.cpu.is_none() {
             return;
         }
-        let Some(pid) = pid else { return };
+        let Some(_pid) = pid else { return };
         #[cfg(target_os = "linux")]
         {
+            let pid = _pid;
             let dir = std::path::PathBuf::from(format!("/sys/fs/cgroup/rucloud-native-{}", self.cfg.name));
             let r = (|| -> std::io::Result<()> {
                 std::fs::create_dir_all(&dir)?;
@@ -520,6 +521,7 @@ mod tests {
         assert!(Native::new(c).is_err());
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn bwrap_args_isolate() {
         let mut c = cfg();
