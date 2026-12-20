@@ -1,6 +1,6 @@
 # 更新紀錄
 
-## 未發布
+## 1.9.0 — 原生 sidecar、scale to zero、Cloudflare 相容
 
 * **Cloudflare 相容（單機版）**：
   * `rucloud check --cloudflare`：檢查搬到 Cloudflare 會不會壞（rucloud 獨有功能、wrangler 擴充欄位、Cloudflare 不支援的 Node API），並列出 rucloud 不支援的綁定；新增 [doc/cloudflare.md](doc/cloudflare.md) 對照表。
