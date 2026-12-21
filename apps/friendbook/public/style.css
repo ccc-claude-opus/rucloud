@@ -188,3 +188,17 @@ input, textarea { font: inherit; }
 /* KaTeX 行內與區塊數學；太寬的式子可橫向捲動 */
 .post-text .math-display { margin: 10px 0; overflow-x: auto; padding: 4px 0; }
 .post-text span.math-tex { white-space: normal; }
+
+/* PWA 手機修正：iOS 輸入縮放與安全區（需 viewport-fit=cover） */
+@media (max-width: 720px) {
+  input, textarea, select { font-size: 16px; }
+  .topbar { padding-top: calc(14px + env(safe-area-inset-top)); }
+  .tabs { top: calc(53px + env(safe-area-inset-top)); }
+  .compose-fab {
+    right: 18px;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+  #view-auth { min-height: 100dvh; }
+  .modal-card { max-height: calc(100dvh - 48px); }
+  .post { padding: 16px 14px; }
+}
