@@ -2,8 +2,12 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>rucloud — 自架的 Cloudflare Workers 平台</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#f38020">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="自架的 Cloudflare Workers 平台 rucloud：rupm 多語言套件搜尋、rusearch 全文搜尋，以及範例應用">
 <style>
   :root {
@@ -148,6 +152,9 @@
     a.title = tags.join('、');
     el.append(a);
   }
+</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 </script>
 </body>
 </html>
