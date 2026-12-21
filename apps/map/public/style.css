@@ -24,3 +24,17 @@ aside h2 { font-size: 15px; margin-bottom: 10px; }
 #form button { padding: 7px 14px; border: 0; border-radius: 6px; background: #10375c; color: #fff; cursor: pointer; }
 #form button.ghost { background: #e6ebf0; color: #1c2733; }
 .leaflet-popup-content b { font-size: 14px; }
+
+/* 手機 PWA：側欄改到底部，地圖拿回全寬 */
+#app { height: 100dvh; }
+@media (max-width: 720px) {
+  header { padding: 10px 14px; }
+  header h1 { font-size: 17px; }
+  main { flex-direction: column; }
+  #map { flex: 1; min-height: 0; width: 100%; }
+  aside { width: auto; max-height: 36dvh; border-left: 0; border-top: 1px solid #dde4ea;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  aside h2 { margin-bottom: 8px; }
+  #form { width: min(320px, calc(100vw - 24px)); top: 64px; }
+  #form input, #form textarea { font-size: 16px; }
+}
