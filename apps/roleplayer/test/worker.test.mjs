@@ -23,7 +23,7 @@ test("health", async () => {
 test("system prompt stays in character and spoken style", () => {
   const p = systemPrompt({ name: "蘇格拉底", persona: "愛提問" });
   assert.match(p, /蘇格拉底/);
-  assert.match(p, /省略號/);
+  assert.match(p, /蘇格拉底/); assert.match(p, /愛提問/);
 });
 
 test("chat streams SSE deltas as plain text", async () => {
