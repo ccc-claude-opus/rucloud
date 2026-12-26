@@ -156,7 +156,8 @@ function setStatus(t) { statusEl.textContent = t || ""; }
 let speechQueue = [], utterance = null;
 function speakSentence(s) {
   // 保險：唸之前拿掉會被唸出名稱的符號（省略號、波浪號、破折號、引號、括號等）
-  s = s.replace(/[…~～—–·•「」『』""''（）()【】《》〈〉*＊#＃_＿|｜\\/]/g, "").trim();
+  s = s.replace(/[…~～—–·•「」『』""''（）()【】《》〈〉*＊#＃_＿|｜\\/]/g, "");
+  s = s.replace(/[\p{Extended_Pictographic}\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu, "").trim();
   if (!s) return;
   speechQueue.push(s); pumpSpeech();
 }
