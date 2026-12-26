@@ -1702,8 +1702,16 @@ globalThis.fetch = async function fetch(input, init) {
   // Node 內建 WebSocket 不能帶自訂標頭（Origin、User-Agent、Cookie 等）；
   // 有自訂標頭時改用手寫的 upgrade 用戶端，把標頭原樣送出。
   const extraHeaders = {};
-  for (const [k, v] of req.headers) {
+  // 直接讀 init.headers：new Request 會丟掉 Origin、Cookie、User-Agent 等 forbidden headers
+  const rawHeaders = init?.headers ? new Headers(init.headers) : req.headers;
+  for (const [k, v] of rawHeaders) {
     if (!['upgrade', 'connection', 'sec-websocket-key', 'sec-websocket-version', 'sec-websocket-protocol', 'host'].includes(k)) extraHeaders[k] = v;
+  }
+  // Headers 建構子同樣會丟 forbidden headers，再從原始物件補回
+  if (init?.headers && typeof init.headers === 'object' && !Array.isArray(init.headers) && !(init.headers instanceof Headers)) {
+    for (const [k, v] of Object.entries(init.headers)) {
+      if (!['upgrade', 'connection', 'sec-websocket-key', 'sec-websocket-version', 'sec-websocket-protocol', 'host'].includes(k.toLowerCase())) extraHeaders[k] = v;
+    }
   }
   if (Object.keys(extraHeaders).length) return wsWithHeaders(url, protocols, extraHeaders);
   return new Promise((resolve, reject) => {
