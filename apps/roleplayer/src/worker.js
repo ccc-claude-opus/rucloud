@@ -318,6 +318,13 @@ async function handleTts(request) {
   try {
     return new Response(await edgeTts(text, voice, rate, pitch), { headers: { "content-type": "audio/mpeg", "x-tts": "edge" } });
   } catch (e) {
+    // 雲哲（zh-TW-YunJheNeural）目前微軟端常斷線，男聲退回雲希
+    if (voice === "zh-TW-YunJheNeural") {
+      try {
+        return new Response(await edgeTts(text, "zh-CN-YunxiNeural", rate, pitch),
+          { headers: { "content-type": "audio/mpeg", "x-tts": "edge-yunxi" } });
+      } catch {}
+    }
     try {
       return new Response(await googleTts(text), { headers: { "content-type": "audio/mpeg", "x-tts": "google", "x-tts-error": e.message.slice(0,100) } });
     } catch { return json({ error: "雲端 TTS 失敗：" + e.message }, 502); }
