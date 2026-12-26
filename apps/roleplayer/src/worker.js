@@ -129,6 +129,8 @@ export async function handleChat(request, env) {
 const EDGE_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
 const EDGE_VOICES = new Set([
   "zh-TW-HsiaoChenNeural", "zh-TW-HsiaoYuNeural", "zh-TW-YunJheNeural",
+  "ja-JP-NanamiNeural", "ja-JP-KeitaNeural", "en-US-AriaNeural", "en-US-AndrewNeural",
+  "ko-KR-SunHiNeural", "ko-KR-InJoonNeural",
   "zh-CN-XiaoxiaoNeural", "zh-CN-YunxiNeural", "zh-CN-XiaoyiNeural", "zh-CN-YunjianNeural",
   "zh-HK-HiuGaaiNeural", "zh-HK-WanLungNeural",
 ]);

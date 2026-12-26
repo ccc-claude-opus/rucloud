@@ -641,6 +641,10 @@ const CLOUD_VOICES = [
   ["zh-CN-YunjianNeural", "雲健（大陸沉穩男聲）"],
   ["zh-HK-HiuGaaiNeural", "曉佳（香港女聲）"],
   ["zh-HK-WanLungNeural", "雲龍（香港男聲）"],
+  ["ja-JP-NanamiNeural", "Nanami（日本女聲）"],
+  ["ja-JP-KeitaNeural", "Keita（日本男聲）"],
+  ["en-US-AriaNeural", "Aria（英文女聲）"],
+  ["en-US-AndrewNeural", "Andrew（英文男聲）"],
 ];
 genderLabel.textContent = "這個角色的雲端聲音";
 genderSel.innerHTML = CLOUD_VOICES.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
@@ -841,6 +845,32 @@ const _sendBtn = $("#send").onclick;
 $("#send").onclick = () => {
   if (continuous) { clearTimeout(silenceTimer); try { recog?.abort(); } catch {} }
   _sendBtn();
+};
+
+
+// ===== 多語言自動切換聲音：依句子文字判斷語言 =====
+function voiceForText(text) {
+  const base = currentCloudVoice();
+  const female = !/Yun|WanLung|Keita|Andrew|InJoon/.test(base);
+  if (/[\u3040-\u30FF]/.test(text)) return female ? "ja-JP-NanamiNeural" : "ja-JP-KeitaNeural";   // 日文假名
+  if (/[\uAC00-\uD7AF]/.test(text)) return female ? "ko-KR-SunHiNeural" : "ko-KR-InJoonNeural";   // 韓文
+  const latin = (text.match(/[A-Za-z]/g) || []).length;
+  const han = (text.match(/[\u4E00-\u9FFF]/g) || []).length;
+  if (latin > 3 && latin > han * 2) return female ? "en-US-AriaNeural" : "en-US-AndrewNeural";  // 英文為主
+  return base;
+}
+const _fetchTts = fetchTts;
+fetchTts = function(text) {
+  const voice = voiceForText(text);
+  const key = voice + "|" + voiceCfg.rate + "|" + voiceCfg.pitch + "|" + text;
+  if (!ttsPrefetch.has(key)) {
+    const pr = fetch("/api/tts", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text, voice, rate: voiceCfg.rate, pitch: voiceCfg.pitch }) })
+      .then(async (res) => { if (!res.ok) throw new Error("tts " + res.status); return URL.createObjectURL(await res.blob()); });
+    pr.catch(() => ttsPrefetch.delete(key));
+    ttsPrefetch.set(key, pr);
+  }
+  return ttsPrefetch.get(key);
 };
 
 if (!localStorage.getItem("roleplayer-age-ok")) document.querySelector("#age-gate").showModal();
