@@ -713,7 +713,7 @@ $("#c-save").onclick = () => {
   saveCustoms();
   current = characters.find(x => x.id === c.id);
   localStorage.setItem("roleplayer-current", current.id);
-  sel.value = current.id; loadHistory(); refreshAvatar?.(); loadVoice?.();
+  sel.value = current.id; loadHistory(); refreshAvatar(); voiceCfg = loadVoiceFor(current.id);
   $("#editor").close();
 };
 saveCustoms();
