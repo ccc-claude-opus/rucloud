@@ -1,5 +1,10 @@
 # 更新紀錄
 
+## 1.9.1 — WebSocket 用戶端自訂標頭、apps/roleplayer
+
+* Worker 主動連出的 WebSocket（`fetch(url, { headers: { Upgrade: 'websocket', … } })`）現在會把自訂標頭原樣送出，包括 `Origin`、`Cookie`、`User-Agent` 等平常被 fetch 擋掉的標頭（Node 內建 WebSocket 不能帶標頭，改用手寫的 upgrade 用戶端）。需要這些標頭的服務（例如 Edge TTS）因此能從 Worker 連上。
+* `apps/roleplayer`：AI 角色扮演語音聊天（BYOK、自填各家廠商 key、Edge TTS 台灣女聲／男聲、長期記憶、連續對話模式）。
+
 ## 1.9.0 — 原生 sidecar、scale to zero、Cloudflare 相容
 
 * **Cloudflare 相容（單機版）**：

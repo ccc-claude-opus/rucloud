@@ -88,7 +88,12 @@
   </label>
   <p style="color:var(--muted);font-size:12px;line-height:1.5">key 只存在你的瀏覽器，聊天時經本站轉發給廠商，伺服器不保存。</p>
   <hr style="border:none;border-top:1px solid #0002;margin:14px 0 4px">
-  <strong>聲音（瀏覽器免費語音）</strong>
+  <strong>聲音</strong>
+  <label>聲音來源</label>
+  <select id="voice-source" style="width:100%;padding:9px;border-radius:10px">
+    <option value="cloud">雲端語音 Edge TTS（免費，曉臻女聲／雲哲男聲）</option>
+    <option value="browser">瀏覽器內建語音（免費，離線）</option>
+  </select>
   <label>聲音</label>
   <select id="voice-name" style="width:100%;padding:9px;border-radius:10px"></select>
   <label>音調 <span id="pitch-val"></span></label>
@@ -566,6 +571,59 @@ callBtn.onclick = () => {
 };
 $("#mic").addEventListener("click", () => { if (speaking) stopSpeaking(); });  // 按麥克風打斷她說話
 greet();
+
+
+// ===== 雲端語音：女生預設台灣女聲，男生預設降調男聲 =====
+const GENDER_DEFAULTS = { xiaoming:"male", xiaohua:"female", socrates:"male", swordsman:"male",
+  catgirl:"female", professor:"male", detective:"male", custom:"female" };
+let voiceSource = localStorage.getItem("roleplayer-voice-source") || "cloud";
+$("#voice-source").value = voiceSource;
+$("#voice-source").onchange = (e) => { voiceSource = e.target.value; localStorage.setItem("roleplayer-voice-source", voiceSource); };
+const genderSel = document.createElement("select");
+genderSel.style.cssText = "width:100%;padding:9px;border-radius:10px";
+genderSel.innerHTML = '<option value="female">女聲（曉臻）</option><option value="male">男聲（雲哲）</option>';
+const genderLabel = document.createElement("label");
+genderLabel.textContent = "這個角色的聲音性別";
+$("#voice-source").after(genderLabel, genderSel);
+function currentGender() { return voiceCfg.gender || GENDER_DEFAULTS[current.id] || "female"; }
+genderSel.onchange = () => { voiceCfg.gender = genderSel.value; saveVoice(); };
+const _openSettings = openAiSettings;
+openAiSettings = function() { _openSettings(); $("#voice-source").value = voiceSource; genderSel.value = currentGender(); };
+$("#settings").onclick = openAiSettings;
+
+let cloudAudio = null;
+const _stopSpeaking = stopSpeaking;
+stopSpeaking = function() { _stopSpeaking(); if (cloudAudio) { cloudAudio.pause(); cloudAudio = null; } };
+const _pump2 = pumpSpeech;
+pumpSpeech = async function() {
+  if (voiceSource !== "cloud") return _pump2();
+  if (speaking || !speechQueue.length) { _pump2(); return; }
+  speaking = true;
+  $("#avatar").classList.add("talking"); refreshAvatar("說話中…");
+  const text = speechQueue.shift();
+  try {
+    const res = await fetch("/api/tts", { method:"POST", headers:{ "content-type":"application/json" },
+      body: JSON.stringify({ text,
+        voice: currentGender() === "male" ? "zh-TW-YunJheNeural" : "zh-TW-HsiaoChenNeural",
+        rate: voiceCfg.rate, pitch: voiceCfg.pitch }) });
+    if (!res.ok) throw new Error("tts " + res.status);
+    const url = URL.createObjectURL(await res.blob());
+    cloudAudio = new Audio(url);
+    cloudAudio.playbackRate = 1;   // 速度與音調已在伺服器端用 SSML 調好
+    await new Promise((resolve) => { cloudAudio.onended = cloudAudio.onerror = resolve; cloudAudio.play().catch(resolve); });
+    URL.revokeObjectURL(url);
+  } catch {
+    // 雲端失敗就用瀏覽器語音唸這一句
+    speechQueue.unshift(text); speaking = false;
+    const keep = voiceSource; voiceSource = "browser"; _pump2(); voiceSource = keep;
+    return;
+  }
+  speaking = false; cloudAudio = null;
+  $("#avatar").classList.toggle("talking", speechQueue.length > 0);
+  pumpSpeech();
+  if (!speechQueue.length && continuous && !busy && !listening)
+    setTimeout(() => { if (continuous && !listening && !busy) startContinuous(); }, 400);
+};
 
 if (!localStorage.getItem("roleplayer-age-ok")) document.querySelector("#age-gate").showModal();
 document.querySelector("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
