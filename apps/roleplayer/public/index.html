@@ -208,11 +208,12 @@ $("#mic").onclick = async () => {
   }
   recog = new SR();
   recog.lang = "zh-TW"; recog.interimResults = true; recog.continuous = false;
+  const baseText = $("#text").value;   // 累積：接在既有文字後面，不清除
   let finalText = "";
   recog.onresult = (ev) => {
     let interim = "";
     for (const r of ev.results) (r.isFinal ? finalText += r[0].transcript : interim += r[0].transcript);
-    $("#text").value = finalText + interim;
+    $("#text").value = baseText + finalText + interim;
   };
   recog.onend = () => {
     listening = false; $("#mic").classList.remove("listening");
