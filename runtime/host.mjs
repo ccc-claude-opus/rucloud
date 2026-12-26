@@ -8,6 +8,7 @@
 // 設定由環境變數 RUCLOUD_SPEC（JSON）傳進來。
 
 import http from 'node:http';
+import https from 'node:https';
 import net from 'node:net';
 import { Readable } from 'node:stream';
 import { createHash, randomBytes } from 'node:crypto';
@@ -1627,6 +1628,70 @@ globalThis.caches = {
 globalThis.HTMLRewriter = HTMLRewriter;
 globalThis.scheduler ??= { wait: (ms) => new Promise((r) => setTimeout(r, ms)) };
 
+
+// 帶自訂標頭的 WebSocket 用戶端（手寫 HTTP upgrade + 訊框編解碼）
+function wsWithHeaders(url, protocols, extraHeaders) {
+  return new Promise((resolve, reject) => {
+    const local = new CfWebSocket();
+    const key = randomBytes(16).toString('base64');
+    const lib = url.protocol === 'wss:' ? https : http;
+    const headers = { Connection: 'Upgrade', Upgrade: 'websocket',
+      'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': key, ...extraHeaders };
+    if (protocols.length) headers['Sec-WebSocket-Protocol'] = protocols.join(', ');
+    const req = lib.request({ host: url.hostname, port: url.port || (url.protocol === 'wss:' ? 443 : 80),
+      path: url.pathname + url.search, headers });
+    let opened = false;
+    req.on('upgrade', (res, socket) => {
+      opened = true;
+      local.protocol = res.headers['sec-websocket-protocol'] || '';
+      const sendFrame = (opcode, payload) => {
+        const data = Buffer.isBuffer(payload) ? payload : Buffer.from(String(payload));
+        const mask = randomBytes(4);
+        let head;
+        if (data.length < 126) head = Buffer.from([0x80 | opcode, 0x80 | data.length]);
+        else if (data.length < 65536) { head = Buffer.alloc(4); head[0] = 0x80 | opcode; head[1] = 0x80 | 126; head.writeUInt16BE(data.length, 2); }
+        else { head = Buffer.alloc(10); head[0] = 0x80 | opcode; head[1] = 0x80 | 127; head.writeBigUInt64BE(BigInt(data.length), 2); }
+        const masked = Buffer.alloc(data.length);
+        for (let i = 0; i < data.length; i++) masked[i] = data[i] ^ mask[i % 4];
+        socket.write(Buffer.concat([head, mask, masked]));
+      };
+      local._peer = { _transport: {
+        send: (d) => sendFrame(typeof d === 'string' ? 1 : 2, d instanceof ArrayBuffer ? Buffer.from(d) : d),
+        close: () => { try { sendFrame(8, Buffer.alloc(0)); } catch {} socket.end(); },
+      } };
+      let buf = Buffer.alloc(0), fragOp = 0, frags = [];
+      socket.on('data', (chunk) => {
+        buf = Buffer.concat([buf, chunk]);
+        for (;;) {
+          if (buf.length < 2) return;
+          const fin = buf[0] & 0x80, op = buf[0] & 0x0f;
+          const masked = buf[1] & 0x80;
+          let len = buf[1] & 0x7f, off = 2;
+          if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); off = 4; }
+          else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); off = 10; }
+          const maskOff = off; if (masked) off += 4;
+          if (buf.length < off + len) return;
+          let payload = buf.subarray(off, off + len);
+          if (masked) { const m = buf.subarray(maskOff, maskOff + 4); payload = Buffer.from(payload.map((b, i) => b ^ m[i % 4])); }
+          buf = buf.subarray(off + len);
+          if (op === 9) { sendFrame(10, payload); continue; }
+          if (op === 8) { local._closed(1000, '', true); socket.end(); return; }
+          if (op === 0) { frags.push(payload); if (!fin) continue; payload = Buffer.concat(frags); frags = []; }
+          else if (!fin) { fragOp = op; frags = [payload]; continue; }
+          const effOp = op === 0 ? fragOp : op;
+          local._dispatch('message', { data: effOp === 1 ? payload.toString() : payload.buffer.slice(payload.byteOffset, payload.byteOffset + payload.byteLength) });
+        }
+      });
+      socket.on('close', () => local._closed(1006, '', false));
+      socket.on('error', () => local._dispatch('error', { error: new Error('WebSocket 錯誤'), message: 'WebSocket 錯誤' }));
+      resolve(new Response(null, { status: 101, webSocket: local }));
+    });
+    req.on('response', (res) => { if (!opened) reject(new Error(`WebSocket 連不上 ${url.href}（HTTP ${res.statusCode}）`)); });
+    req.on('error', (e) => { if (!opened) reject(new Error(`WebSocket 連不上 ${url.href}（${e.message}）`)); });
+    req.end();
+  });
+}
+
 // Worker 主動連出的 WebSocket：fetch(url, { headers: { Upgrade: 'websocket' } }) 回傳 response.webSocket
 globalThis.fetch = async function fetch(input, init) {
   const req = new Request(input, init);
@@ -1634,6 +1699,13 @@ globalThis.fetch = async function fetch(input, init) {
   const url = new URL(req.url);
   url.protocol = url.protocol === 'https:' || url.protocol === 'wss:' ? 'wss:' : 'ws:';
   const protocols = (req.headers.get('sec-websocket-protocol') || '').split(',').map((s) => s.trim()).filter(Boolean);
+  // Node 內建 WebSocket 不能帶自訂標頭（Origin、User-Agent、Cookie 等）；
+  // 有自訂標頭時改用手寫的 upgrade 用戶端，把標頭原樣送出。
+  const extraHeaders = {};
+  for (const [k, v] of req.headers) {
+    if (!['upgrade', 'connection', 'sec-websocket-key', 'sec-websocket-version', 'sec-websocket-protocol', 'host'].includes(k)) extraHeaders[k] = v;
+  }
+  if (Object.keys(extraHeaders).length) return wsWithHeaders(url, protocols, extraHeaders);
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url.href, protocols);
     ws.binaryType = 'arraybuffer';
