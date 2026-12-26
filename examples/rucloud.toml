@@ -82,3 +82,8 @@ d1_init = { DB = "schema.sql" }
 [[app]]
 path = "../apps/boardgame"
 port = 8718
+
+# AI 角色扮演語音聊天（使用者自填各家廠商 API key，key 只存瀏覽器）
+[[app]]
+path = "../apps/roleplayer"
+port = 8720

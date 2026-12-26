@@ -1,0 +1,21 @@
+// roleplayer：同一份專案可部署到 Cloudflare Workers，也可由 rucloud 直接跑。
+// 只用兩邊都有的東西：Workers Assets（ASSETS）+ secret env，不用 D1/KV。
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "roleplayer",
+	"main": "src/worker.js",
+	"compatibility_date": "2025-11-01",
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		"run_worker_first": ["/api/*"]
+	},
+	"observability": { "enabled": true }
+	// Secrets（不要寫進這個檔案）：
+	//   AI_API_KEY    必填，OpenAI 相容端點 key（例如 NVIDIA）
+	//   AI_BASE_URL   選填，預設 https://integrate.api.nvidia.com/v1
+	//   AI_MODEL      選填，預設 z-ai/glm-5.3-flash
+	//   ACCESS_CODE   選填，公開部署防濫用，設定後前端要填存取代碼
+	// Cloudflare: npx wrangler secret put AI_API_KEY
+	// rucloud:    scripts/put-secrets.sh roleplayer secret/roleplayer.env（在 rucloud.cc repo）
+}
