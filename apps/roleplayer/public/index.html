@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>roleplayer — AI 角色扮演語音聊天</title>
 <meta name="description" content="和 AI 角色用語音聊天：選角色、按住說話、聽他回你。跑在 Cloudflare Workers / rucloud。">
 <link rel="manifest" href="./manifest.json">
@@ -374,6 +374,7 @@ function fitViewport() {
   window.scrollTo(0, 0);
   chatEl.scrollTop = chatEl.scrollHeight;
 }
+$("#text").addEventListener("focus", () => setTimeout(() => { fitViewport(); }, 300));
 if (window.visualViewport) {
   visualViewport.addEventListener("resize", fitViewport);
   visualViewport.addEventListener("scroll", fitViewport);
