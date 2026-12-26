@@ -12,7 +12,7 @@
   @media (prefers-color-scheme: dark) { :root { --bg:#16141d; --card:#221f2e; --text:#eee; --muted:#9a94ad; } }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif; background:var(--bg); color:var(--text);
-         height:100dvh; display:flex; flex-direction:column; }
+         height:100dvh; height:var(--app-h, 100dvh); display:flex; flex-direction:column; overflow:hidden; }
   header { padding:10px 14px calc(6px); display:flex; align-items:center; gap:10px; }
   header h1 { font-size:17px; margin:0; }
   header .sp { flex:1; }
@@ -366,6 +366,19 @@ $("#ai-save").onclick = () => {
   setStatus(aiConfig.apiKey ? "AI 設定已儲存，可以開始聊天" : "還沒填 API key");
 };
 
+// 手機鍵盤跳出時，用 visualViewport 的可視高度調整版面，標題列不被推出畫面
+function fitViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  document.documentElement.style.setProperty("--app-h", vv.height + "px");
+  window.scrollTo(0, 0);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+if (window.visualViewport) {
+  visualViewport.addEventListener("resize", fitViewport);
+  visualViewport.addEventListener("scroll", fitViewport);
+  fitViewport();
+}
 renderCharacters(); loadHistory();
   $("#editor").close();
 };
