@@ -543,17 +543,17 @@ async function startContinuous() {
   recog = new SR();
   recog.lang = "zh-TW"; recog.interimResults = true; recog.continuous = true;
   const baseText = $("#text").value;
-  let finalText = "";
+  let finalText = "", consumed = 0;   // consumed：本 session 已送出的字數，不再重複帶入下一句
   recog.onresult = (ev) => {
     if (busy || speaking || speechQueue.length) return;   // AI 說話時聽到的是喇叭回音，忽略
-    let interim = "";
-    finalText = "";   // ev.results 是累積的，每次重算，避免舊字重複塞入
-    for (const r of ev.results) (r.isFinal ? finalText += r[0].transcript : interim += r[0].transcript);
+    let interim = "", allFinal = "";
+    for (const r of ev.results) (r.isFinal ? allFinal += r[0].transcript : interim += r[0].transcript);
+    finalText = allFinal.slice(consumed);
     $("#text").value = baseText + finalText + interim;
     clearTimeout(silenceTimer);
     silenceTimer = setTimeout(() => {   // 停頓 3 秒自動送出
       const t = $("#text").value.trim();
-      if (t && continuous && !busy && !speaking) { $("#text").value = ""; try { recog.abort(); } catch {} send(t); }
+      if (t && continuous && !busy && !speaking) { consumed += finalText.length; $("#text").value = ""; try { recog.abort(); } catch {} send(t); }
     }, 3000);
     setStatus("🎙️ 聆聽中…停頓 3 秒自動送出，或按 ➤ 提早送出");
   };
@@ -833,6 +833,14 @@ pumpSpeech = async function() {
   pumpSpeech();
   if (!speechQueue.length && continuous && !busy && !listening)
     setTimeout(() => { if (continuous && !listening && !busy && !speaking) { $("#text").value = ""; startContinuous(); } }, 900);
+};
+
+
+// 電話模式提早送出時，中止辨識，避免上一句留在累積結果裡帶進下一句
+const _sendBtn = $("#send").onclick;
+$("#send").onclick = () => {
+  if (continuous) { clearTimeout(silenceTimer); try { recog?.abort(); } catch {} }
+  _sendBtn();
 };
 
 if (!localStorage.getItem("roleplayer-age-ok")) document.querySelector("#age-gate").showModal();
