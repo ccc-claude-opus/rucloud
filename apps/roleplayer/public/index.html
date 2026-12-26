@@ -30,6 +30,8 @@
   #mic { background:var(--accent); color:#fff; width:58px; height:58px; font-size:26px; }
   #mic.listening { background:#d83a3a; animation:pulse 1.2s infinite; }
   @keyframes pulse { 50% { transform:scale(1.08); } }
+  #avatar.talking { animation:talk .28s infinite alternate; }
+  @keyframes talk { from { transform:scale(1); } to { transform:scale(1.12) rotate(-2deg); } }
   dialog { border:none; border-radius:16px; padding:18px; width:min(92vw,420px); background:var(--card); color:var(--text); }
   dialog label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
   dialog input, dialog textarea { width:100%; padding:9px; border-radius:10px; border:1px solid #0003; background:var(--bg); color:var(--text); }
@@ -47,6 +49,7 @@
   <button class="round" id="edit" title="自訂角色" style="width:38px;height:38px;font-size:17px">✏️</button>
   <button class="round" id="clear" title="清除對話" style="width:38px;height:38px;font-size:17px">🗑️</button>
 </header>
+<div id="avatar-bar" style="display:flex;align-items:center;gap:10px;padding:2px 16px 6px"><div id="avatar" style="font-size:44px;line-height:1;transition:transform .15s">🧑</div><div><div id="avatar-name" style="font-weight:600"></div><div id="avatar-state" style="color:var(--muted);font-size:12px"></div></div></div>
 <div id="chat"></div>
 <div id="status"></div>
 <footer>
@@ -202,7 +205,7 @@ async function send(text) {
     const res = await fetch("/api/chat", {
       method:"POST",
       headers:{ "content-type":"application/json" },
-      body: JSON.stringify({ character:{ name:current.name, persona:current.persona }, messages:history, ai: aiConfig || undefined }),
+      body: JSON.stringify({ character:{ name:current.name, persona:current.persona + memoryNote() }, messages:history, ai: aiConfig || undefined }),
     });
     if (res.status === 401) {
       bubble.textContent = "還沒設定 API key，填好就能聊了";
@@ -230,7 +233,7 @@ async function send(text) {
     }
     if (pending.trim()) speakSentence(pending);
     if (!full.trim()) bubble.textContent = "（沒有回應，再試一次）";
-    else { history.push({ role:"assistant", content:full }); saveHistory(); }
+    else { history.push({ role:"assistant", content:full }); saveHistory(); setExpression(full); maybeSummarize(); }
     setStatus("");
   } catch (e) {
     bubble.textContent = "出錯了：" + e.message;
@@ -444,6 +447,126 @@ $("#ai-save").onclick = () => {
 
 renderCharacters(); loadHistory();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+
+// ===== 角色聲音記憶 / 長期記憶 / 連續對話 / 情境話題 / 頭像表情 =====
+const VOICE_DEFAULTS = { xiaoming:{pitch:1.0,rate:1.05}, xiaohua:{pitch:1.25,rate:1.0},
+  socrates:{pitch:0.7,rate:0.92}, swordsman:{pitch:0.85,rate:1.0}, catgirl:{pitch:1.45,rate:1.1},
+  professor:{pitch:0.9,rate:1.0}, detective:{pitch:0.75,rate:0.95}, custom:{pitch:1.1,rate:1.05} };
+function loadVoiceFor(id) {
+  let v = { name:"", ...(VOICE_DEFAULTS[id] || VOICE_DEFAULTS.custom) };
+  try { v = { ...v, ...JSON.parse(localStorage.getItem("roleplayer-voice-" + id) || "{}") }; } catch {}
+  return v;
+}
+voiceCfg = loadVoiceFor(current.id);
+saveVoice = function() { localStorage.setItem("roleplayer-voice-" + current.id, JSON.stringify(voiceCfg)); };
+
+function memoryNote() {
+  const m = localStorage.getItem("roleplayer-memory-" + current.id);
+  return m ? "\n你記得的事（長期記憶，自然地運用，不要逐條唸出來）：" + m : "";
+}
+let summarizing = false;
+async function maybeSummarize() {
+  if (summarizing || history.length < 40 || !aiConfig?.apiKey) return;
+  summarizing = true;
+  try {
+    const old = history.slice(0, -20);
+    const prev = localStorage.getItem("roleplayer-memory-" + current.id) || "";
+    const res = await fetch("/api/chat", { method:"POST", headers:{ "content-type":"application/json" },
+      body: JSON.stringify({ character:{ name:"記憶整理員",
+        persona:"你負責整理長期記憶。用繁體中文條列記下關於使用者的事實：名字、工作、喜好、重要事件、聊過的話題。只記事實，不要評論，不要超過 300 字。" },
+        messages:[{ role:"user", content:"舊記憶：\n" + prev + "\n\n新對話：\n" +
+          old.map(m => (m.role === "user" ? "使用者：" : "角色：") + m.content).join("\n") +
+          "\n\n請輸出合併後的新長期記憶。" }], ai: aiConfig }) });
+    if (res.ok) {
+      const text = await res.text();
+      if (text.trim()) {
+        localStorage.setItem("roleplayer-memory-" + current.id, text.trim().slice(0, 1500));
+        history = history.slice(-20); saveHistory();
+      }
+    }
+  } catch {} finally { summarizing = false; }
+}
+
+function setExpression(text) {
+  const face = /哈哈|笑|開心|太好了/.test(text) ? "😆" : /難過|抱歉|可惜|唉/.test(text) ? "🥺"
+    : /哇|真的嗎|驚訝|沒想到/.test(text) ? "😮" : /想想|為什麼|嗯/.test(text) ? "🤔" : current.emoji;
+  $("#avatar").textContent = face;
+  setTimeout(() => { $("#avatar").textContent = current.emoji; }, 4000);
+}
+function refreshAvatar(state) {
+  $("#avatar").textContent = current.emoji;
+  $("#avatar-name").textContent = current.name;
+  $("#avatar-state").textContent = state || "";
+}
+const _pump = pumpSpeech;
+pumpSpeech = function() {
+  _pump();
+  const talking = speaking || speechQueue.length > 0;
+  $("#avatar").classList.toggle("talking", talking);
+  refreshAvatar(talking ? "說話中…" : (continuous ? "連續對話中，聽你說" : ""));
+  if (!talking && continuous && !busy && !listening) setTimeout(() => { if (continuous && !listening && !busy) startContinuous(); }, 400);
+};
+
+// 情境話題：依時段與上次來訪打招呼
+function greet() {
+  refreshAvatar();
+  const key = "roleplayer-lastvisit-" + current.id;
+  const last = Number(localStorage.getItem(key) || 0);
+  localStorage.setItem(key, String(Date.now()));
+  if (!history.length || Date.now() - last < 3600e3) return;
+  const h = new Date().getHours();
+  const when = h < 6 ? "這麼晚還沒睡呀" : h < 12 ? "早安" : h < 18 ? "午安" : "晚安";
+  const mem = localStorage.getItem("roleplayer-memory-" + current.id);
+  addMsg("sys", "— " + when + "，" + current.name + " 在這裡" + (mem ? "，還記得你們聊過的事" : "") + "，今天過得怎麼樣？ —");
+}
+sel.addEventListener("change", () => { voiceCfg = loadVoiceFor(current.id); greet(); });
+
+// 連續對話模式：停頓 3 秒自動送出，送出鈕可提早送出
+let continuous = false, silenceTimer = null;
+const callBtn = document.createElement("button");
+callBtn.className = "round"; callBtn.id = "call"; callBtn.title = "連續對話模式（像打電話）"; callBtn.textContent = "📞";
+document.querySelector("footer").appendChild(callBtn);
+async function startContinuous() {
+  if (!continuous || listening || busy) return;
+  if (!SR) { setStatus("這個瀏覽器不支援語音辨識，請用 Chrome"); continuous = false; return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach(t => t.stop());
+  } catch { setStatus("麥克風被擋住了：點網址列圖示改成允許"); continuous = false; callBtn.style.background = ""; return; }
+  recog = new SR();
+  recog.lang = "zh-TW"; recog.interimResults = true; recog.continuous = true;
+  const baseText = $("#text").value;
+  let finalText = "";
+  recog.onresult = (ev) => {
+    let interim = "";
+    for (const r of ev.results) (r.isFinal ? finalText += r[0].transcript : interim += r[0].transcript);
+    $("#text").value = baseText + finalText + interim;
+    clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(() => {   // 停頓 3 秒自動送出
+      const t = $("#text").value.trim();
+      if (t && continuous) { $("#text").value = ""; try { recog.stop(); } catch {} send(t); }
+    }, 3000);
+    setStatus("🎙️ 聆聽中…停頓 3 秒自動送出，或按 ➤ 提早送出");
+  };
+  recog.onend = () => { listening = false; $("#mic").classList.remove("listening");
+    if (continuous && !busy && !speaking && !speechQueue.length) setTimeout(startContinuous, 300); };
+  recog.onerror = (ev) => { listening = false; $("#mic").classList.remove("listening");
+    if (ev.error === "not-allowed") { continuous = false; callBtn.style.background = ""; setStatus("麥克風權限被拒絕"); } };
+  listening = true; $("#mic").classList.add("listening");
+  setStatus("📞 連續對話中，請說話…停頓 3 秒自動送出");
+  refreshAvatar("連續對話中，聽你說");
+  try { recog.start(); } catch {}
+}
+callBtn.onclick = () => {
+  continuous = !continuous;
+  callBtn.style.background = continuous ? "#2e9e5b" : "";
+  callBtn.style.color = continuous ? "#fff" : "";
+  if (continuous) { stopSpeaking(); startContinuous(); }
+  else { clearTimeout(silenceTimer); try { recog?.stop(); } catch {} setStatus("連續對話已結束"); refreshAvatar(); }
+};
+$("#mic").addEventListener("click", () => { if (speaking) stopSpeaking(); });  // 按麥克風打斷她說話
+greet();
+
 if (!localStorage.getItem("roleplayer-age-ok")) document.querySelector("#age-gate").showModal();
 document.querySelector("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
 document.querySelector("#age-ok").onclick = () => { localStorage.setItem("roleplayer-age-ok", "1"); document.querySelector("#age-gate").close(); };
