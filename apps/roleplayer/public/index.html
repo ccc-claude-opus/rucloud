@@ -78,6 +78,17 @@
     記在這台瀏覽器，下次直接用（不勾：只記到關閉分頁，每次重新輸入）
   </label>
   <p style="color:var(--muted);font-size:12px;line-height:1.5">key 只存在你的瀏覽器，聊天時經本站轉發給廠商，伺服器不保存。</p>
+  <hr style="border:none;border-top:1px solid #0002;margin:14px 0 4px">
+  <strong>聲音（瀏覽器免費語音）</strong>
+  <label>聲音</label>
+  <select id="voice-name" style="width:100%;padding:9px;border-radius:10px"></select>
+  <label>音調 <span id="pitch-val"></span></label>
+  <input type="range" id="voice-pitch" min="0.5" max="1.8" step="0.05" style="width:100%">
+  <label>速度 <span id="rate-val"></span></label>
+  <input type="range" id="voice-rate" min="0.6" max="1.6" step="0.05" style="width:100%">
+  <div class="row" style="justify-content:flex-start">
+    <button id="voice-test">▶ 試聽</button>
+  </div>
   <div class="row">
     <button id="ai-clear">清除 key</button>
     <button id="ai-cancel">取消</button>
@@ -143,13 +154,39 @@ function pumpSpeech() {
   if (speaking || !speechQueue.length || !("speechSynthesis" in window)) return;
   speaking = true;
   utterance = new SpeechSynthesisUtterance(speechQueue.shift());
-  utterance.lang = "zh-TW"; utterance.rate = 1.05;
-  const v = speechSynthesis.getVoices().find(v => v.lang.startsWith("zh"));
+  utterance.lang = "zh-TW";
+  utterance.rate = voiceCfg.rate; utterance.pitch = voiceCfg.pitch;
+  const v = speechSynthesis.getVoices().find(v => v.name === voiceCfg.name)
+         || zhVoices().find(v => /taiwan|臺灣|台灣|zh[-_]tw/i.test(v.name + " " + v.lang))
+         || zhVoices()[0];
   if (v) utterance.voice = v;
   utterance.onend = utterance.onerror = () => { speaking = false; pumpSpeech(); };
   speechSynthesis.speak(utterance);
 }
 function stopSpeaking() { speechQueue = []; speaking = false; speechSynthesis?.cancel(); }
+let voiceCfg = { name: "", pitch: 1.1, rate: 1.05 };
+try { voiceCfg = { ...voiceCfg, ...JSON.parse(localStorage.getItem("roleplayer-voice") || "{}") }; } catch {}
+function saveVoice() { localStorage.setItem("roleplayer-voice", JSON.stringify(voiceCfg)); }
+function zhVoices() {
+  const vs = speechSynthesis?.getVoices() || [];
+  const zh = vs.filter(v => v.lang && v.lang.toLowerCase().startsWith("zh"));
+  return zh.length ? zh : vs;
+}
+function renderVoices() {
+  const sel = $("#voice-name"); if (!sel) return;
+  const vs = zhVoices();
+  sel.innerHTML = vs.map(v => `<option value="${v.name}">${v.name}（${v.lang}）</option>`).join("");
+  if (voiceCfg.name && vs.some(v => v.name === voiceCfg.name)) sel.value = voiceCfg.name;
+  else {
+    const tw = vs.find(v => /taiwan|臺灣|台灣|zh[-_]tw/i.test(v.name + " " + v.lang));
+    if (tw) sel.value = tw.name;
+  }
+  $("#voice-pitch").value = voiceCfg.pitch;
+  $("#voice-rate").value = voiceCfg.rate;
+  $("#pitch-val").textContent = Number(voiceCfg.pitch).toFixed(2);
+  $("#rate-val").textContent = Number(voiceCfg.rate).toFixed(2);
+}
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = renderVoices;
 
 async function send(text) {
   text = text.trim(); if (!text || busy) return;
@@ -305,6 +342,7 @@ function openAiSettings() {
   $("#ai-model").value = c.model || "";
   $("#ai-key").value = c.apiKey || "";
   $("#ai-remember").checked = Boolean(localStorage.getItem("roleplayer-ai"));
+  renderVoices();
   $("#ai-settings").showModal();
 }
 $("#settings").onclick = openAiSettings;
@@ -314,6 +352,10 @@ $("#ai-clear").onclick = () => {
   localStorage.removeItem("roleplayer-ai"); sessionStorage.removeItem("roleplayer-ai");
   $("#ai-key").value = ""; setStatus("API key 已清除");
 };
+$("#voice-name").onchange = (e) => { voiceCfg.name = e.target.value; saveVoice(); };
+$("#voice-pitch").oninput = (e) => { voiceCfg.pitch = Number(e.target.value); $("#pitch-val").textContent = voiceCfg.pitch.toFixed(2); saveVoice(); };
+$("#voice-rate").oninput = (e) => { voiceCfg.rate = Number(e.target.value); $("#rate-val").textContent = voiceCfg.rate.toFixed(2); saveVoice(); };
+$("#voice-test").onclick = () => { stopSpeaking(); speakSentence("你好，我是" + current.name + "，這個聲音你喜歡嗎"); };
 $("#ai-save").onclick = () => {
   aiConfig = { provider: aiSel.value, baseUrl: $("#ai-base").value.trim(),
                model: $("#ai-model").value.trim(), apiKey: $("#ai-key").value.trim() };
@@ -360,6 +402,7 @@ function openAiSettings() {
   $("#ai-model").value = c.model || "";
   $("#ai-key").value = c.apiKey || "";
   $("#ai-remember").checked = Boolean(localStorage.getItem("roleplayer-ai"));
+  renderVoices();
   $("#ai-settings").showModal();
 }
 $("#settings").onclick = openAiSettings;
@@ -369,6 +412,10 @@ $("#ai-clear").onclick = () => {
   localStorage.removeItem("roleplayer-ai"); sessionStorage.removeItem("roleplayer-ai");
   $("#ai-key").value = ""; setStatus("API key 已清除");
 };
+$("#voice-name").onchange = (e) => { voiceCfg.name = e.target.value; saveVoice(); };
+$("#voice-pitch").oninput = (e) => { voiceCfg.pitch = Number(e.target.value); $("#pitch-val").textContent = voiceCfg.pitch.toFixed(2); saveVoice(); };
+$("#voice-rate").oninput = (e) => { voiceCfg.rate = Number(e.target.value); $("#rate-val").textContent = voiceCfg.rate.toFixed(2); saveVoice(); };
+$("#voice-test").onclick = () => { stopSpeaking(); speakSentence("你好，我是" + current.name + "，這個聲音你喜歡嗎"); };
 $("#ai-save").onclick = () => {
   aiConfig = { provider: aiSel.value, baseUrl: $("#ai-base").value.trim(),
                model: $("#ai-model").value.trim(), apiKey: $("#ai-key").value.trim() };
