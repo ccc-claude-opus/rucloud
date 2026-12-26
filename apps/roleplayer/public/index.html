@@ -787,6 +787,54 @@ $("#c-save").onclick = () => {
   $("#editor").close();
 };
 
+
+// ===== 雲端 TTS 預抓：句子一排入佇列就先抓音檔，播放時不用等，句間停頓 <0.3 秒 =====
+const ttsPrefetch = new Map();
+function fetchTts(text) {
+  const key = currentCloudVoice() + "|" + voiceCfg.rate + "|" + voiceCfg.pitch + "|" + text;
+  if (!ttsPrefetch.has(key)) {
+    const pr = fetch("/api/tts", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text, voice: currentCloudVoice(), rate: voiceCfg.rate, pitch: voiceCfg.pitch }) })
+      .then(async (res) => { if (!res.ok) throw new Error("tts " + res.status); return URL.createObjectURL(await res.blob()); });
+    pr.catch(() => ttsPrefetch.delete(key));
+    ttsPrefetch.set(key, pr);
+  }
+  return ttsPrefetch.get(key);
+}
+const _speakSentence = speakSentence;
+speakSentence = function(s) {
+  const before = speechQueue.length;
+  _speakSentence(s);
+  if (voiceSource === "cloud")
+    for (const q of speechQueue.slice(before)) fetchTts(q);
+};
+const _pump3 = pumpSpeech;
+pumpSpeech = async function() {
+  if (voiceSource !== "cloud") return _pump3();
+  if (speaking || !speechQueue.length) return;
+  speaking = true;
+  $("#avatar").classList.add("talking"); refreshAvatar("說話中…");
+  const text = speechQueue.shift();
+  // 後面的句子同時預抓
+  for (const q of speechQueue) fetchTts(q);
+  try {
+    const url = await fetchTts(text);
+    cloudAudio = new Audio(url);
+    await new Promise((resolve) => { cloudAudio.onended = cloudAudio.onerror = resolve; cloudAudio.play().catch(resolve); });
+    URL.revokeObjectURL(url);
+    ttsPrefetch.delete(currentCloudVoice() + "|" + voiceCfg.rate + "|" + voiceCfg.pitch + "|" + text);
+  } catch {
+    speechQueue.unshift(text); speaking = false;
+    const keep = voiceSource; voiceSource = "browser"; _pump3(); voiceSource = keep;
+    return;
+  }
+  speaking = false; cloudAudio = null;
+  $("#avatar").classList.toggle("talking", speechQueue.length > 0);
+  pumpSpeech();
+  if (!speechQueue.length && continuous && !busy && !listening)
+    setTimeout(() => { if (continuous && !listening && !busy && !speaking) { $("#text").value = ""; startContinuous(); } }, 900);
+};
+
 if (!localStorage.getItem("roleplayer-age-ok")) document.querySelector("#age-gate").showModal();
 document.querySelector("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
 document.querySelector("#age-ok").onclick = () => { localStorage.setItem("roleplayer-age-ok", "1"); document.querySelector("#age-gate").close(); };
