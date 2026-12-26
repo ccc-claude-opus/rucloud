@@ -722,6 +722,70 @@ if (characters.some(c => c.id === localStorage.getItem("roleplayer-current"))) {
   sel.value = current.id; loadHistory(); refreshAvatar?.();
 }
 
+
+// ===== 內建角色也可編輯（覆寫存 localStorage，可還原）=====
+let overrides = {};
+try { overrides = JSON.parse(localStorage.getItem("roleplayer-overrides") || "{}"); } catch {}
+function applyOverrides() {
+  for (const b of BUILTIN) {
+    const o = overrides[b.id];
+    if (o) Object.assign(b, o);
+  }
+  characters = [...BUILTIN, ...customs.map(c => ({ emoji: "✨", ...c }))];
+  const cur = characters.find(c => c.id === current.id);
+  if (cur) current = cur;
+  renderCharacters();
+}
+applyOverrides();
+$("#edit").onclick = () => openEditor(current);
+const _openEditor = openEditor;
+openEditor = function(c) {
+  _openEditor(c);
+  const isBuiltin = BUILTIN.some(b => b.id === c?.id);
+  delBtn.textContent = isBuiltin ? "還原預設" : "刪除此角色";
+  delBtn.style.display = c ? "" : "none";
+};
+delBtn.onclick = () => {
+  if (!editingId) return;
+  if (BUILTIN.some(b => b.id === editingId)) {
+    delete overrides[editingId];
+    localStorage.setItem("roleplayer-overrides", JSON.stringify(overrides));
+    location.reload();
+    return;
+  }
+  if (!confirm("刪除這個自訂角色？對話紀錄也會一起刪。")) return;
+  customs = customs.filter(c => c.id !== editingId);
+  localStorage.removeItem("roleplayer-history-" + editingId);
+  localStorage.removeItem("roleplayer-memory-" + editingId);
+  saveCustoms();
+  current = characters[0];
+  localStorage.setItem("roleplayer-current", current.id);
+  sel.value = current.id; loadHistory(); refreshAvatar();
+  $("#editor").close();
+};
+$("#c-save").onclick = () => {
+  const data = { name: $("#c-name").value.trim() || "自訂角色",
+                 persona: $("#c-persona").value.trim() || "友善、好奇，喜歡聊天。",
+                 opening: $("#c-opening").value.trim() || "你好，我們開始聊天吧！" };
+  let id = editingId;
+  if (id && BUILTIN.some(b => b.id === id)) {
+    overrides[id] = data;
+    localStorage.setItem("roleplayer-overrides", JSON.stringify(overrides));
+    applyOverrides();
+  } else if (id) {
+    Object.assign(customs.find(x => x.id === id), data);
+    saveCustoms();
+  } else {
+    id = "custom-" + Date.now();
+    customs.push({ id, ...data });
+    saveCustoms();
+  }
+  current = characters.find(x => x.id === id);
+  localStorage.setItem("roleplayer-current", current.id);
+  sel.value = current.id; loadHistory(); refreshAvatar(); voiceCfg = loadVoiceFor(current.id);
+  $("#editor").close();
+};
+
 if (!localStorage.getItem("roleplayer-age-ok")) document.querySelector("#age-gate").showModal();
 document.querySelector("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
 document.querySelector("#age-ok").onclick = () => { localStorage.setItem("roleplayer-age-ok", "1"); document.querySelector("#age-gate").close(); };
