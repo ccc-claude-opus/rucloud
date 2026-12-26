@@ -664,6 +664,64 @@ const _openSettings2 = openAiSettings;
 openAiSettings = function() { _openSettings2(); refreshVoiceUi(); };
 $("#settings").onclick = openAiSettings;
 
+
+// ===== 多個自訂角色 =====
+let customs = [];
+try { customs = JSON.parse(localStorage.getItem("roleplayer-customs") || "[]"); } catch {}
+if (!customs.length) {
+  try { const old = JSON.parse(localStorage.getItem("roleplayer-custom") || "null");
+        if (old) customs = [{ id: "custom", ...old }]; } catch {}
+}
+function saveCustoms() {
+  localStorage.setItem("roleplayer-customs", JSON.stringify(customs));
+  characters = [...BUILTIN, ...customs.map(c => ({ emoji: "✨", ...c }))];
+  renderCharacters();
+}
+let editingId = null;
+const editRow = $("#c-save").parentElement;
+const newBtn = document.createElement("button"); newBtn.textContent = "＋ 新增角色";
+const delBtn = document.createElement("button"); delBtn.textContent = "刪除此角色";
+editRow.prepend(newBtn, delBtn);
+function openEditor(c) {
+  editingId = c ? c.id : null;
+  $("#c-name").value = c?.name || "";
+  $("#c-persona").value = c?.persona || "";
+  $("#c-opening").value = c?.opening || "";
+  delBtn.style.display = c ? "" : "none";
+  $("#editor").showModal();
+}
+$("#edit").onclick = () => openEditor(customs.find(c => c.id === current.id) || customs[0] || null);
+newBtn.onclick = () => { $("#editor").close(); openEditor(null); };
+delBtn.onclick = () => {
+  if (!editingId || !confirm("刪除這個自訂角色？對話紀錄也會一起刪。")) return;
+  customs = customs.filter(c => c.id !== editingId);
+  localStorage.removeItem("roleplayer-history-" + editingId);
+  localStorage.removeItem("roleplayer-memory-" + editingId);
+  saveCustoms();
+  current = characters[0];
+  localStorage.setItem("roleplayer-current", current.id);
+  sel.value = current.id; loadHistory(); refreshAvatar?.();
+  $("#editor").close();
+};
+$("#c-save").onclick = () => {
+  const data = { name: $("#c-name").value.trim() || "自訂角色",
+                 persona: $("#c-persona").value.trim() || "友善、好奇，喜歡聊天。",
+                 opening: $("#c-opening").value.trim() || "你好，我們開始聊天吧！" };
+  let c;
+  if (editingId) { c = customs.find(x => x.id === editingId); Object.assign(c, data); }
+  else { c = { id: "custom-" + Date.now(), ...data }; customs.push(c); }
+  saveCustoms();
+  current = characters.find(x => x.id === c.id);
+  localStorage.setItem("roleplayer-current", current.id);
+  sel.value = current.id; loadHistory(); refreshAvatar?.(); loadVoice?.();
+  $("#editor").close();
+};
+saveCustoms();
+if (characters.some(c => c.id === localStorage.getItem("roleplayer-current"))) {
+  current = characters.find(c => c.id === localStorage.getItem("roleplayer-current"));
+  sel.value = current.id; loadHistory(); refreshAvatar?.();
+}
+
 if (!localStorage.getItem("roleplayer-age-ok")) document.querySelector("#age-gate").showModal();
 document.querySelector("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
 document.querySelector("#age-ok").onclick = () => { localStorage.setItem("roleplayer-age-ok", "1"); document.querySelector("#age-gate").close(); };
