@@ -59,7 +59,7 @@
   <strong>使用提醒</strong>
   <p style="line-height:1.7;font-size:14px">本站是 AI 角色扮演聊天工具，角色均為成年虛構人物，AI 不是真人。僅供成年人使用；請勿輸入未成年相關或露骨內容，AI 會拒絕這類對話。對話只存在你的瀏覽器，API key 由你自己提供。</p>
   <p style="line-height:1.7;font-size:14px">若你正經歷情緒危機，請撥打 <strong>1925 安心專線</strong>（24 小時免費）或找信任的人求助。</p>
-  <div class="row"><button id="age-ok" class="primary">我已成年，了解並同意</button></div>
+  <div class="row"><button id="age-leave">未成年或不同意，離開</button><button id="age-ok" class="primary">我已成年，了解並同意</button></div>
 </dialog>
 <dialog id="editor">
   <strong>自訂角色</strong>
@@ -445,6 +445,7 @@ $("#ai-save").onclick = () => {
 renderCharacters(); loadHistory();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 if (!localStorage.getItem("roleplayer-age-ok")) document.querySelector("#age-gate").showModal();
+document.querySelector("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
 document.querySelector("#age-ok").onclick = () => { localStorage.setItem("roleplayer-age-ok", "1"); document.querySelector("#age-gate").close(); };
 </script>
 </body>
