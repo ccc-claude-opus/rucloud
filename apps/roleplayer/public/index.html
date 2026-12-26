@@ -94,7 +94,7 @@
     <option value="cloud">雲端語音 Edge TTS（免費，曉臻女聲／雲哲男聲）</option>
     <option value="browser">瀏覽器內建語音（免費，離線）</option>
   </select>
-  <label>聲音</label>
+  <label id="voice-name-label">瀏覽器聲音（選瀏覽器內建時才用）</label>
   <select id="voice-name" style="width:100%;padding:9px;border-radius:10px"></select>
   <label>音調 <span id="pitch-val"></span></label>
   <input type="range" id="voice-pitch" min="0.5" max="1.8" step="0.05" style="width:100%">
@@ -604,7 +604,7 @@ pumpSpeech = async function() {
   try {
     const res = await fetch("/api/tts", { method:"POST", headers:{ "content-type":"application/json" },
       body: JSON.stringify({ text,
-        voice: currentGender() === "male" ? "zh-TW-YunJheNeural" : "zh-TW-HsiaoChenNeural",
+        voice: currentCloudVoice(),
         rate: voiceCfg.rate, pitch: voiceCfg.pitch }) });
     if (!res.ok) throw new Error("tts " + res.status);
     const url = URL.createObjectURL(await res.blob());
@@ -624,6 +624,42 @@ pumpSpeech = async function() {
   if (!speechQueue.length && continuous && !busy && !listening)
     setTimeout(() => { if (continuous && !listening && !busy) startContinuous(); }, 400);
 };
+
+
+// ===== 聲音設定介面整理：雲端顯示雲端聲音清單，瀏覽器顯示瀏覽器聲音清單 =====
+const CLOUD_VOICES = [
+  ["zh-TW-HsiaoChenNeural", "曉臻（台灣女聲，推薦）"],
+  ["zh-TW-HsiaoYuNeural", "曉雨（台灣女聲）"],
+  ["zh-TW-YunJheNeural", "雲哲（台灣男聲）"],
+  ["zh-CN-XiaoxiaoNeural", "曉曉（大陸女聲）"],
+  ["zh-CN-XiaoyiNeural", "曉伊（大陸女聲）"],
+  ["zh-CN-YunxiNeural", "雲希（大陸陽光男聲）"],
+  ["zh-CN-YunjianNeural", "雲健（大陸沉穩男聲）"],
+  ["zh-HK-HiuGaaiNeural", "曉佳（香港女聲）"],
+  ["zh-HK-WanLungNeural", "雲龍（香港男聲）"],
+];
+genderLabel.textContent = "這個角色的雲端聲音";
+genderSel.innerHTML = CLOUD_VOICES.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+function currentCloudVoice() {
+  return voiceCfg.cloudVoice || (currentGender() === "male" ? "zh-TW-YunJheNeural" : "zh-TW-HsiaoChenNeural");
+}
+genderSel.onchange = () => {
+  voiceCfg.cloudVoice = genderSel.value;
+  voiceCfg.gender = /Yun|WanLung/.test(genderSel.value) ? "male" : "female";
+  saveVoice();
+};
+function refreshVoiceUi() {
+  const cloud = voiceSource === "cloud";
+  genderLabel.style.display = cloud ? "" : "none";
+  genderSel.style.display = cloud ? "" : "none";
+  $("#voice-name-label").style.display = cloud ? "none" : "";
+  $("#voice-name").style.display = cloud ? "none" : "";
+  genderSel.value = currentCloudVoice();
+}
+$("#voice-source").addEventListener("change", refreshVoiceUi);
+const _openSettings2 = openAiSettings;
+openAiSettings = function() { _openSettings2(); refreshVoiceUi(); };
+$("#settings").onclick = openAiSettings;
 
 if (!localStorage.getItem("roleplayer-age-ok")) document.querySelector("#age-gate").showModal();
 document.querySelector("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
