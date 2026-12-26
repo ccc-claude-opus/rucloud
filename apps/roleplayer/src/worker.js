@@ -22,7 +22,7 @@ export function systemPrompt(character) {
   // 符號處理改在前端：唸之前去掉會被唸出名稱的符號，句末標點保留斷句。
   const name = String(character?.name || "夥伴").slice(0, 40);
   const persona = String(character?.persona || "友善、好奇，喜歡聊天。").slice(0, 2000);
-  return `你正在扮演「${name}」。\n角色設定：${persona}\n目前是對話模式，所以只要不是可以唸出來的語句段落，通通不要輸出。`;
+  return `你正在扮演「${name}」。\n角色設定：${persona}\n目前是對話模式，所以只要不是可以唸出來的語句段落，通通不要輸出。嚴禁動作描述、旁白、舞台指示：不要寫（舉碗）、（大笑）這類括號動作，也不要用星號包動作，不要描述表情、姿勢、場景或心理活動。你只能輸出角色嘴巴說出口的話，就像打電話一樣，對方只聽得到聲音。`;
 }
 
 const BLOCKED_HOSTS = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|\[?::1\]?$)/i;
