@@ -267,6 +267,7 @@ $("#mic").onclick = async () => {
   let finalText = "";
   recog.onresult = (ev) => {
     let interim = "";
+    finalText = "";
     for (const r of ev.results) (r.isFinal ? finalText += r[0].transcript : interim += r[0].transcript);
     $("#text").value = baseText + finalText + interim;
   };
@@ -545,6 +546,7 @@ async function startContinuous() {
   recog.onresult = (ev) => {
     if (busy || speaking || speechQueue.length) return;   // AI 說話時聽到的是喇叭回音，忽略
     let interim = "";
+    finalText = "";   // ev.results 是累積的，每次重算，避免舊字重複塞入
     for (const r of ev.results) (r.isFinal ? finalText += r[0].transcript : interim += r[0].transcript);
     $("#text").value = baseText + finalText + interim;
     clearTimeout(silenceTimer);
