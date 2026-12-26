@@ -509,7 +509,7 @@ pumpSpeech = function() {
   const talking = speaking || speechQueue.length > 0;
   $("#avatar").classList.toggle("talking", talking);
   refreshAvatar(talking ? "說話中…" : (continuous ? "連續對話中，聽你說" : ""));
-  if (!talking && continuous && !busy && !listening) setTimeout(() => { if (continuous && !listening && !busy) startContinuous(); }, 400);
+  if (!talking && continuous && !busy && !listening) setTimeout(() => { if (continuous && !listening && !busy && !speaking) { $("#text").value = ""; startContinuous(); } }, 900);
 };
 
 // 情境話題：依時段與上次來訪打招呼
@@ -543,13 +543,14 @@ async function startContinuous() {
   const baseText = $("#text").value;
   let finalText = "";
   recog.onresult = (ev) => {
+    if (busy || speaking || speechQueue.length) return;   // AI 說話時聽到的是喇叭回音，忽略
     let interim = "";
     for (const r of ev.results) (r.isFinal ? finalText += r[0].transcript : interim += r[0].transcript);
     $("#text").value = baseText + finalText + interim;
     clearTimeout(silenceTimer);
     silenceTimer = setTimeout(() => {   // 停頓 3 秒自動送出
       const t = $("#text").value.trim();
-      if (t && continuous) { $("#text").value = ""; try { recog.stop(); } catch {} send(t); }
+      if (t && continuous && !busy && !speaking) { $("#text").value = ""; try { recog.abort(); } catch {} send(t); }
     }, 3000);
     setStatus("🎙️ 聆聽中…停頓 3 秒自動送出，或按 ➤ 提早送出");
   };
@@ -622,7 +623,7 @@ pumpSpeech = async function() {
   $("#avatar").classList.toggle("talking", speechQueue.length > 0);
   pumpSpeech();
   if (!speechQueue.length && continuous && !busy && !listening)
-    setTimeout(() => { if (continuous && !listening && !busy) startContinuous(); }, 400);
+    setTimeout(() => { if (continuous && !listening && !busy && !speaking) { $("#text").value = ""; startContinuous(); } }, 900);
 };
 
 
