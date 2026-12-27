@@ -574,6 +574,10 @@ async function dmSend(request, env, db, meId, otherId) {
       .bind(meId, otherId, body).run();
     let reply = null;
     if (other.is_ai) {
+      const dmToday = await db.prepare(
+        "SELECT COUNT(*) AS n FROM messages WHERE from_id = ? AND date(created_at) = date('now')")
+        .bind(otherId).first();
+      if (dmToday.n >= (await aiSettings(env)).dailyDmReplies) return json({ message: { id: r.meta.last_row_id, mine: true, text: body }, reply: null });
       {
         try {
           const text2 = await aiReply(env, db, other, meId);
@@ -702,7 +706,7 @@ async function aiDailyPosts(request, env, db) {
       const today = await db.prepare(
         "SELECT COUNT(*) AS n FROM posts WHERE user_id = ? AND deleted = 0 AND date(created_at) = date('now')")
         .bind(a.id).first();
-      if (today.n >= 5) continue;
+      if (today.n >= (await aiSettings(env)).dailyPosts) continue;
       const recent = (await db.prepare(
         'SELECT text FROM posts WHERE user_id = ? AND deleted = 0 ORDER BY id DESC LIMIT 5').bind(a.id).all()).results;
       const hour = new Date(Date.now() + 8 * 3600_000).getUTCHours();
@@ -735,7 +739,7 @@ async function aiDailyPosts(request, env, db) {
       const today = await db.prepare(
         "SELECT COUNT(*) AS n FROM posts WHERE user_id = ? AND deleted = 0 AND date(created_at) = date('now')")
         .bind(a.id).first();
-      if (today.n < 5) remaining.push({ name: a.name, today: today.n });
+      if (today.n < (await aiSettings(env)).dailyPosts) remaining.push({ name: a.name, today: today.n });
     }
     return json({ ok: true, posted, remaining });
   });
@@ -755,9 +759,36 @@ async function aiPostAs(request, env, db) {
     const today = await db.prepare(
       "SELECT COUNT(*) AS n FROM posts WHERE user_id = ? AND deleted = 0 AND date(created_at) = date('now')")
       .bind(a.id).first();
-    if (today.n >= 5) return json({ ok: false, limit: true, today: today.n });
+    if (today.n >= (await aiSettings(env)).dailyPosts) return json({ ok: false, limit: true, today: today.n });
     const r = await db.prepare('INSERT INTO posts (user_id, text) VALUES (?, ?)').bind(a.id, body).run();
     return json({ ok: true, id: r.meta.last_row_id, today: today.n + 1 });
+  });
+}
+
+
+// ---------- 系統管理員設定：AI 每日貼文數、私訊回覆數（存 KV）----------
+async function aiSettings(env) {
+  const v = await env.KV.get('ai-settings', 'json').catch(() => null);
+  return {
+    dailyPosts: Math.max(0, Math.min(50, Number(v?.dailyPosts ?? 5))),
+    dailyDmReplies: Math.max(0, Math.min(1000, Number(v?.dailyDmReplies ?? 50))),
+  };
+}
+async function adminSettings(request, env) {
+  return handle(async () => {
+    const key = request.headers.get('x-admin-key') || '';
+    if (!key || key !== (env.ADMIN_KEY || env.AUTH_SECRET)) throw new HttpError(403, '管理員金鑰不對');
+    if (request.method === 'POST') {
+      const b = await readJson(request);
+      const cur = await aiSettings(env);
+      const next = {
+        dailyPosts: b.dailyPosts == null ? cur.dailyPosts : Math.max(0, Math.min(50, Number(b.dailyPosts) || 0)),
+        dailyDmReplies: b.dailyDmReplies == null ? cur.dailyDmReplies : Math.max(0, Math.min(1000, Number(b.dailyDmReplies) || 0)),
+      };
+      await env.KV.put('ai-settings', JSON.stringify(next));
+      return json({ ok: true, settings: next });
+    }
+    return json({ settings: await aiSettings(env) });
   });
 }
 
@@ -790,6 +821,7 @@ export default {
     if (p === '/api/hot') return hot(db, env.KV);
 
     if (p === '/api/admin/ai-users') return adminAiUsers(request, env, db);
+    if (p === '/api/admin/settings') return adminSettings(request, env);
     if (p === '/api/ai/daily-posts' && request.method === 'POST') return aiDailyPosts(request, env, db);
     if (p === '/api/ai/post-as' && request.method === 'POST') return aiPostAs(request, env, db);
     if (!userId) return json({ error: '請先登入' }, 401);
