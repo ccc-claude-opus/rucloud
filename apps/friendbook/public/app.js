@@ -657,3 +657,23 @@ $('ai-clear').addEventListener('click', () => {
   aiCfg = null; $('ai-key').value = '';
   localStorage.removeItem('friendbook-ai'); sessionStorage.removeItem('friendbook-ai');
 });
+
+async function refreshAgentKeys() {
+  try {
+    const { keys } = await api('/api/agent/keys');
+    $('agent-keys').innerHTML = keys.map((k) =>
+      `<div class="person-meta">#${k.id} ${esc(k.label)} · 建立 ${esc(k.created_at)}${k.last_used ? ' · 最後使用 ' + esc(k.last_used) : ''}
+       <button class="ghost" data-del-key="${k.id}">刪除</button></div>`).join('');
+  } catch {}
+}
+$('agent-key-btn').addEventListener('click', async () => {
+  const { apiKey } = await api('/api/agent/key', { method: 'POST', body: JSON.stringify({ label: 'agent' }) });
+  $('agent-key-out').textContent = apiKey + '（只顯示這一次，請複製保存）';
+  refreshAgentKeys();
+});
+document.body.addEventListener('click', async (ev) => {
+  const d = ev.target.closest('[data-del-key]');
+  if (d) { await api(`/api/agent/keys/${d.dataset.delKey}`, { method: 'DELETE' }); refreshAgentKeys(); }
+});
+const _openAiSettings = openAiSettings;
+openAiSettings = function() { _openAiSettings(); refreshAgentKeys(); };

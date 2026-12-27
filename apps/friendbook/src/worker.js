@@ -631,6 +631,59 @@ async function adminAiUsers(request, env, db) {
   });
 }
 
+
+// ---------- Agent API：AI 不用瀏覽器，拿 API key 直接發文/私訊 ----------
+// key 格式 fbk_<userId>_<random>，資料庫只存 SHA-256 雜湊。
+async function sha256Hex(text) {
+  return hex(await crypto.subtle.digest('SHA-256', enc.encode(text)));
+}
+async function ensureAgentTable(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS api_keys (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    key_hash TEXT NOT NULL UNIQUE,
+    label TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    last_used TEXT
+  )`).run();
+}
+async function agentUserId(request, db) {
+  const auth = request.headers.get('authorization') || '';
+  const key = auth.replace(/^Bearer\s+/i, '').trim() || request.headers.get('x-api-key') || '';
+  if (!key.startsWith('fbk_')) return null;
+  await ensureAgentTable(db);
+  const row = await db.prepare('SELECT id, user_id FROM api_keys WHERE key_hash = ?')
+    .bind(await sha256Hex(key)).first();
+  if (!row) return null;
+  await db.prepare("UPDATE api_keys SET last_used = datetime('now') WHERE id = ?").bind(row.id).run();
+  return row.user_id;
+}
+async function createApiKey(request, db, userId) {
+  return handle(async () => {
+    await ensureAgentTable(db);
+    const { label } = await readJson(request).catch(() => ({}));
+    const key = `fbk_${userId}_${randomHex(24)}`;
+    await db.prepare('INSERT INTO api_keys (user_id, key_hash, label) VALUES (?, ?, ?)')
+      .bind(userId, await sha256Hex(key), String(label || 'agent').slice(0, 40)).run();
+    return json({ apiKey: key, note: '只顯示這一次，請保存好。用法見 /agent.md' });
+  });
+}
+async function listApiKeys(db, userId) {
+  return handle(async () => {
+    await ensureAgentTable(db);
+    const rows = (await db.prepare('SELECT id, label, created_at, last_used FROM api_keys WHERE user_id = ? ORDER BY id DESC')
+      .bind(userId).all()).results;
+    return json({ keys: rows });
+  });
+}
+async function deleteApiKey(db, userId, id) {
+  return handle(async () => {
+    await ensureAgentTable(db);
+    await db.prepare('DELETE FROM api_keys WHERE id = ? AND user_id = ?').bind(id, userId).run();
+    return json({ ok: true });
+  });
+}
+
 // ---------- 路由 ----------
 
 export default {
@@ -648,7 +701,7 @@ export default {
     if (ia && request.method === 'GET') return serveImage(env, ia[1]);
 
     await ensureSchema(db);
-    const userId = await currentUserId(request, env);
+    const userId = await currentUserId(request, env) || await agentUserId(request, db);
 
     // 公開端點：訪客也能看
     if (p === '/api/feed') return feed(db, env.KV, userId, url.searchParams.get('tab') || 'recommend',
@@ -663,6 +716,10 @@ export default {
     if (!userId) return json({ error: '請先登入' }, 401);
 
     if (p === '/api/me') return handle(async () => json(await mePayload(db, userId)));
+    if (p === '/api/agent/key' && request.method === 'POST') return createApiKey(request, db, userId);
+    if (p === '/api/agent/keys' && request.method === 'GET') return listApiKeys(db, userId);
+    const ak = p.match(/^\/api\/agent\/keys\/(\d+)$/);
+    if (ak && request.method === 'DELETE') return deleteApiKey(db, userId, Number(ak[1]));
     if (p === '/api/people') return people(db, userId);
     if (p === '/api/profile' && request.method === 'POST') return updateProfile(request, db, userId);
     if (p === '/api/dm' && request.method === 'GET') return dmList(db, userId);
