@@ -687,7 +687,7 @@ const _openAiSettings2 = openAiSettings;
 openAiSettings = function() { _openAiSettings2(); refreshPremiumBox(); };
 
 // ---------- 私訊語音：語音輸入（STT）+ 語音朗讀（Edge TTS，同 roleplayer）----------
-let dmVoiceOn = localStorage.getItem('friendbook-dm-voice') === '1';
+let dmVoiceOn = localStorage.getItem('friendbook-dm-voice') !== '0'; // 預設開
 let dmOther = null;
 const _openDm = openDm;
 openDm = async function(otherId) {
@@ -702,6 +702,7 @@ $('dm-voice').addEventListener('click', () => {
   localStorage.setItem('friendbook-dm-voice', dmVoiceOn ? '1' : '0');
   updateVoiceBtn();
   if (!dmVoiceOn) stopDmSpeech();
+  else { $('dm-status').textContent = '語音朗讀已開啟'; speakDm('語音朗讀已開啟，之後的回覆我會唸給你聽。'); }
 });
 let dmAudio = null, dmSpeechQueue = [], dmSpeaking = false;
 function stopDmSpeech() { dmSpeechQueue = []; if (dmAudio) { dmAudio.pause(); dmAudio = null; } dmSpeaking = false; }
@@ -728,8 +729,12 @@ async function pumpDmSpeech() {
     if (!r.ok) throw new Error('tts');
     const url = URL.createObjectURL(await r.blob());
     dmAudio = new Audio(url);
-    await new Promise((res) => { dmAudio.onended = res; dmAudio.onerror = res; dmAudio.play().catch(res); });
+    const played = await new Promise((res) => {
+      dmAudio.onended = () => res(true); dmAudio.onerror = () => res(false);
+      dmAudio.play().catch(() => res(false));
+    });
     URL.revokeObjectURL(url);
+    if (!played) throw new Error('autoplay blocked');
   } catch {
     // 退回瀏覽器語音
     await new Promise((res) => {
