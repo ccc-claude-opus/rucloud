@@ -438,7 +438,7 @@ async function ensureSchema(db) {
   if (schemaReady) return;
   const cols = [['display_name',"TEXT NOT NULL DEFAULT ''"],['age','INTEGER'],['gender',"TEXT NOT NULL DEFAULT ''"],
     ['city',"TEXT NOT NULL DEFAULT ''"],['job',"TEXT NOT NULL DEFAULT ''"],['interests',"TEXT NOT NULL DEFAULT ''"],
-    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"],['ai_post_on','INTEGER NOT NULL DEFAULT 1'],['ai_dm_on','INTEGER NOT NULL DEFAULT 1'],['premium','INTEGER NOT NULL DEFAULT 0'],['ai_prompt',"TEXT NOT NULL DEFAULT ''"]];
+    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"],['ai_post_on','INTEGER NOT NULL DEFAULT 1'],['ai_dm_on','INTEGER NOT NULL DEFAULT 1'],['premium','INTEGER NOT NULL DEFAULT 0'],['ai_prompt',"TEXT NOT NULL DEFAULT ''"],['owner_id','INTEGER']];
   for (const [c, t] of cols) {
     try { await db.prepare(`ALTER TABLE users ADD COLUMN ${c} ${t}`).run(); } catch {}
   }
@@ -778,6 +778,7 @@ async function aiSettings(env) {
   return {
     dailyPosts: Math.max(0, Math.min(50, Number(v?.dailyPosts ?? 5))),
     dailyDmReplies: Math.max(0, Math.min(1000, Number(v?.dailyDmReplies ?? 50))),
+    maxAiAccounts: Math.max(0, Math.min(100, Number(v?.maxAiAccounts ?? 3))),
   };
 }
 async function adminSettings(request, env, db) {
@@ -789,6 +790,7 @@ async function adminSettings(request, env, db) {
       const next = {
         dailyPosts: b.dailyPosts == null ? cur.dailyPosts : Math.max(0, Math.min(50, Number(b.dailyPosts) || 0)),
         dailyDmReplies: b.dailyDmReplies == null ? cur.dailyDmReplies : Math.max(0, Math.min(1000, Number(b.dailyDmReplies) || 0)),
+        maxAiAccounts: b.maxAiAccounts == null ? cur.maxAiAccounts : Math.max(0, Math.min(100, Number(b.maxAiAccounts) || 0)),
       };
       await env.KV.put('ai-settings', JSON.stringify(next));
       return json({ ok: true, settings: next });
@@ -1099,6 +1101,53 @@ async function handleTts(request) {
   }
 }
 
+
+// 高級用戶創建虛擬 AI 帳號（上限由管理員設定，預設 3）
+async function myAiAccounts(request, env, db, userId) {
+  return handle(async () => {
+    const me = await db.prepare('SELECT premium FROM users WHERE id = ?').bind(userId).first();
+    if (!me?.premium) throw new HttpError(403, '只有高級用戶能創建虛擬 AI 帳號');
+    const max = (await aiSettings(env)).maxAiAccounts;
+    if (request.method === 'GET') {
+      const rows = (await db.prepare(
+        `SELECT ${USER_COLS}, persona, ai_prompt, ai_post_on, ai_dm_on FROM users WHERE owner_id = ? ORDER BY id`)
+        .bind(userId).all()).results;
+      return json({ accounts: rows.map((u) => ({ ...publicUser(u), persona: u.persona,
+        aiPrompt: u.ai_prompt, aiPostOn: !!u.ai_post_on, aiDmOn: !!u.ai_dm_on })), max });
+    }
+    const b = await readJson(request);
+    const count = await db.prepare('SELECT COUNT(*) AS n FROM users WHERE owner_id = ?').bind(userId).first();
+    if (count.n >= max) throw new HttpError(400, `已達上限 ${max} 個虛擬 AI 帳號`);
+    const name = String(b.name || '').trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(name)) throw new HttpError(400, '帳號需 3-30 字元小寫英數、. _ -');
+    if (await db.prepare('SELECT id FROM users WHERE name = ?').bind(name).first()) throw new HttpError(400, '帳號已被使用');
+    const display = String(b.displayName || name).trim().slice(0, 30);
+    const age = Math.max(18, Math.min(99, Number(b.age) || 25));
+    const salt = randomHex(16);
+    const hash = await hashPassword(randomHex(32), salt);
+    const r = await db.prepare(
+      `INSERT INTO users (email, name, pass_hash, pass_salt, bio, display_name, age, gender, city, job, interests, avatar, is_ai, persona, ai_prompt, owner_id, ai_post_on, ai_dm_on)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 1, 1)`)
+      .bind(`ai-${name}@friendbook.local`, name, hash, salt,
+        String(b.bio || '').slice(0, 300), display, age,
+        String(b.gender || '').slice(0, 10), String(b.city || '').slice(0, 20),
+        String(b.job || '').slice(0, 30), String(b.interests || '').slice(0, 100),
+        String(b.avatar || '😊').slice(0, 4),
+        String(b.persona || '').slice(0, 1000), String(b.aiPrompt || '').slice(0, 2000), userId).run();
+    return json({ ok: true, id: r.meta.last_row_id, name });
+  });
+}
+async function deleteMyAiAccount(db, userId, accountId) {
+  return handle(async () => {
+    const u = await db.prepare('SELECT id FROM users WHERE id = ? AND owner_id = ?').bind(accountId, userId).first();
+    if (!u) throw new HttpError(404, '找不到這個虛擬 AI 帳號');
+    await db.prepare('DELETE FROM messages WHERE from_id = ? OR to_id = ?').bind(accountId, accountId).run();
+    await db.prepare('DELETE FROM posts WHERE user_id = ?').bind(accountId).run();
+    await db.prepare('DELETE FROM users WHERE id = ?').bind(accountId).run();
+    return json({ ok: true });
+  });
+}
+
 // ---------- 路由 ----------
 
 export default {
@@ -1145,6 +1194,9 @@ export default {
     if (p === '/api/people') return people(db, userId);
     if (p === '/api/profile' && request.method === 'POST') return updateProfile(request, db, userId);
     if (p === '/api/profile/ai' && request.method === 'POST') return myAiSettings(request, db, userId);
+    if (p === '/api/my/ai-accounts' && (request.method === 'GET' || request.method === 'POST')) return myAiAccounts(request, env, db, userId);
+    const delAi = p.match(/^\/api\/my\/ai-accounts\/(\d+)$/);
+    if (delAi && request.method === 'DELETE') return deleteMyAiAccount(db, userId, Number(delAi[1]));
     if (p === '/api/dm' && request.method === 'GET') return dmList(db, userId);
     const dm = p.match(/^\/api\/dm\/(\d+)$/);
     if (dm && request.method === 'GET') return dmThread(db, userId, Number(dm[1]));

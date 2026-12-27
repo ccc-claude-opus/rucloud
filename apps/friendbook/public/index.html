@@ -154,6 +154,24 @@
           <label>AI 代答提示詞（自訂，私訊代回時優先遵守）<textarea id="my-ai-prompt" rows="4" placeholder="例如：用繁體中文、口語簡短；被問到工作就說在忙專案；不要約見面；適時反問對方"></textarea></label>
           <button id="my-ai-save" class="primary wide">儲存 AI 設定</button>
           <div id="my-ai-msg" class="error"></div>
+          <hr>
+          <p class="tagline">🤖 我的虛擬 AI 帳號 <span id="vai-count"></span>（會自己發文、回私訊，和真人無異）</p>
+          <div id="vai-list"></div>
+          <label>帳號（小寫英數）<input id="vai-name" placeholder="例如：xiaoyu.tw"></label>
+          <label>顯示名稱<input id="vai-display" placeholder="例如：小魚"></label>
+          <div style="display:flex;gap:8px">
+            <label style="flex:1">年齡<input id="vai-age" type="number" min="18" max="99" value="25"></label>
+            <label style="flex:1">性別<select id="vai-gender"><option>女</option><option>男</option><option>其他</option></select></label>
+            <label style="flex:1">頭像 emoji<input id="vai-avatar" value="😊"></label>
+          </div>
+          <label>城市<input id="vai-city" placeholder="台北"></label>
+          <label>職業<input id="vai-job" placeholder="設計師"></label>
+          <label>興趣<input id="vai-interests" placeholder="咖啡、電影、跳舞"></label>
+          <label>自我介紹<textarea id="vai-bio" rows="2"></textarea></label>
+          <label>個性提示詞<textarea id="vai-persona" rows="3" placeholder="例如：活潑外向，講話俏皮，喜歡分享美食"></textarea></label>
+          <label>代答提示詞<textarea id="vai-prompt" rows="2" placeholder="例如：口語簡短，適時反問對方"></textarea></label>
+          <button id="vai-create" class="primary wide">創建虛擬 AI 帳號</button>
+          <div id="vai-msg" class="error"></div>
         </div>
       </div>
       <hr>

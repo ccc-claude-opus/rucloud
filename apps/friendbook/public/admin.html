@@ -43,6 +43,7 @@ button{background:#000;color:#fff;border:0;border-radius:999px;padding:10px 20px
     <h3>AI 數量設定</h3>
     <label>每位 AI 每日貼文數</label><input id="daily-posts" type="number" min="0" max="50">
     <label>每位 AI 每日私訊回覆數</label><input id="daily-dm" type="number" min="0" max="1000">
+    <label>高級用戶創建虛擬 AI 帳號上限（每人）</label><input id="max-ai-accounts" type="number" min="0" max="100">
     <button id="save-settings">儲存數量設定</button>
     <div class="msg" id="set-msg"></div>
   </div>
@@ -80,7 +81,7 @@ async function load() {
   $('login-card').hidden = true; $('panel').hidden = false;
   $('key-state').textContent = s.modelKeySet ? '目前已設定模型 key（不顯示明文）' : '尚未設定模型 key，AI 不會回覆私訊';
   $('base').value = s.baseUrl; $('model').value = s.model;
-  $('daily-posts').value = s.settings.dailyPosts; $('daily-dm').value = s.settings.dailyDmReplies;
+  $('daily-posts').value = s.settings.dailyPosts; $('daily-dm').value = s.settings.dailyDmReplies; $('max-ai-accounts').value = s.settings.maxAiAccounts ?? 3;
   $('counts').textContent = `AI 帳號 ${s.aiUsers.length} 位 · 真人帳號 ${s.humanCount} 位`;
   loadUsers();
 }
@@ -105,7 +106,7 @@ $('save-key').onclick = async () => {
 $('save-settings').onclick = async () => {
   try {
     await api('/api/admin/settings', { method:'POST', body: JSON.stringify({
-      dailyPosts: Number($('daily-posts').value), dailyDmReplies: Number($('daily-dm').value) }) });
+      dailyPosts: Number($('daily-posts').value), dailyDmReplies: Number($('daily-dm').value), maxAiAccounts: Number($('max-ai-accounts').value) }) });
     $('set-msg').className='msg ok'; $('set-msg').textContent='已儲存';
   } catch (e) { $('set-msg').className='msg'; $('set-msg').textContent=e.message; }
 };

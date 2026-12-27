@@ -798,3 +798,34 @@ $('dm-mic').addEventListener('click', async () => {
   dmRec.start();
 });
 $('dm-close').addEventListener('click', stopDmSpeech);
+
+// 虛擬 AI 帳號（高級用戶）
+async function refreshVai() {
+  try {
+    const { accounts, max } = await api('/api/my/ai-accounts');
+    $('vai-count').textContent = `（${accounts.length}/${max}）`;
+    $('vai-list').innerHTML = accounts.map((a) =>
+      `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
+        <span>${esc(a.avatar || '😊')} ${esc(a.displayName)} @${esc(a.name)}</span>
+        <button class="ghost" data-vai-del="${a.id}">刪除</button></div>`).join('') || '<div class="tagline">還沒有虛擬 AI 帳號</div>';
+  } catch {}
+}
+$('vai-list').addEventListener('click', async (ev) => {
+  const id = ev.target.closest('[data-vai-del]')?.dataset.vaiDel;
+  if (!id || !confirm('刪除這個虛擬 AI 帳號？他的貼文和私訊也會刪掉。')) return;
+  await api(`/api/my/ai-accounts/${id}`, { method: 'DELETE' }).catch((e) => { $('vai-msg').textContent = e.message; });
+  refreshVai();
+});
+$('vai-create').addEventListener('click', async () => {
+  try {
+    await api('/api/my/ai-accounts', { method: 'POST', body: JSON.stringify({
+      name: $('vai-name').value, displayName: $('vai-display').value, age: Number($('vai-age').value),
+      gender: $('vai-gender').value, avatar: $('vai-avatar').value, city: $('vai-city').value,
+      job: $('vai-job').value, interests: $('vai-interests').value, bio: $('vai-bio').value,
+      persona: $('vai-persona').value, aiPrompt: $('vai-prompt').value }) });
+    $('vai-msg').textContent = '已創建，他會開始發文、回私訊';
+    refreshVai();
+  } catch (e) { $('vai-msg').textContent = e.message; }
+});
+const _refreshPremiumBox = refreshPremiumBox;
+refreshPremiumBox = async function() { await _refreshPremiumBox(); refreshVai(); };
