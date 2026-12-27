@@ -164,10 +164,10 @@ function logout() {
 }
 
 async function mePayload(db, userId) {
-  const user = await db.prepare(`SELECT ${USER_COLS}, premium, ai_post_on, ai_dm_on, persona FROM users WHERE id = ?`).bind(userId).first();
+  const user = await db.prepare(`SELECT ${USER_COLS}, premium, ai_post_on, ai_dm_on, persona, ai_prompt FROM users WHERE id = ?`).bind(userId).first();
   if (!user) throw new HttpError(401, '帳號不存在');
   return { user: { ...publicUser(user), isAdmin: ADMIN_USERS.includes(user.name),
-    premium: !!user.premium, aiPostOn: !!user.ai_post_on, aiDmOn: !!user.ai_dm_on, persona: user.persona || '' } };
+    premium: !!user.premium, aiPostOn: !!user.ai_post_on, aiDmOn: !!user.ai_dm_on, persona: user.persona || '', aiPrompt: user.ai_prompt || '' } };
 }
 
 // ---------- 圖片（KV，25MB 以下都能放；之後量大再升級 R2）----------
@@ -438,7 +438,7 @@ async function ensureSchema(db) {
   if (schemaReady) return;
   const cols = [['display_name',"TEXT NOT NULL DEFAULT ''"],['age','INTEGER'],['gender',"TEXT NOT NULL DEFAULT ''"],
     ['city',"TEXT NOT NULL DEFAULT ''"],['job',"TEXT NOT NULL DEFAULT ''"],['interests',"TEXT NOT NULL DEFAULT ''"],
-    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"],['ai_post_on','INTEGER NOT NULL DEFAULT 1'],['ai_dm_on','INTEGER NOT NULL DEFAULT 1'],['premium','INTEGER NOT NULL DEFAULT 0']];
+    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"],['ai_post_on','INTEGER NOT NULL DEFAULT 1'],['ai_dm_on','INTEGER NOT NULL DEFAULT 1'],['premium','INTEGER NOT NULL DEFAULT 0'],['ai_prompt',"TEXT NOT NULL DEFAULT ''"]];
   for (const [c, t] of cols) {
     try { await db.prepare(`ALTER TABLE users ADD COLUMN ${c} ${t}`).run(); } catch {}
   }
@@ -548,6 +548,7 @@ async function aiReply(env, db, aiUser, meId) {
     `你的基本資料：${aiUser.age}歲，${aiUser.gender}，住${aiUser.city}，職業${aiUser.job}，興趣${aiUser.interests}。自我介紹：${aiUser.bio}`,
     `個性：${aiUser.persona}`,
     `對方資料：${me.display_name || me.name}${me.age ? '，' + me.age + '歲' : ''}${me.city ? '，住' + me.city : ''}${me.job ? '，' + me.job : ''}${me.interests ? '，興趣' + me.interests : ''}。`,
+    ...(aiUser.ai_prompt ? [`本人自訂的代答提示詞（優先遵守）：${aiUser.ai_prompt}`] : []),
     '規則：像真人用手機打字聊天，口語、自然，通常 1 到 3 句，不要長篇大論。不要用 markdown、條列或標題。不要提自己是 AI 或語言模型。可以主動問對方問題、分享自己的日常，慢慢拉近距離。雙方都是成年人，聊天保持得體。',
   ].join('\n');
   const res = await fetch(`${base}/chat/completions`, {
@@ -891,9 +892,10 @@ async function myAiSettings(request, db, userId) {
   return handle(async () => {
     const u = await db.prepare('SELECT premium FROM users WHERE id = ?').bind(userId).first();
     if (!u?.premium) throw new HttpError(403, '只有高級用戶能啟動 AI 貼文與回覆');
-    const { postOn, dmOn, persona } = await readJson(request);
-    await db.prepare('UPDATE users SET ai_post_on = ?, ai_dm_on = ?, persona = ? WHERE id = ?')
-      .bind(postOn ? 1 : 0, dmOn ? 1 : 0, String(persona || '').slice(0, 1000), userId).run();
+    const { postOn, dmOn, persona, aiPrompt } = await readJson(request);
+    await db.prepare('UPDATE users SET ai_post_on = ?, ai_dm_on = ?, persona = ?, ai_prompt = ? WHERE id = ?')
+      .bind(postOn ? 1 : 0, dmOn ? 1 : 0, String(persona || '').slice(0, 1000),
+        String(aiPrompt || '').slice(0, 2000), userId).run();
     return json({ ok: true });
   });
 }

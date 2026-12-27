@@ -694,13 +694,14 @@ async function refreshPremiumBox() {
       $('my-ai-post').checked = !!user.aiPostOn;
       $('my-ai-dm').checked = !!user.aiDmOn;
       $('my-persona').value = user.persona || '';
+      $('my-ai-prompt').value = user.aiPrompt || '';
     }
   } catch {}
 }
 $('my-ai-save').addEventListener('click', async () => {
   try {
     await api('/api/profile/ai', { method: 'POST', body: JSON.stringify({
-      postOn: $('my-ai-post').checked, dmOn: $('my-ai-dm').checked, persona: $('my-persona').value }) });
+      postOn: $('my-ai-post').checked, dmOn: $('my-ai-dm').checked, persona: $('my-persona').value, aiPrompt: $('my-ai-prompt').value }) });
     $('my-ai-msg').textContent = '已儲存';
   } catch (e) { $('my-ai-msg').textContent = e.message; }
 });

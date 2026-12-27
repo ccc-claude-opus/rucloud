@@ -145,12 +145,13 @@
       <h3>⚙️ 設定</h3>
       <div class="fields">
 <div id="premium-box">
-        <p class="tagline">👑 高級用戶：啟動 AI 貼文與私訊回覆（AI 會依你的資料與個性，幫你發文、回私訊）</p>
+        <p class="tagline">👑 高級用戶：指定 AI 代為貼文與回答私訊，可自訂提示詞</p>
         <div id="premium-locked" class="tagline">你目前是一般用戶，升級高級用戶後才能啟動。請聯絡管理員。</div>
         <div id="premium-controls" hidden>
           <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="my-ai-post" style="width:auto">AI 貼文（每天自動發）</label>
           <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="my-ai-dm" style="width:auto">AI 私訊回覆</label>
           <label>我的個性（給 AI 的提示詞）<textarea id="my-persona" rows="3" placeholder="例如：開朗幽默，喜歡跳舞，講話簡短"></textarea></label>
+          <label>AI 代答提示詞（自訂，私訊代回時優先遵守）<textarea id="my-ai-prompt" rows="4" placeholder="例如：用繁體中文、口語簡短；被問到工作就說在忙專案；不要約見面；適時反問對方"></textarea></label>
           <button id="my-ai-save" class="primary wide">儲存 AI 設定</button>
           <div id="my-ai-msg" class="error"></div>
         </div>
