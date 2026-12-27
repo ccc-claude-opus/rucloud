@@ -713,7 +713,15 @@ function speakDm(text) {
   if (!clean) return;
   const voice = (dmOther?.gender === '男') ? 'zh-TW-YunJheNeural' : 'zh-TW-HsiaoChenNeural';
   for (const sent of clean.match(/[^。！？!?]+[。！？!?]?/g) || [clean]) {
-    if (sent.trim()) dmSpeechQueue.push({ text: sent.trim(), voice });
+    if (!sent.trim()) continue;
+    const text = sent.trim();
+    // 預先平行抓音訊，播第一句時後面的已經在路上
+    const audioPromise = fetch('/api/tts', { method: 'POST', credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text, voice, rate: 1, pitch: 1 }) })
+      .then((r) => { if (!r.ok) throw new Error('tts'); return r.blob(); });
+    audioPromise.catch(() => {});
+    dmSpeechQueue.push({ text, voice, audioPromise });
   }
   pumpDmSpeech();
 }
@@ -723,11 +731,7 @@ async function pumpDmSpeech() {
   if (!item) return;
   dmSpeaking = true;
   try {
-    const r = await fetch('/api/tts', { method: 'POST', credentials: 'same-origin',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text: item.text, voice: item.voice, rate: 1, pitch: 1 }) });
-    if (!r.ok) throw new Error('tts');
-    const url = URL.createObjectURL(await r.blob());
+    const url = URL.createObjectURL(await item.audioPromise);
     dmAudio = new Audio(url);
     const played = await new Promise((res) => {
       dmAudio.onended = () => res(true); dmAudio.onerror = () => res(false);
