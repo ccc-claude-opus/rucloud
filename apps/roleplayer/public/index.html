@@ -546,7 +546,7 @@ sel.addEventListener("change", () => { voiceCfg = loadVoiceFor(current.id); gree
 // 連續對話模式：停頓 3 秒自動送出，送出鈕可提早送出
 let continuous = false, silenceTimer = null;
 const callBtn = document.createElement("button");
-callBtn.className = "round"; callBtn.id = "call"; callBtn.title = "連續對話模式（像打電話）"; callBtn.textContent = "📞";
+callBtn.className = "round"; callBtn.id = "call"; callBtn.title = "連續對話（免費串接式：辨識→模型→朗讀，停頓3秒送出）"; callBtn.textContent = "🔁";
 document.querySelector("footer").appendChild(callBtn);
 async function startContinuous() {
   if (!continuous || listening || busy) return;
@@ -577,7 +577,7 @@ async function startContinuous() {
   recog.onerror = (ev) => { listening = false; $("#mic").classList.remove("listening");
     if (ev.error === "not-allowed") { continuous = false; callBtn.style.background = ""; setStatus("麥克風權限被拒絕"); } };
   listening = true; $("#mic").classList.add("listening");
-  setStatus("📞 連續對話中，請說話…停頓 3 秒自動送出");
+  setStatus("🔁 連續對話中，請說話…停頓 3 秒自動送出");
   refreshAvatar("連續對話中，聽你說");
   try { recog.start(); } catch {}
 }
@@ -930,7 +930,7 @@ pumpSpeech = function() {
 // ===== 📞 Gemini Live 即時通話：聲音對聲音（BYOK，瀏覽器直連 Google）=====
 const liveBtn = document.createElement("button");
 liveBtn.className = "round"; liveBtn.id = "live-call"; liveBtn.textContent = "📞";
-liveBtn.title = "即時通話（Gemini Live，需 Gemini key）";
+liveBtn.title = "📞 即時通話 Gemini Live（聲音對聲音，需 Gemini key）";
 $("#mic").before(liveBtn);
 let live = null; // { ws, ctx, stream, proc, playAt, sources:Set }
 const liveCfg = () => ({
