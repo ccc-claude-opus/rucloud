@@ -87,3 +87,8 @@ port = 8718
 [[app]]
 path = "../apps/roleplayer"
 port = 8720
+
+# Lee 程式語言首頁（靜態站）
+[[app]]
+path = "../apps/lee"
+port = 8721
