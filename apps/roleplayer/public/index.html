@@ -47,6 +47,7 @@
   <select id="character" aria-label="選擇角色"></select>
   <button class="round" id="settings" title="AI 設定（填 API key）" style="width:38px;height:38px;font-size:17px">⚙️</button>
   <button class="round" id="edit" title="自訂角色" style="width:38px;height:38px;font-size:17px">✏️</button>
+  <button class="round" id="export-history" title="聊天記錄 markdown（剪貼／下載）" style="width:38px;height:38px;font-size:17px">📋</button>
   <button class="round" id="clear" title="清除對話" style="width:38px;height:38px;font-size:17px">🗑️</button>
 </header>
 <div id="avatar-bar" style="display:flex;align-items:center;gap:10px;padding:2px 16px 6px"><div id="avatar" style="font-size:44px;line-height:1;transition:transform .15s">🧑</div><div><div id="avatar-name" style="font-weight:600"></div><div id="avatar-state" style="color:var(--muted);font-size:12px"></div></div></div>
@@ -72,6 +73,17 @@
   <div class="row">
     <button id="c-cancel">取消</button>
     <button id="c-save" class="primary">儲存並開始</button>
+  </div>
+</dialog>
+
+<dialog id="history-export">
+  <strong>📋 聊天記錄 markdown</strong>
+  <textarea id="history-text" rows="16" readonly style="width:100%;font-family:monospace;font-size:13px;margin-top:10px"></textarea>
+  <p id="history-msg" style="color:var(--muted);font-size:12px"></p>
+  <div class="row">
+    <button id="history-download">⬇️ 下載 .md</button>
+    <button id="history-copy" class="primary">複製全部</button>
+    <button id="history-close">關閉</button>
   </div>
 </dialog>
 
@@ -1071,6 +1083,34 @@ function stopLive(closeWs = true) {
   $("#avatar").classList.remove("talking");
 }
 liveBtn.onclick = () => { live ? (stopLive(), setStatus("📞 已掛斷")) : startLive(); };
+
+
+// 聊天記錄 markdown：剪貼／下載
+function historyMarkdown() {
+  const lines = [`# 與 ${current.name} 的對話`, '',
+    `匯出時間：${new Date().toLocaleString("zh-TW")} · 共 ${history.length} 則`, ''];
+  for (const m of history) lines.push(`**${m.role === "user" ? "我" : current.name}**`, '', m.content, '');
+  return lines.join("\n");
+}
+$("#export-history").onclick = async () => {
+  $("#history-text").value = historyMarkdown();
+  $("#history-export").showModal();
+  $("#history-text").select();
+  try { await navigator.clipboard.writeText($("#history-text").value); $("#history-msg").textContent = "已全部複製到剪貼簿，直接貼上即可"; }
+  catch { $("#history-msg").textContent = "已全選，按 Cmd+C 複製"; }
+};
+$("#history-copy").onclick = async () => {
+  $("#history-text").select();
+  try { await navigator.clipboard.writeText($("#history-text").value); $("#history-msg").textContent = "已複製"; }
+  catch { document.execCommand("copy"); $("#history-msg").textContent = "已複製"; }
+};
+$("#history-download").onclick = () => {
+  const url = URL.createObjectURL(new Blob([historyMarkdown()], { type: "text/markdown" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = `roleplayer-${current.id}.md`; a.click();
+  URL.revokeObjectURL(url);
+};
+$("#history-close").onclick = () => $("#history-export").close();
 
 if (!localStorage.getItem("roleplayer-age-ok")) document.querySelector("#age-gate").showModal();
 document.querySelector("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
