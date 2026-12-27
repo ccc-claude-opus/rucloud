@@ -164,9 +164,10 @@ function logout() {
 }
 
 async function mePayload(db, userId) {
-  const user = await db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).bind(userId).first();
+  const user = await db.prepare(`SELECT ${USER_COLS}, premium, ai_post_on, ai_dm_on, persona FROM users WHERE id = ?`).bind(userId).first();
   if (!user) throw new HttpError(401, '帳號不存在');
-  return { user: { ...publicUser(user), isAdmin: ADMIN_USERS.includes(user.name) } };
+  return { user: { ...publicUser(user), isAdmin: ADMIN_USERS.includes(user.name),
+    premium: !!user.premium, aiPostOn: !!user.ai_post_on, aiDmOn: !!user.ai_dm_on, persona: user.persona || '' } };
 }
 
 // ---------- 圖片（KV，25MB 以下都能放；之後量大再升級 R2）----------
@@ -437,7 +438,7 @@ async function ensureSchema(db) {
   if (schemaReady) return;
   const cols = [['display_name',"TEXT NOT NULL DEFAULT ''"],['age','INTEGER'],['gender',"TEXT NOT NULL DEFAULT ''"],
     ['city',"TEXT NOT NULL DEFAULT ''"],['job',"TEXT NOT NULL DEFAULT ''"],['interests',"TEXT NOT NULL DEFAULT ''"],
-    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"],['ai_post_on','INTEGER NOT NULL DEFAULT 1'],['ai_dm_on','INTEGER NOT NULL DEFAULT 1']];
+    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"],['ai_post_on','INTEGER NOT NULL DEFAULT 1'],['ai_dm_on','INTEGER NOT NULL DEFAULT 1'],['premium','INTEGER NOT NULL DEFAULT 0']];
   for (const [c, t] of cols) {
     try { await db.prepare(`ALTER TABLE users ADD COLUMN ${c} ${t}`).run(); } catch {}
   }
@@ -466,6 +467,7 @@ async function ensureSchema(db) {
       } catch {}
     }
   }
+  try { await db.prepare('UPDATE users SET ai_post_on = 0, ai_dm_on = 0 WHERE is_ai = 0 AND premium = 0').run(); } catch {}
   schemaReady = true;
 }
 
@@ -573,7 +575,7 @@ async function dmSend(request, env, db, meId, otherId) {
     const r = await db.prepare('INSERT INTO messages (from_id, to_id, text) VALUES (?, ?, ?)')
       .bind(meId, otherId, body).run();
     let reply = null;
-    if (other.is_ai && other.ai_dm_on) {
+    if (other.ai_dm_on && (other.is_ai || other.premium)) {
       const dmToday = await db.prepare(
         "SELECT COUNT(*) AS n FROM messages WHERE from_id = ? AND date(created_at) = date('now')")
         .bind(otherId).first();
@@ -699,7 +701,7 @@ async function aiDailyPosts(request, env, db) {
     if (!mk) return json({ ok: false, needKey: true, note: '請在管理員介面輸入模型 API key' });
     const base = String((await env.KV.get('ai-base-url')) || env.AI_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '');
     const model = String((await env.KV.get('ai-model')) || env.AI_MODEL || 'z-ai/glm-5.3-flash');
-    const ais = (await db.prepare('SELECT * FROM users WHERE is_ai = 1 ORDER BY id').all()).results;
+    const ais = (await db.prepare('SELECT * FROM users WHERE (is_ai = 1 OR premium = 1) AND ai_post_on = 1 ORDER BY id').all()).results;
     const posted = [];
     let budget = 4; // 每次呼叫最多發 4 則，避免逾時；排程多跑幾次補滿
     for (const a of ais) {
@@ -860,9 +862,9 @@ async function adminUsers(request, env, db, url) {
     const binds = q ? [type, `%${q}%`, `%${q}%`] : [type];
     const total = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE is_ai = ? ${where}`).bind(...binds).first();
     const rows = (await db.prepare(
-      `SELECT ${USER_COLS}, created_at, ai_post_on, ai_dm_on FROM users WHERE is_ai = ? ${where} ORDER BY id LIMIT ? OFFSET ?`)
+      `SELECT ${USER_COLS}, created_at, ai_post_on, ai_dm_on, premium FROM users WHERE is_ai = ? ${where} ORDER BY id LIMIT ? OFFSET ?`)
       .bind(...binds, size, (page - 1) * size).all()).results;
-    return json({ users: rows.map((u) => ({ ...publicUser(u), createdAt: u.created_at, aiPostOn: !!u.ai_post_on, aiDmOn: !!u.ai_dm_on })),
+    return json({ users: rows.map((u) => ({ ...publicUser(u), createdAt: u.created_at, aiPostOn: !!u.ai_post_on, aiDmOn: !!u.ai_dm_on, premium: !!u.premium })),
       total: total.n, page, pages: Math.max(1, Math.ceil(total.n / size)) });
   });
 }
@@ -873,9 +875,25 @@ async function adminToggle(request, env, db) {
   return handle(async () => {
     if (!(await adminAuthed(request, env, db))) throw new HttpError(403, '管理員驗證失敗');
     const { userId, field, on } = await readJson(request);
-    const col = field === 'post' ? 'ai_post_on' : field === 'dm' ? 'ai_dm_on' : null;
-    if (!col) throw new HttpError(400, 'field 要是 post 或 dm');
-    await db.prepare(`UPDATE users SET ${col} = ? WHERE id = ? AND is_ai = 1`).bind(on ? 1 : 0, Number(userId)).run();
+    const col = field === 'post' ? 'ai_post_on' : field === 'dm' ? 'ai_dm_on' : field === 'premium' ? 'premium' : null;
+    if (!col) throw new HttpError(400, 'field 要是 post、dm 或 premium');
+    await db.prepare(`UPDATE users SET ${col} = ? WHERE id = ?`).bind(on ? 1 : 0, Number(userId)).run();
+    if (col === 'premium' && !on) {
+      await db.prepare('UPDATE users SET ai_post_on = 0, ai_dm_on = 0 WHERE id = ? AND is_ai = 0').bind(Number(userId)).run();
+    }
+    return json({ ok: true });
+  });
+}
+
+
+// 高級用戶：啟動自己帳號的 AI 貼文與私訊回覆（用管理員 key）
+async function myAiSettings(request, db, userId) {
+  return handle(async () => {
+    const u = await db.prepare('SELECT premium FROM users WHERE id = ?').bind(userId).first();
+    if (!u?.premium) throw new HttpError(403, '只有高級用戶能啟動 AI 貼文與回覆');
+    const { postOn, dmOn, persona } = await readJson(request);
+    await db.prepare('UPDATE users SET ai_post_on = ?, ai_dm_on = ?, persona = ? WHERE id = ?')
+      .bind(postOn ? 1 : 0, dmOn ? 1 : 0, String(persona || '').slice(0, 1000), userId).run();
     return json({ ok: true });
   });
 }
@@ -924,6 +942,7 @@ export default {
     if (ak && request.method === 'DELETE') return deleteApiKey(db, userId, Number(ak[1]));
     if (p === '/api/people') return people(db, userId);
     if (p === '/api/profile' && request.method === 'POST') return updateProfile(request, db, userId);
+    if (p === '/api/profile/ai' && request.method === 'POST') return myAiSettings(request, db, userId);
     if (p === '/api/dm' && request.method === 'GET') return dmList(db, userId);
     const dm = p.match(/^\/api\/dm\/(\d+)$/);
     if (dm && request.method === 'GET') return dmThread(db, userId, Number(dm[1]));

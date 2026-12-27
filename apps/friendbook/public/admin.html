@@ -120,7 +120,9 @@ async function loadSection(type) {
     `${u.age?' · '+u.age+'歲':''}${u.city?' · '+u.city:''}${u.job?' · '+u.job:''}` +
     ` <span class="muted">${(u.createdAt||'').slice(0,10)} 加入</span>` +
     (type==='ai' ? `<br><label style="display:inline"><input type="checkbox" data-toggle="post" data-id="${u.id}" ${u.aiPostOn?'checked':''} style="width:auto"> AI 貼文</label>
-      <label style="display:inline;margin-left:12px"><input type="checkbox" data-toggle="dm" data-id="${u.id}" ${u.aiDmOn?'checked':''} style="width:auto"> AI 私訊回覆</label>` : '') +
+      <label style="display:inline;margin-left:12px"><input type="checkbox" data-toggle="dm" data-id="${u.id}" ${u.aiDmOn?'checked':''} style="width:auto"> AI 私訊回覆</label>`
+      : `<br><label style="display:inline"><input type="checkbox" data-toggle="premium" data-id="${u.id}" ${u.premium?'checked':''} style="width:auto"> 👑 高級用戶</label>
+      <span class="muted">AI 貼文 ${u.aiPostOn?'開':'關'} · AI 私訊回覆 ${u.aiDmOn?'開':'關'}</span>`) +
     `</li>`).join('') || '<li class="muted">沒有符合的帳號</li>';
   $(type + '-page-info').textContent = `第 ${d.page} / ${d.pages} 頁（共 ${d.total} 位）`;
   document.querySelectorAll('[data-toggle]').forEach(cb => cb.onchange = async () => {
