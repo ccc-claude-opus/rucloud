@@ -659,7 +659,7 @@ openProfile = async function(name) {
 };
 
 // 設定（只有 Agent API key；AI 角色的模型 key 由系統管理員在伺服器設定）
-function openAiSettings() { $('ai-modal').hidden = false; }
+function openAiSettings() { $('ai-modal').hidden = false; refreshAgentKeys(); refreshPremiumBox(); }
 $('h-settings').addEventListener('click', openAiSettings);
 $('ai-close').addEventListener('click', () => { $('ai-modal').hidden = true; });
 
@@ -680,8 +680,6 @@ document.body.addEventListener('click', async (ev) => {
   const d = ev.target.closest('[data-del-key]');
   if (d) { await api(`/api/agent/keys/${d.dataset.delKey}`, { method: 'DELETE' }); refreshAgentKeys(); }
 });
-const _openAiSettings = openAiSettings;
-openAiSettings = function() { _openAiSettings(); refreshAgentKeys(); };
 
 $('h-admin').addEventListener('click', () => { location.href = '/admin.html'; });
 
@@ -705,8 +703,6 @@ $('my-ai-save').addEventListener('click', async () => {
     $('my-ai-msg').textContent = '已儲存';
   } catch (e) { $('my-ai-msg').textContent = e.message; }
 });
-const _openAiSettings2 = openAiSettings;
-openAiSettings = function() { _openAiSettings2(); refreshPremiumBox(); };
 
 // ---------- 私訊語音：語音輸入（STT）+ 語音朗讀（Edge TTS，同 roleplayer）----------
 let dmVoiceOn = localStorage.getItem('friendbook-dm-voice') !== '0'; // 預設開
