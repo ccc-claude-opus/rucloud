@@ -142,7 +142,12 @@ const chatEl = $("#chat"), statusEl = $("#status");
 
 let customs = [];
 try { customs = JSON.parse(localStorage.getItem("roleplayer-customs") || "[]"); } catch {}
-let characters = [...BUILTIN, ...customs];
+let overrides = {};
+try { overrides = JSON.parse(localStorage.getItem("roleplayer-overrides") || "{}"); } catch {}
+function buildCharacters() {
+  return [...BUILTIN.map(c => overrides[c.id] ? { ...c, ...overrides[c.id] } : c), ...customs];
+}
+let characters = buildCharacters();
 let current = characters.find(c => c.id === localStorage.getItem("roleplayer-current")) || characters[0];
 let history = [];
 
@@ -184,18 +189,18 @@ $("#clear").onclick = () => {
 // --- 自訂角色 ---
 function saveCustoms() {
   localStorage.setItem("roleplayer-customs", JSON.stringify(customs));
-  characters = [...BUILTIN, ...customs];
+  localStorage.setItem("roleplayer-overrides", JSON.stringify(overrides));
+  characters = buildCharacters();
 }
-$("#edit").onclick = () => {
-  const c = customs.find(x => x.id === current.id);
-  $("#c-name").value = c ? c.name : "";
-  $("#c-persona").value = c ? c.persona : "";
-  $("#c-opening").value = c ? (c.opening || "") : "";
-  $("#c-delete").style.display = c ? "" : "none";
+$("#edit").onclick = () => { delete $("#editor").dataset.newChar;
+  $("#c-name").value = current.name;
+  $("#c-persona").value = current.persona || "";
+  $("#c-opening").value = current.opening || "";
+  $("#c-delete").style.display = customs.some(x => x.id === current.id) ? "" : "none";
   $("#editor").showModal();
 };
 $("#c-cancel").onclick = () => $("#editor").close();
-$("#c-new").onclick = () => { $("#c-name").value = ""; $("#c-persona").value = ""; $("#c-opening").value = ""; $("#c-delete").style.display = "none"; };
+$("#c-new").onclick = () => { $("#c-name").value = ""; $("#c-persona").value = ""; $("#c-opening").value = ""; $("#c-delete").style.display = "none"; $("#editor").dataset.newChar = "1"; };
 $("#c-delete").onclick = () => {
   customs = customs.filter(x => x.id !== current.id);
   saveCustoms(); $("#editor").close(); switchCharacter(BUILTIN[0].id);
@@ -204,11 +209,15 @@ $("#c-save").onclick = () => {
   const name = $("#c-name").value.trim();
   if (!name) { alert("請填名字"); return; }
   const data = { name, persona: $("#c-persona").value.trim(), opening: $("#c-opening").value.trim(), emoji: "✨" };
-  const existing = customs.find(x => x.id === current.id);
-  if (existing) Object.assign(existing, data);
-  else { data.id = "custom-" + Date.now(); customs.push(data); }
-  saveCustoms(); $("#editor").close();
-  switchCharacter(existing ? existing.id : data.id);
+  const existing = $("#editor").dataset.newChar ? null : customs.find(x => x.id === current.id);
+  if (existing) { Object.assign(existing, data); saveCustoms(); $("#editor").close(); switchCharacter(existing.id); }
+  else if (!$("#editor").dataset.newChar && BUILTIN.some(c => c.id === current.id)) {
+    overrides[current.id] = { name: data.name, persona: data.persona, opening: data.opening };
+    saveCustoms(); $("#editor").close(); switchCharacter(current.id);
+  } else {
+    data.id = "custom-" + Date.now(); customs.push(data);
+    saveCustoms(); $("#editor").close(); switchCharacter(data.id);
+  }
 };
 
 // --- 設定：Gemini key / Live 模型 / 聲音 ---
