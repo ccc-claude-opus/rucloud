@@ -470,8 +470,6 @@ const AI_PROVIDERS = {
   openrouter: ['https://openrouter.ai/api/v1', 'openai/gpt-4o-mini'],
   custom: ['', ''],
 };
-const loadAi = () => { try { return JSON.parse(localStorage.getItem('friendbook-ai') || sessionStorage.getItem('friendbook-ai') || 'null'); } catch { return null; } };
-let aiCfg = loadAi();
 
 function personCard(u) {
   const meta = [u.age ? u.age + '歲' : '', u.gender, u.city, u.job].filter(Boolean).join(' · ');
@@ -541,13 +539,10 @@ async function sendDm() {
   $('dm-thread').append(typing);
   $('dm-thread').scrollTop = $('dm-thread').scrollHeight;
   try {
-    const res = await api(`/api/dm/${dmOtherId}`, { method: 'POST', body: JSON.stringify({ text, ai: aiCfg || undefined }) });
+    const res = await api(`/api/dm/${dmOtherId}`, { method: 'POST', body: JSON.stringify({ text }) });
     typing.remove();
     if (res.reply) $('dm-thread').insertAdjacentHTML('beforeend', dmMsgHTML(res.reply));
-    else if (res.needKey) {
-      $('dm-thread').insertAdjacentHTML('beforeend',
-        '<div class="dm-typing">（對方是 AI 角色，要回覆需要先在 ⚙️ 填你的 API key）</div>');
-    }
+
   } catch (e) { typing.textContent = e.message; }
   $('dm-thread').scrollTop = $('dm-thread').scrollHeight;
 }
@@ -566,9 +561,8 @@ switchTab = function(tab) {
 };
 
 async function aiTick() {
-  if (!aiCfg?.apiKey) return;
   try {
-    const res = await api('/api/ai/tick', { method: 'POST', body: JSON.stringify({ ai: aiCfg }) });
+    const res = await api('/api/ai/tick', { method: 'POST', body: JSON.stringify({}) });
     if (res.ok) { if (state.tab === 'dm') loadDmList(); }
   } catch {}
 }
@@ -627,36 +621,10 @@ openProfile = async function(name) {
   }
 };
 
-// AI 設定
-function openAiSettings() {
-  const c = aiCfg || {};
-  $('ai-provider').value = AI_PROVIDERS[c.provider] ? c.provider : 'nvidia';
-  $('ai-base').value = c.baseUrl || AI_PROVIDERS.nvidia[0];
-  $('ai-model').value = c.model || AI_PROVIDERS.nvidia[1];
-  $('ai-key').value = c.apiKey || '';
-  $('ai-remember').checked = !!localStorage.getItem('friendbook-ai');
-  $('ai-modal').hidden = false;
-}
+// 設定（只有 Agent API key；AI 角色的模型 key 由系統管理員在伺服器設定）
+function openAiSettings() { $('ai-modal').hidden = false; }
 $('h-settings').addEventListener('click', openAiSettings);
 $('ai-close').addEventListener('click', () => { $('ai-modal').hidden = true; });
-$('ai-provider').addEventListener('change', () => {
-  const [base, model] = AI_PROVIDERS[$('ai-provider').value];
-  if (base) { $('ai-base').value = base; $('ai-model').value = model; }
-});
-$('ai-save').addEventListener('click', () => {
-  aiCfg = { provider: $('ai-provider').value, baseUrl: $('ai-base').value.trim(),
-            model: $('ai-model').value.trim(), apiKey: $('ai-key').value.trim() };
-  const store = $('ai-remember').checked ? localStorage : sessionStorage;
-  const other = $('ai-remember').checked ? sessionStorage : localStorage;
-  store.setItem('friendbook-ai', JSON.stringify(aiCfg));
-  other.removeItem('friendbook-ai');
-  $('ai-modal').hidden = true;
-  aiTick();
-});
-$('ai-clear').addEventListener('click', () => {
-  aiCfg = null; $('ai-key').value = '';
-  localStorage.removeItem('friendbook-ai'); sessionStorage.removeItem('friendbook-ai');
-});
 
 async function refreshAgentKeys() {
   try {

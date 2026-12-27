@@ -403,7 +403,7 @@ async function hot(db, kv) {
 
 // ---------- 戀愛交友：真人與 AI 帳號、profile、私訊 ----------
 // AI 帳號外觀與真人無異（is_ai 不出現在任何公開 API），只有管理員端點看得到。
-// AI 回覆用使用者自填的 key（BYOK，同 roleplayer），key 只轉送不儲存。
+// AI 回覆用系統管理員的伺服器 key（secret AI_API_KEY），用戶不用、也不能填 key。
 
 const AI_PEOPLE = [
   { name:'yuna.tw', display:'Yuna', avatar:'🌸', age:26, gender:'女', city:'台北', job:'插畫接案', interests:'咖啡、展覽、貓、老電影',
@@ -532,11 +532,11 @@ async function dmThread(db, meId, otherId) {
   });
 }
 
-async function aiReply(env, db, aiUser, meId, aiCfg) {
-  const key = String(aiCfg?.apiKey || '').trim();
+async function aiReply(env, db, aiUser, meId) {
+  const key = String(env.AI_API_KEY || '').trim();
   if (!key) return null;
-  const base = String(aiCfg?.baseUrl || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '');
-  const model = String(aiCfg?.model || 'z-ai/glm-5.3-flash');
+  const base = String(env.AI_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '');
+  const model = String(env.AI_MODEL || 'z-ai/glm-5.3-flash');
   const me = await db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).bind(meId).first();
   const rows = (await db.prepare(
     `SELECT * FROM messages WHERE (from_id=? AND to_id=?) OR (from_id=? AND to_id=?) ORDER BY id DESC LIMIT 30`)
@@ -572,12 +572,11 @@ async function dmSend(request, env, db, meId, otherId) {
     if (!other) throw new HttpError(404, '找不到這位使用者');
     const r = await db.prepare('INSERT INTO messages (from_id, to_id, text) VALUES (?, ?, ?)')
       .bind(meId, otherId, body).run();
-    let reply = null, needKey = false;
+    let reply = null;
     if (other.is_ai) {
-      if (!String(ai?.apiKey || '').trim()) needKey = true;
-      else {
+      {
         try {
-          const text2 = await aiReply(env, db, other, meId, ai);
+          const text2 = await aiReply(env, db, other, meId);
           if (text2) {
             const r2 = await db.prepare('INSERT INTO messages (from_id, to_id, text) VALUES (?, ?, ?)')
               .bind(otherId, meId, text2).run();
@@ -586,15 +585,15 @@ async function dmSend(request, env, db, meId, otherId) {
         } catch (e) { reply = null; }
       }
     }
-    return json({ message: { id: r.meta.last_row_id, mine: true, text: body }, reply, needKey });
+    return json({ message: { id: r.meta.last_row_id, mine: true, text: body }, reply });
   });
 }
 
-// AI 主動出擊：使用者開站/開訊息時觸發（BYOK），隨機一位 AI 私訊或發文，10 分鐘冷卻
+// AI 主動出擊：使用者開訊息時觸發，隨機一位 AI 私訊，10 分鐘冷卻
 async function aiTick(request, env, db, meId) {
   return handle(async () => {
-    const { ai } = await readJson(request).catch(() => ({}));
-    if (!String(ai?.apiKey || '').trim()) return json({ ok: false, needKey: true });
+    await readJson(request).catch(() => ({}));
+    if (!env.AI_API_KEY) return json({ ok: false });
     const coolKey = `aitick:${meId}`;
     if (await env.KV.get(coolKey)) return json({ ok: false, cooldown: true });
     await env.KV.put(coolKey, '1', { expirationTtl: 600 });
@@ -610,7 +609,7 @@ async function aiTick(request, env, db, meId) {
         .bind(meId, aiUser.id, '（對方剛看了你的個人頁，好像對你有興趣）').run();
     }
     let text2 = null;
-    try { text2 = await aiReply(env, db, aiUser, meId, ai); } catch {}
+    try { text2 = await aiReply(env, db, aiUser, meId); } catch {}
     if (!existing.n) {
       await db.prepare("DELETE FROM messages WHERE from_id=? AND to_id=? AND text LIKE '（對方剛看了%'")
         .bind(meId, aiUser.id).run();
