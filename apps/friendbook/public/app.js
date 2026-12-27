@@ -443,6 +443,7 @@ async function enter() {
     $('view-auth').hidden = true;
     $('view-app').hidden = false;
     $('h-user').textContent = `@${state.me.user.name}`;
+    $('h-admin').hidden = !state.me.user.isAdmin;
     $('h-user').onclick = () => openProfile(state.me.user.name);
     switchTab('recommend');
   } catch (e) {
@@ -650,3 +651,5 @@ document.body.addEventListener('click', async (ev) => {
 });
 const _openAiSettings = openAiSettings;
 openAiSettings = function() { _openAiSettings(); refreshAgentKeys(); };
+
+$('h-admin').addEventListener('click', () => { location.href = '/admin.html'; });

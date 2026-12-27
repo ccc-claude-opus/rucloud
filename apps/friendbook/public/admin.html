@@ -18,7 +18,7 @@ button{background:#000;color:#fff;border:0;border-radius:999px;padding:10px 20px
 <body>
 <h1>friendbook 管理員</h1>
 <div class="card" id="login-card">
-  <label>管理員密碼（第一次使用：設定一組至少 8 個字）</label>
+  <p class="muted">管理員帳號（ccckmit）登入 friendbook 後開啟本頁會直接進入。或用管理員密碼：</p><label>管理員密碼（第一次使用：設定一組至少 8 個字）</label>
   <input id="pw" type="password" autocomplete="current-password">
   <button id="login">登入 / 首次設定</button>
   <div class="msg" id="login-msg"></div>
@@ -99,7 +99,7 @@ $('save-settings').onclick = async () => {
     $('set-msg').className='msg ok'; $('set-msg').textContent='已儲存';
   } catch (e) { $('set-msg').className='msg'; $('set-msg').textContent=e.message; }
 };
-if (pw) load().catch(()=>{});
+load().catch(()=>{}); // ccckmit 登入中會直接進管理員介面
 </script>
 </body>
 </html>

@@ -166,7 +166,7 @@ function logout() {
 async function mePayload(db, userId) {
   const user = await db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).bind(userId).first();
   if (!user) throw new HttpError(401, '帳號不存在');
-  return { user: publicUser(user) };
+  return { user: { ...publicUser(user), isAdmin: ADMIN_USERS.includes(user.name) } };
 }
 
 // ---------- 圖片（KV，25MB 以下都能放；之後量大再升級 R2）----------
@@ -775,9 +775,9 @@ async function aiSettings(env) {
     dailyDmReplies: Math.max(0, Math.min(1000, Number(v?.dailyDmReplies ?? 50))),
   };
 }
-async function adminSettings(request, env) {
+async function adminSettings(request, env, db) {
   return handle(async () => {
-    if (!(await adminAuthed(request, env))) throw new HttpError(403, '管理員驗證失敗');
+    if (!(await adminAuthed(request, env, db))) throw new HttpError(403, '管理員驗證失敗');
     if (request.method === 'POST') {
       const b = await readJson(request);
       const cur = await aiSettings(env);
@@ -795,9 +795,18 @@ async function adminSettings(request, env) {
 
 // ---------- 管理員介面後端：管理員密碼登入、模型 key、設定、AI 名單 ----------
 // 模型 key 由管理員在介面輸入，存 KV（ai-model-key），不進 secret、不回傳明文。
-async function adminAuthed(request, env) {
+const ADMIN_USERS = ['ccckmit'];
+async function adminAuthed(request, env, db) {
   const key = request.headers.get('x-admin-key') || '';
   if (key && key === (env.ADMIN_KEY || env.AUTH_SECRET)) return true;
+  // 管理員帳號登入中（session cookie）直接算管理員
+  if (db) {
+    const uid = await currentUserId(request, env);
+    if (uid) {
+      const u = await db.prepare('SELECT name FROM users WHERE id = ?').bind(uid).first();
+      if (u && ADMIN_USERS.includes(u.name)) return true;
+    }
+  }
   const pw = request.headers.get('x-admin-password') || '';
   if (!pw) return false;
   const hash = await env.KV.get('admin-password-hash');
@@ -815,7 +824,7 @@ async function adminApi(request, env, db, p) {
       await env.KV.put('admin-password-hash', await sha256Hex(String(password)));
       return json({ ok: true });
     }
-    if (!(await adminAuthed(request, env))) throw new HttpError(403, '管理員驗證失敗');
+    if (!(await adminAuthed(request, env, db))) throw new HttpError(403, '管理員驗證失敗');
     if (p === '/api/admin/status') {
       const settings = await aiSettings(env);
       const ais = (await db.prepare('SELECT id, name, display_name FROM users WHERE is_ai = 1 ORDER BY id').all()).results;
@@ -865,7 +874,7 @@ export default {
     if (p === '/api/hot') return hot(db, env.KV);
 
     if (p === '/api/admin/ai-users') return adminAiUsers(request, env, db);
-    if (p === '/api/admin/settings') return adminSettings(request, env);
+    if (p === '/api/admin/settings') return adminSettings(request, env, db);
     if (p.startsWith('/api/admin/') && p !== '/api/admin/ai-users') return adminApi(request, env, db, p);
     if (p === '/api/ai/daily-posts' && request.method === 'POST') return aiDailyPosts(request, env, db);
     if (p === '/api/ai/post-as' && request.method === 'POST') return aiPostAs(request, env, db);
