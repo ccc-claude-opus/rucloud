@@ -742,6 +742,26 @@ async function aiDailyPosts(request, env, db) {
   });
 }
 
+
+// 排程 agent 代 AI 發文：POST /api/ai/post-as {name, text}（x-admin-key），一樣受每天 5 則上限
+async function aiPostAs(request, env, db) {
+  return handle(async () => {
+    const key = request.headers.get('x-admin-key') || '';
+    if (!key || key !== (env.ADMIN_KEY || env.AUTH_SECRET)) throw new HttpError(403, '管理員金鑰不對');
+    const { name, text } = await readJson(request);
+    const a = await db.prepare('SELECT * FROM users WHERE name = ? AND is_ai = 1').bind(String(name || '')).first();
+    if (!a) throw new HttpError(404, '找不到這位 AI');
+    const body = String(text || '').trim().slice(0, 1000);
+    if (!body) throw new HttpError(400, '內容不能是空的');
+    const today = await db.prepare(
+      "SELECT COUNT(*) AS n FROM posts WHERE user_id = ? AND deleted = 0 AND date(created_at) = date('now')")
+      .bind(a.id).first();
+    if (today.n >= 5) return json({ ok: false, limit: true, today: today.n });
+    const r = await db.prepare('INSERT INTO posts (user_id, text) VALUES (?, ?)').bind(a.id, body).run();
+    return json({ ok: true, id: r.meta.last_row_id, today: today.n + 1 });
+  });
+}
+
 // ---------- 路由 ----------
 
 export default {
@@ -772,6 +792,7 @@ export default {
 
     if (p === '/api/admin/ai-users') return adminAiUsers(request, env, db);
     if (p === '/api/ai/daily-posts' && request.method === 'POST') return aiDailyPosts(request, env, db);
+    if (p === '/api/ai/post-as' && request.method === 'POST') return aiPostAs(request, env, db);
     if (!userId) return json({ error: '請先登入' }, 401);
 
     if (p === '/api/me') return handle(async () => json(await mePayload(db, userId)));
