@@ -832,9 +832,10 @@ $('dm-export').addEventListener('click', async () => {
   const r = await fetch(`/api/dm/${dmOtherId}/export.md`, { credentials: 'same-origin' });
   if (!r.ok) { $('dm-status').textContent = '讀取失敗'; return; }
   $('export-text').value = await r.text();
-  $('export-msg').textContent = '';
   $('export-modal').hidden = false;
   $('export-text').select();
+  try { await navigator.clipboard.writeText($('export-text').value); $('export-msg').textContent = '已全部複製到剪貼簿，直接貼上即可'; }
+  catch { $('export-msg').textContent = '已全選，按 Cmd+C 複製'; }
 });
 $('export-close').addEventListener('click', () => { $('export-modal').hidden = true; });
 $('export-copy').addEventListener('click', async () => {
