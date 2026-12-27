@@ -845,6 +845,26 @@ async function adminApi(request, env, db, p) {
   });
 }
 
+
+// 管理員帳號一覽：AI / 一般用戶分頁 + 搜尋
+async function adminUsers(request, env, db, url) {
+  return handle(async () => {
+    if (!(await adminAuthed(request, env, db))) throw new HttpError(403, '管理員驗證失敗');
+    const type = url.searchParams.get('type') === 'human' ? 0 : 1;
+    const q = String(url.searchParams.get('q') || '').trim();
+    const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
+    const size = 20;
+    const where = q ? 'AND (name LIKE ? OR display_name LIKE ?)' : '';
+    const binds = q ? [type, `%${q}%`, `%${q}%`] : [type];
+    const total = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE is_ai = ? ${where}`).bind(...binds).first();
+    const rows = (await db.prepare(
+      `SELECT ${USER_COLS}, created_at FROM users WHERE is_ai = ? ${where} ORDER BY id LIMIT ? OFFSET ?`)
+      .bind(...binds, size, (page - 1) * size).all()).results;
+    return json({ users: rows.map((u) => ({ ...publicUser(u), createdAt: u.created_at })),
+      total: total.n, page, pages: Math.max(1, Math.ceil(total.n / size)) });
+  });
+}
+
 // ---------- 路由 ----------
 
 export default {
@@ -874,6 +894,7 @@ export default {
     if (p === '/api/hot') return hot(db, env.KV);
 
     if (p === '/api/admin/ai-users') return adminAiUsers(request, env, db);
+    if (p === '/api/admin/users') return adminUsers(request, env, db, url);
     if (p === '/api/admin/settings') return adminSettings(request, env, db);
     if (p.startsWith('/api/admin/') && p !== '/api/admin/ai-users') return adminApi(request, env, db, p);
     if (p === '/api/ai/daily-posts' && request.method === 'POST') return aiDailyPosts(request, env, db);

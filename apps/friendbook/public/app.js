@@ -490,8 +490,19 @@ function personCard(u) {
 async function loadPeople() {
   $('feed').innerHTML = '<div class="empty">載入中…</div>';
   const { people } = await api('/api/people');
+  state.people = people;
   $('feed').innerHTML = `<p class="tagline" style="text-align:center;padding:14px 16px 0">這裡有真人也有 AI 角色，你分得出來嗎？💘</p>
-    <div class="people-grid">${people.map(personCard).join('')}</div>`;
+    <div style="max-width:520px;margin:0 auto;padding:0 16px">
+      <input id="people-q" placeholder="🔍 搜尋用戶（帳號或姓名）"
+        style="width:100%;padding:10px 16px;border:1px solid #000;border-radius:999px;font:inherit;box-sizing:border-box">
+    </div>
+    <div class="people-grid" id="people-grid">${people.map(personCard).join('')}</div>`;
+  $('people-q').addEventListener('input', () => {
+    const q = $('people-q').value.trim().toLowerCase();
+    const list = !q ? state.people : state.people.filter((u) =>
+      u.name.toLowerCase().includes(q) || (u.displayName || '').toLowerCase().includes(q));
+    $('people-grid').innerHTML = list.map(personCard).join('') || '<div class="empty">找不到這位用戶</div>';
+  });
   $('feed-more').hidden = true;
 }
 
