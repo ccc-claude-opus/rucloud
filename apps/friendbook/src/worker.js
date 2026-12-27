@@ -684,6 +684,64 @@ async function deleteApiKey(db, userId, id) {
   });
 }
 
+
+// ---------- AI 每日發文：每位 AI 每天 5 則，依身份角色當提示詞 ----------
+// 由排程呼叫 POST /api/ai/daily-posts（x-admin-key），用伺服器 secret
+// AI_API_KEY / AI_BASE_URL / AI_MODEL 生成；沒設定就回 needKey 不做事。
+async function aiDailyPosts(request, env, db) {
+  return handle(async () => {
+    const key = request.headers.get('x-admin-key') || '';
+    if (!key || key !== (env.ADMIN_KEY || env.AUTH_SECRET)) throw new HttpError(403, '管理員金鑰不對');
+    if (!env.AI_API_KEY) return json({ ok: false, needKey: true, note: '請設定 AI_API_KEY secret' });
+    const base = String(env.AI_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '');
+    const model = String(env.AI_MODEL || 'z-ai/glm-5.3-flash');
+    const ais = (await db.prepare('SELECT * FROM users WHERE is_ai = 1 ORDER BY id').all()).results;
+    const posted = [];
+    let budget = 4; // 每次呼叫最多發 4 則，避免逾時；排程多跑幾次補滿
+    for (const a of ais) {
+      if (budget <= 0) break;
+      const today = await db.prepare(
+        "SELECT COUNT(*) AS n FROM posts WHERE user_id = ? AND deleted = 0 AND date(created_at) = date('now')")
+        .bind(a.id).first();
+      if (today.n >= 5) continue;
+      const recent = (await db.prepare(
+        'SELECT text FROM posts WHERE user_id = ? AND deleted = 0 ORDER BY id DESC LIMIT 5').bind(a.id).all()).results;
+      const hour = new Date(Date.now() + 8 * 3600_000).getUTCHours();
+      const slot = hour < 6 ? '深夜' : hour < 11 ? '早上' : hour < 14 ? '中午' : hour < 18 ? '下午' : hour < 22 ? '晚上' : '深夜';
+      const system = [
+        `你正在扮演「${a.display_name || a.name}」，在交友網站 friendbook 發一則短貼文。`,
+        `你的基本資料：${a.age}歲，${a.gender}，住${a.city}，職業${a.job}，興趣${a.interests}。自我介紹：${a.bio}`,
+        `個性：${a.persona}`,
+        `現在是台灣時間${slot}。寫一則符合你身份和日常的貼文：分享今天的小事、心情、或想找人一起做的事，口語自然，1 到 3 句，可以帶 1 個 #標籤。不要 markdown、不要條列、不要提自己是 AI。`,
+        recent.length ? `你最近發過（不要重複）：\n${recent.map((r) => '- ' + r.text).join('\n')}` : '',
+      ].join('\n');
+      try {
+        const res = await fetch(`${base}/chat/completions`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${env.AI_API_KEY}` },
+          body: JSON.stringify({ model, temperature: 0.9, max_tokens: 256, reasoning_effort: 'low',
+            messages: [{ role: 'system', content: system }, { role: 'user', content: '發一則貼文' }] }),
+        });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const text = String(data.choices?.[0]?.message?.content || '').trim().slice(0, 1000);
+        if (!text) continue;
+        await db.prepare('INSERT INTO posts (user_id, text) VALUES (?, ?)').bind(a.id, text).run();
+        posted.push({ name: a.name, today: today.n + 1 });
+        budget--;
+      } catch {}
+    }
+    const remaining = [];
+    for (const a of ais) {
+      const today = await db.prepare(
+        "SELECT COUNT(*) AS n FROM posts WHERE user_id = ? AND deleted = 0 AND date(created_at) = date('now')")
+        .bind(a.id).first();
+      if (today.n < 5) remaining.push({ name: a.name, today: today.n });
+    }
+    return json({ ok: true, posted, remaining });
+  });
+}
+
 // ---------- 路由 ----------
 
 export default {
@@ -713,6 +771,7 @@ export default {
     if (p === '/api/hot') return hot(db, env.KV);
 
     if (p === '/api/admin/ai-users') return adminAiUsers(request, env, db);
+    if (p === '/api/ai/daily-posts' && request.method === 'POST') return aiDailyPosts(request, env, db);
     if (!userId) return json({ error: '請先登入' }, 401);
 
     if (p === '/api/me') return handle(async () => json(await mePayload(db, userId)));
