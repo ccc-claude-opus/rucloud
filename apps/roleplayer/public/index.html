@@ -900,6 +900,7 @@ pauseBtn.onclick = () => setPaused(!speechPaused);
 const _stopSpeaking2 = stopSpeaking;
 stopSpeaking = function() {
   _stopSpeaking2();
+  if (cloudAudio) { const a = cloudAudio; cloudAudio = null; a.pause(); a.onended?.(); }
   if (speechPaused) { speechPaused = false; pauseBtn.textContent = "⏸️"; }
   try { speechSynthesis.cancel(); } catch {}
 };
