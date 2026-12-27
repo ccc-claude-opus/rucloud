@@ -103,6 +103,21 @@
   <div class="row" style="justify-content:flex-start">
     <button id="voice-test">▶ 試聽</button>
   </div>
+  <hr style="border:none;border-top:1px solid #0002;margin:14px 0 4px">
+  <strong>📞 即時通話（Gemini Live，聲音對聲音）</strong>
+  <p style="color:var(--muted);font-size:12px;line-height:1.5">用上面填的 Gemini key（AI Studio 免費申請，free tier 免費）。瀏覽器直接連 Google，不經本站。廠商選 Google Gemini、填 key 後，按下方 📞 開始講電話。</p>
+  <label>Live 模型</label><input id="live-model" placeholder="gemini-4-live">
+  <label>Live 聲音</label>
+  <select id="live-voice" style="width:100%;padding:9px;border-radius:10px">
+    <option value="Aoede">Aoede（女聲）</option>
+    <option value="Kore">Kore（女聲）</option>
+    <option value="Leda">Leda（女聲）</option>
+    <option value="Puck">Puck（男聲）</option>
+    <option value="Charon">Charon（男聲）</option>
+    <option value="Fenrir">Fenrir（男聲）</option>
+    <option value="Orus">Orus（男聲）</option>
+    <option value="Zephyr">Zephyr（中性）</option>
+  </select>
   <div class="row">
     <button id="ai-clear">清除 key</button>
     <button id="ai-cancel">取消</button>
@@ -910,6 +925,144 @@ pumpSpeech = function() {
   if (speechPaused) return;
   return _pump4();
 };
+
+
+// ===== 📞 Gemini Live 即時通話：聲音對聲音（BYOK，瀏覽器直連 Google）=====
+const liveBtn = document.createElement("button");
+liveBtn.className = "round"; liveBtn.id = "live-call"; liveBtn.textContent = "📞";
+liveBtn.title = "即時通話（Gemini Live，需 Gemini key）";
+$("#mic").before(liveBtn);
+let live = null; // { ws, ctx, stream, proc, playAt, sources:Set }
+const liveCfg = () => ({
+  model: localStorage.getItem("roleplayer-live-model") || "gemini-4-live",
+  voice: localStorage.getItem("roleplayer-live-voice") || (currentGender() === "male" ? "Puck" : "Aoede"),
+});
+$("#live-model").value = liveCfg().model;
+$("#live-voice").value = liveCfg().voice;
+$("#live-model").addEventListener("change", (e) => localStorage.setItem("roleplayer-live-model", e.target.value.trim() || "gemini-4-live"));
+$("#live-voice").addEventListener("change", (e) => localStorage.setItem("roleplayer-live-voice", e.target.value));
+
+function b64FromInt16(i16) {
+  const bytes = new Uint8Array(i16.buffer);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function int16FromB64(b64) {
+  const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Int16Array(bytes.buffer);
+}
+async function startLive() {
+  const key = aiConfig?.apiKey;
+  if (!key || aiConfig.provider !== "gemini") {
+    setStatus("即時通話需要 Gemini key：⚙️ 廠商選 Google Gemini 並填 key（AI Studio 免費申請）");
+    openAiSettings(); return;
+  }
+  stopSpeaking();
+  setStatus("📞 連線中…");
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch { setStatus("請允許麥克風權限"); return; }
+  const cfg = liveCfg();
+  const ws = new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + encodeURIComponent(key));
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+  live = { ws, ctx, stream, playAt: 0, sources: new Set(), inText: "", outText: "", inBubble: null, outBubble: null };
+  liveBtn.textContent = "🔴"; liveBtn.title = "掛斷";
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ setup: {
+      model: "models/" + cfg.model,
+      generationConfig: { responseModalities: ["AUDIO"],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.voice } } } },
+      systemInstruction: { parts: [{ text:
+        `你正在扮演「${current.name}」。${current.persona}\n` +
+        "這是語音通話：像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。" }] },
+      inputAudioTranscription: {}, outputAudioTranscription: {},
+    } }));
+  };
+  ws.onmessage = async (ev) => {
+    let msg;
+    try { msg = JSON.parse(typeof ev.data === "string" ? ev.data : await ev.data.text()); } catch { return; }
+    if (msg.setupComplete) {
+      setStatus(`📞 通話中：${current.name}（直接說話，可插話；按 🔴 掛斷）`);
+      startLiveMic();
+      return;
+    }
+    const sc = msg.serverContent;
+    if (!sc || !live) return;
+    if (sc.interrupted) { for (const src of live.sources) { try { src.stop(); } catch {} } live.sources.clear(); live.playAt = 0; }
+    if (sc.inputTranscription?.text) {
+      live.inText += sc.inputTranscription.text;
+      if (!live.inBubble) live.inBubble = addMsg("me", "");
+      live.inBubble.textContent = live.inText;
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+    if (sc.outputTranscription?.text) {
+      live.outText += sc.outputTranscription.text;
+      if (!live.outBubble) live.outBubble = addMsg("ai", "");
+      live.outBubble.textContent = live.outText;
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+    for (const part of sc.modelTurn?.parts || []) {
+      if (part.inlineData?.data) playLiveAudio(part.inlineData.data);
+    }
+    if (sc.turnComplete) {
+      if (live.inText.trim()) history.push({ role: "user", content: live.inText.trim() });
+      if (live.outText.trim()) history.push({ role: "assistant", content: live.outText.trim() });
+      saveHistory();
+      live.inText = ""; live.outText = ""; live.inBubble = null; live.outBubble = null;
+    }
+  };
+  ws.onerror = () => setStatus("📞 連線錯誤（key 或模型名稱可能不對，⚙️ 裡可改 Live 模型）");
+  ws.onclose = (e) => { if (live) { setStatus("📞 通話結束" + (e.reason ? "：" + e.reason : "")); stopLive(false); } };
+}
+function startLiveMic() {
+  if (!live) return;
+  const src = live.ctx.createMediaStreamSource(live.stream);
+  const proc = live.ctx.createScriptProcessor(4096, 1, 1);
+  live.proc = proc;
+  proc.onaudioprocess = (e) => {
+    if (!live || live.ws.readyState !== 1) return;
+    const input = e.inputBuffer.getChannelData(0);
+    const ratio = live.ctx.sampleRate / 16000;
+    const out = new Int16Array(Math.floor(input.length / ratio));
+    for (let i = 0; i < out.length; i++) {
+      const v = Math.max(-1, Math.min(1, input[Math.floor(i * ratio)]));
+      out[i] = v * 0x7fff;
+    }
+    live.ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64FromInt16(out), mimeType: "audio/pcm;rate=16000" } } }));
+  };
+  src.connect(proc); proc.connect(live.ctx.destination);
+}
+function playLiveAudio(b64) {
+  if (!live) return;
+  const i16 = int16FromB64(b64);
+  const buf = live.ctx.createBuffer(1, i16.length, 24000);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < i16.length; i++) ch[i] = i16[i] / 0x8000;
+  const src = live.ctx.createBufferSource();
+  src.buffer = buf; src.connect(live.ctx.destination);
+  const now = live.ctx.currentTime;
+  live.playAt = Math.max(live.playAt, now + 0.02);
+  src.start(live.playAt);
+  live.playAt += buf.duration;
+  live.sources.add(src);
+  $("#avatar").classList.add("talking");
+  src.onended = () => { live?.sources.delete(src); if (!live?.sources.size) $("#avatar").classList.remove("talking"); };
+}
+function stopLive(closeWs = true) {
+  if (!live) return;
+  const l = live; live = null;
+  try { l.proc?.disconnect(); } catch {}
+  l.stream.getTracks().forEach((t) => t.stop());
+  for (const src of l.sources) { try { src.stop(); } catch {} }
+  if (closeWs) { try { l.ws.close(); } catch {} }
+  l.ctx.close().catch(() => {});
+  liveBtn.textContent = "📞"; liveBtn.title = "即時通話（Gemini Live，需 Gemini key）";
+  $("#avatar").classList.remove("talking");
+}
+liveBtn.onclick = () => { live ? (stopLive(), setStatus("📞 已掛斷")) : startLive(); };
 
 if (!localStorage.getItem("roleplayer-age-ok")) document.querySelector("#age-gate").showModal();
 document.querySelector("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
