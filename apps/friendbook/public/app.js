@@ -460,3 +460,200 @@ $('h-logout').addEventListener('click', async () => { await api('/api/logout', {
 // @(me-chip) 訪客也能逛（只是不能發文按讚）
 $('mode-toggle').textContent = state.mode === 'markdown' ? '排版後' : '純文字';
 enter();
+
+// ---------- 戀愛交友：交友頁、私訊、profile、AI 設定 ----------
+const AI_PROVIDERS = {
+  nvidia: ['https://integrate.api.nvidia.com/v1', 'z-ai/glm-5.3-flash'],
+  openai: ['https://api.openai.com/v1', 'gpt-4o-mini'],
+  deepseek: ['https://api.deepseek.com/v1', 'deepseek-chat'],
+  gemini: ['https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-2.0-flash'],
+  openrouter: ['https://openrouter.ai/api/v1', 'openai/gpt-4o-mini'],
+  custom: ['', ''],
+};
+const loadAi = () => { try { return JSON.parse(localStorage.getItem('friendbook-ai') || sessionStorage.getItem('friendbook-ai') || 'null'); } catch { return null; } };
+let aiCfg = loadAi();
+
+function personCard(u) {
+  const meta = [u.age ? u.age + '歲' : '', u.gender, u.city, u.job].filter(Boolean).join(' · ');
+  return `<div class="person-card">
+    <div class="person-head" data-open-user="${esc(u.name)}">
+      <div class="person-avatar">${esc(u.avatar || '😊')}</div>
+      <div><div class="person-name">${esc(u.displayName)}${u.isMe ? '（我）' : ''}</div>
+      <div class="person-meta">@${esc(u.name)}${meta ? ' · ' + esc(meta) : ''}</div></div>
+    </div>
+    <div class="person-bio">${esc(u.bio || '')}</div>
+    ${u.interests ? `<div class="person-tags">💗 ${esc(u.interests)}</div>` : ''}
+    ${u.isMe ? '<button class="primary" id="edit-profile-btn">編輯我的資料</button>'
+             : `<button class="primary" data-dm="${u.id}">💌 私訊</button>`}
+  </div>`;
+}
+
+async function loadPeople() {
+  $('feed').innerHTML = '<div class="empty">載入中…</div>';
+  const { people } = await api('/api/people');
+  $('feed').innerHTML = `<p class="tagline" style="text-align:center;padding:14px 16px 0">這裡有真人也有 AI 角色，你分得出來嗎？💘</p>
+    <div class="people-grid">${people.map(personCard).join('')}</div>`;
+  $('feed-more').hidden = true;
+}
+
+async function loadDmList() {
+  $('feed').innerHTML = '<div class="empty">載入中…</div>';
+  const { conversations } = await api('/api/dm');
+  $('feed').innerHTML = conversations.length ? conversations.map((c) => `
+    <div class="conv-row" data-dm="${c.otherId}">
+      <div class="person-avatar">${esc(c.other.avatar || '😊')}</div>
+      <div style="flex:1;min-width:0">
+        <div class="person-name">${esc(c.other.displayName)} <span class="person-meta">${timeAgo(c.at)}</span></div>
+        <div class="conv-last">${esc(c.last)}</div>
+      </div>
+      ${c.unread ? `<span class="unread">${c.unread}</span>` : ''}
+    </div>`).join('')
+    : '<div class="empty">還沒有私訊。去「💘 交友」找人聊聊吧！</div>';
+  $('feed-more').hidden = true;
+  updateDmBadge(conversations.reduce((n, c) => n + c.unread, 0));
+}
+
+function updateDmBadge(n) { $('dm-badge').textContent = n ? ` (${n})` : ''; }
+
+let dmOtherId = null;
+async function openDm(otherId) {
+  dmOtherId = otherId;
+  $('dm-modal').hidden = false;
+  $('dm-thread').innerHTML = '<div class="empty">載入中…</div>';
+  const { other, messages } = await api(`/api/dm/${otherId}`);
+  const meta = [other.age ? other.age + '歲' : '', other.gender, other.city, other.job].filter(Boolean).join(' · ');
+  $('dm-head').innerHTML = `<div class="person-head" data-open-user="${esc(other.name)}">
+    <div class="person-avatar">${esc(other.avatar || '😊')}</div>
+    <div><div class="person-name">${esc(other.displayName)}</div><div class="person-meta">${esc(meta)}</div></div></div>`;
+  $('dm-thread').innerHTML = messages.map(dmMsgHTML).join('') || '<div class="empty">打個招呼吧 👋</div>';
+  $('dm-thread').scrollTop = $('dm-thread').scrollHeight;
+  $('dm-input').focus();
+}
+const dmMsgHTML = (m) => `<div class="dm-msg ${m.mine ? 'mine' : ''}">${esc(m.text)}</div>`;
+
+async function sendDm() {
+  const text = $('dm-input').value.trim();
+  if (!text || !dmOtherId) return;
+  $('dm-input').value = '';
+  $('dm-thread').insertAdjacentHTML('beforeend', dmMsgHTML({ mine: true, text }));
+  const typing = document.createElement('div');
+  typing.className = 'dm-typing'; typing.textContent = '對方輸入中…';
+  $('dm-thread').append(typing);
+  $('dm-thread').scrollTop = $('dm-thread').scrollHeight;
+  try {
+    const res = await api(`/api/dm/${dmOtherId}`, { method: 'POST', body: JSON.stringify({ text, ai: aiCfg || undefined }) });
+    typing.remove();
+    if (res.reply) $('dm-thread').insertAdjacentHTML('beforeend', dmMsgHTML(res.reply));
+    else if (res.needKey) {
+      $('dm-thread').insertAdjacentHTML('beforeend',
+        '<div class="dm-typing">（對方是 AI 角色，要回覆需要先在 ⚙️ 填你的 API key）</div>');
+    }
+  } catch (e) { typing.textContent = e.message; }
+  $('dm-thread').scrollTop = $('dm-thread').scrollHeight;
+}
+
+// 交友/訊息分頁攔截
+const _switchTab = switchTab;
+switchTab = function(tab) {
+  if (tab === 'people' || tab === 'dm') {
+    state.tab = tab;
+    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    (tab === 'people' ? loadPeople() : loadDmList()).catch((e) => { $('feed').innerHTML = `<div class="empty">${esc(e.message)}</div>`; });
+    if (tab === 'dm') aiTick();
+    return;
+  }
+  _switchTab(tab);
+};
+
+async function aiTick() {
+  if (!aiCfg?.apiKey) return;
+  try {
+    const res = await api('/api/ai/tick', { method: 'POST', body: JSON.stringify({ ai: aiCfg }) });
+    if (res.ok) { if (state.tab === 'dm') loadDmList(); }
+  } catch {}
+}
+
+document.body.addEventListener('click', (ev) => {
+  const dm = ev.target.closest('[data-dm]');
+  if (dm) { $('profile-modal').hidden = true; openDm(Number(dm.dataset.dm)); }
+  if (ev.target.id === 'edit-profile-btn') openEditProfile();
+});
+$('dm-send').addEventListener('click', sendDm);
+$('dm-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendDm(); });
+$('dm-close').addEventListener('click', () => { $('dm-modal').hidden = true; dmOtherId = null; if (state.tab === 'dm') loadDmList(); });
+
+// profile 編輯
+async function openEditProfile() {
+  const { user } = await api('/api/me');
+  $('e-display').value = user.displayName || '';
+  $('e-avatar').value = user.avatar || '';
+  $('e-age').value = user.age || '';
+  $('e-gender').value = user.gender || '';
+  $('e-city').value = user.city || '';
+  $('e-job').value = user.job || '';
+  $('e-interests').value = user.interests || '';
+  $('e-bio').value = user.bio || '';
+  $('edit-modal').hidden = false;
+}
+$('edit-close').addEventListener('click', () => { $('edit-modal').hidden = true; });
+$('e-save').addEventListener('click', async () => {
+  try {
+    await api('/api/profile', { method: 'POST', body: JSON.stringify({
+      displayName: $('e-display').value, avatar: $('e-avatar').value, age: $('e-age').value,
+      gender: $('e-gender').value, city: $('e-city').value, job: $('e-job').value,
+      interests: $('e-interests').value, bio: $('e-bio').value }) });
+    $('edit-modal').hidden = true;
+    if (state.tab === 'people') loadPeople();
+  } catch (e) { $('e-msg').textContent = e.message; }
+});
+
+// 個人頁加 profile 資訊與私訊鈕
+const _openProfile = openProfile;
+openProfile = async function(name) {
+  await _openProfile(name);
+  const u = state.profileData?.user;
+  if (!u) return;
+  const meta = [u.age ? u.age + '歲' : '', u.gender, u.city, u.job].filter(Boolean).join(' · ');
+  const head = document.querySelector('#profile-body .profile-head');
+  if (head) {
+    head.querySelector('.avatar').textContent = u.avatar || avatarInitial(u.name);
+    head.querySelector('.profile-name').textContent = u.displayName || u.name;
+    head.insertAdjacentHTML('beforeend',
+      `${meta ? `<div class="person-meta">${esc(meta)}</div>` : ''}
+       ${u.interests ? `<div class="person-tags">💗 ${esc(u.interests)}</div>` : ''}
+       ${state.profileData.isMe
+         ? '<button class="primary" id="edit-profile-btn">編輯我的資料</button>'
+         : `<button class="primary" data-dm="${u.id}">💌 私訊</button>`}`);
+  }
+};
+
+// AI 設定
+function openAiSettings() {
+  const c = aiCfg || {};
+  $('ai-provider').value = AI_PROVIDERS[c.provider] ? c.provider : 'nvidia';
+  $('ai-base').value = c.baseUrl || AI_PROVIDERS.nvidia[0];
+  $('ai-model').value = c.model || AI_PROVIDERS.nvidia[1];
+  $('ai-key').value = c.apiKey || '';
+  $('ai-remember').checked = !!localStorage.getItem('friendbook-ai');
+  $('ai-modal').hidden = false;
+}
+$('h-settings').addEventListener('click', openAiSettings);
+$('ai-close').addEventListener('click', () => { $('ai-modal').hidden = true; });
+$('ai-provider').addEventListener('change', () => {
+  const [base, model] = AI_PROVIDERS[$('ai-provider').value];
+  if (base) { $('ai-base').value = base; $('ai-model').value = model; }
+});
+$('ai-save').addEventListener('click', () => {
+  aiCfg = { provider: $('ai-provider').value, baseUrl: $('ai-base').value.trim(),
+            model: $('ai-model').value.trim(), apiKey: $('ai-key').value.trim() };
+  const store = $('ai-remember').checked ? localStorage : sessionStorage;
+  const other = $('ai-remember').checked ? sessionStorage : localStorage;
+  store.setItem('friendbook-ai', JSON.stringify(aiCfg));
+  other.removeItem('friendbook-ai');
+  $('ai-modal').hidden = true;
+  aiTick();
+});
+$('ai-clear').addEventListener('click', () => {
+  aiCfg = null; $('ai-key').value = '';
+  localStorage.removeItem('friendbook-ai'); sessionStorage.removeItem('friendbook-ai');
+});

@@ -45,3 +45,16 @@ CREATE TABLE IF NOT EXISTS follows (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (follower_id, followee_id)
 );
+
+-- 戀愛交友（2026-12-27）：profile 欄位、AI 帳號、私訊
+-- 線上舊資料庫由 worker 的 ensureSchema 自動補欄位與種子 AI 帳號，這裡是完整結構供新部署用。
+-- users 追加欄位：display_name, age, gender, city, job, interests, avatar, is_ai, persona（persona 不公開）
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  from_id INTEGER NOT NULL REFERENCES users(id),
+  to_id INTEGER NOT NULL REFERENCES users(id),
+  text TEXT NOT NULL,
+  read INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_msg_pair ON messages(from_id, to_id, id);

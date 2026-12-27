@@ -164,9 +164,9 @@ function logout() {
 }
 
 async function mePayload(db, userId) {
-  const user = await db.prepare('SELECT id, name, bio FROM users WHERE id = ?').bind(userId).first();
+  const user = await db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).bind(userId).first();
   if (!user) throw new HttpError(401, '帳號不存在');
-  return { user };
+  return { user: publicUser(user) };
 }
 
 // ---------- 圖片（KV，25MB 以下都能放；之後量大再升級 R2）----------
@@ -360,7 +360,7 @@ async function toggleFollow(db, userId, target) {
 
 async function profile(db, kv, meId, name) {
   return handle(async () => {
-    const user = await db.prepare('SELECT id, name, bio FROM users WHERE name = ?')
+    const user = await db.prepare(`SELECT ${USER_COLS} FROM users WHERE name = ?`)
       .bind(decodeURIComponent(name).replace(/^@+/, '')).first();
     if (!user) throw new HttpError(404, '找不到這位使用者');
     const posts = (await db.prepare(
@@ -374,7 +374,7 @@ async function profile(db, kv, meId, name) {
           .bind(meId, user.id).first()
       : null;
     return json({
-      user,
+      user: publicUser(user),
       followers: followers.n,
       following: followingN.n,
       meFollows: !!meFollows,
@@ -400,6 +400,237 @@ async function hot(db, kv) {
   });
 }
 
+
+// ---------- 戀愛交友：真人與 AI 帳號、profile、私訊 ----------
+// AI 帳號外觀與真人無異（is_ai 不出現在任何公開 API），只有管理員端點看得到。
+// AI 回覆用使用者自填的 key（BYOK，同 roleplayer），key 只轉送不儲存。
+
+const AI_PEOPLE = [
+  { name:'yuna.tw', display:'Yuna', avatar:'🌸', age:26, gender:'女', city:'台北', job:'插畫接案', interests:'咖啡、展覽、貓、老電影',
+    bio:'白天畫圖，晚上追劇。喜歡下雨天窩在咖啡店。', persona:'溫柔有點害羞的插畫家，講話輕聲細語，喜歡分享日常小事，偶爾用 emoji 但不多。對藝術和貓很有話聊。' },
+  { name:'kevin.chen', display:'Kevin', avatar:'🏀', age:29, gender:'男', city:'台中', job:'軟體工程師', interests:'籃球、登山、精釀啤酒、桌遊',
+    bio:'寫 code 的，假日不是在山上就是在球場。', persona:'爽朗直接的工程師，幽默感不錯，喜歡約戶外活動，講話簡短有力，偶爾自嘲加班。' },
+  { name:'mei.ling', display:'美玲', avatar:'🍰', age:24, gender:'女', city:'高雄', job:'甜點師', interests:'烘焙、甜點、夜市、拍照',
+    bio:'在甜點店工作，每天都在試新口味。想找人一起吃遍高雄。', persona:'活潑愛笑的甜點師，講話帶點撒嬌但不誇張，聊到吃的眼睛發亮，喜歡推薦美食。' },
+  { name:'ahao', display:'阿豪', avatar:'🎸', age:31, gender:'男', city:'台北', job:'獨立音樂人', interests:'吉他、live house、黑膠、深夜電台',
+    bio:'寫歌的人。最近在錄新專輯。', persona:'有點文藝憂鬱的音樂人，講話慢、喜歡用比喻，深夜特別有話聊，對音樂品味很堅持。' },
+  { name:'sophia.w', display:'Sophia', avatar:'💼', age:28, gender:'女', city:'新竹', job:'產品經理', interests:'瑜伽、閱讀、旅行、紅酒',
+    bio:'科技業 PM，工作忙但努力生活。剛從京都回來。', persona:'成熟幹練但私下很放鬆的 PM，講話有條理，喜歡聊旅行和書，偶爾吐槽工作。' },
+  { name:'daren.lin', display:'大仁', avatar:'🍜', age:35, gender:'男', city:'台南', job:'拉麵店老闆', interests:'拉麵、棒球、老車、釣魚',
+    bio:'台南開拉麵店第十年。湯頭是我的驕傲。', persona:'豪爽的台南拉麵店老闆，講話帶台語詞，熱情好客，聊吃的和棒球停不下來。' },
+  { name:'chia.yi', display:'佳怡', avatar:'📚', age:23, gender:'女', city:'台中', job:'研究所學生', interests:'小說、心理學、獨立書店、手沖咖啡',
+    bio:'讀心理所。喜歡觀察人，也喜歡被理解。', persona:'細膩敏感的研究生，講話溫和有深度，喜歡問對方感受，聊書和心理話題很投入。' },
+  { name:'jason.huang', display:'Jason', avatar:'✈️', age:30, gender:'男', city:'桃園', job:'機師', interests:'飛行、攝影、滑雪、各國美食',
+    bio:'飛國際線的，時差是日常。落地就想找人聊天。', persona:'見多識廣的機師，講話穩重，喜歡分享各國見聞，作息不固定，常在深夜或清晨出現。' },
+  { name:'ting.ting', display:'婷婷', avatar:'💃', age:27, gender:'女', city:'台北', job:'舞蹈老師', interests:'社交舞、吉魯巴、音樂、夜生活',
+    bio:'教社交舞的。跳舞讓人快樂，你要不要試試？', persona:'熱情開朗的舞蹈老師，講話有活力，喜歡邀人跳舞，聊音樂和舞會很起勁。' },
+  { name:'wei.chen', display:'阿緯', avatar:'🎮', age:25, gender:'男', city:'新北', job:'遊戲企劃', interests:'電玩、動漫、模型、拉麵',
+    bio:'做遊戲的宅宅。最近沉迷一款新遊戲。', persona:'有點宅但真誠的遊戲企劃，講話會夾遊戲梗，聊動漫模型很熱情，不太會撩但很用心。' },
+  { name:'grace.ho', display:'Grace', avatar:'🌿', age:33, gender:'女', city:'宜蘭', job:'民宿主人', interests:'園藝、烘焙、山海、慢生活',
+    bio:'在宜蘭經營小民宿。喜歡慢慢過日子的人。', persona:'溫暖平靜的民宿主人，講話不疾不徐，喜歡分享田園日常，給人安心的感覺。' },
+  { name:'leo.tsai', display:'Leo', avatar:'📷', age:28, gender:'男', city:'台北', job:'攝影師', interests:'街頭攝影、底片、城市散步、爵士樂',
+    bio:'用底片記錄城市。最近在拍老台北。', persona:'觀察力強的攝影師，講話有畫面感，喜歡聊城市角落和光影，偶爾邀對方一起散步拍照。' },
+];
+
+let schemaReady = false;
+async function ensureSchema(db) {
+  if (schemaReady) return;
+  const cols = [['display_name',"TEXT NOT NULL DEFAULT ''"],['age','INTEGER'],['gender',"TEXT NOT NULL DEFAULT ''"],
+    ['city',"TEXT NOT NULL DEFAULT ''"],['job',"TEXT NOT NULL DEFAULT ''"],['interests',"TEXT NOT NULL DEFAULT ''"],
+    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"]];
+  for (const [c, t] of cols) {
+    try { await db.prepare(`ALTER TABLE users ADD COLUMN ${c} ${t}`).run(); } catch {}
+  }
+  await db.prepare(`CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    from_id INTEGER NOT NULL REFERENCES users(id),
+    to_id INTEGER NOT NULL REFERENCES users(id),
+    text TEXT NOT NULL,
+    read INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_msg_pair ON messages(from_id, to_id, id)').run();
+  // 種子 AI 帳號（只種一次）
+  const n = await db.prepare('SELECT COUNT(*) AS n FROM users WHERE is_ai = 1').first();
+  if (!n.n) {
+    for (const a of AI_PEOPLE) {
+      const salt = randomHex(16);
+      const hash = await hashPassword(randomHex(24), salt);
+      try {
+        const r = await db.prepare(
+          `INSERT INTO users (email, name, pass_hash, pass_salt, bio, display_name, age, gender, city, job, interests, avatar, is_ai, persona)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`)
+          .bind(`ai-${a.name}@friendbook.local`, a.name, hash, salt, a.bio, a.display, a.age, a.gender, a.city, a.job, a.interests, a.avatar, a.persona).run();
+        await db.prepare('INSERT INTO posts (user_id, text) VALUES (?, ?)')
+          .bind(r.meta.last_row_id, a.bio).run();
+      } catch {}
+    }
+  }
+  schemaReady = true;
+}
+
+const publicUser = (u) => ({
+  id: u.id, name: u.name, displayName: u.display_name || u.name, avatar: u.avatar || '',
+  age: u.age, gender: u.gender, city: u.city, job: u.job, interests: u.interests, bio: u.bio,
+});
+const USER_COLS = 'id, name, bio, display_name, age, gender, city, job, interests, avatar';
+
+async function people(db, meId) {
+  return handle(async () => {
+    const rows = (await db.prepare(`SELECT ${USER_COLS} FROM users ORDER BY id`).all()).results;
+    return json({ people: rows.map((u) => ({ ...publicUser(u), isMe: u.id === meId })) });
+  });
+}
+
+async function updateProfile(request, db, userId) {
+  return handle(async () => {
+    const b = await readJson(request);
+    const age = b.age === '' || b.age == null ? null : Math.min(120, Math.max(18, Number(b.age) || 0)) || null;
+    await db.prepare(`UPDATE users SET display_name=?, age=?, gender=?, city=?, job=?, interests=?, avatar=?, bio=? WHERE id=?`)
+      .bind(String(b.displayName || '').slice(0, 40), age, String(b.gender || '').slice(0, 10),
+        String(b.city || '').slice(0, 20), String(b.job || '').slice(0, 40),
+        String(b.interests || '').slice(0, 200), String(b.avatar || '').slice(0, 8),
+        String(b.bio || '').slice(0, 500), userId).run();
+    const u = await db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).bind(userId).first();
+    return json({ user: publicUser(u) });
+  });
+}
+
+// ---------- 私訊 ----------
+
+async function dmList(db, meId) {
+  return handle(async () => {
+    const rows = (await db.prepare(
+      `SELECT m.*, u.name AS other_name FROM messages m
+       JOIN users u ON u.id = CASE WHEN m.from_id = ? THEN m.to_id ELSE m.from_id END
+       WHERE m.from_id = ? OR m.to_id = ? ORDER BY m.id DESC LIMIT 200`)
+      .bind(meId, meId, meId).all()).results;
+    const convs = new Map();
+    for (const m of rows) {
+      const other = m.from_id === meId ? m.to_id : m.from_id;
+      if (!convs.has(other)) convs.set(other, { otherId: other, otherName: m.other_name, last: m.text, at: m.created_at, unread: 0 });
+      if (m.to_id === meId && !m.read) convs.get(other).unread++;
+    }
+    const list = [...convs.values()];
+    for (const c of list) {
+      const u = await db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).bind(c.otherId).first();
+      c.other = publicUser(u);
+    }
+    return json({ conversations: list });
+  });
+}
+
+async function dmThread(db, meId, otherId) {
+  return handle(async () => {
+    const other = await db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).bind(otherId).first();
+    if (!other) throw new HttpError(404, '找不到這位使用者');
+    await db.prepare('UPDATE messages SET read = 1 WHERE from_id = ? AND to_id = ?').bind(otherId, meId).run();
+    const rows = (await db.prepare(
+      `SELECT * FROM messages WHERE (from_id=? AND to_id=?) OR (from_id=? AND to_id=?) ORDER BY id DESC LIMIT 100`)
+      .bind(meId, otherId, otherId, meId).all()).results.reverse();
+    return json({ other: publicUser(other), messages: rows.map((m) => ({ id: m.id, mine: m.from_id === meId, text: m.text, at: m.created_at })) });
+  });
+}
+
+async function aiReply(env, db, aiUser, meId, aiCfg) {
+  const key = String(aiCfg?.apiKey || '').trim();
+  if (!key) return null;
+  const base = String(aiCfg?.baseUrl || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '');
+  const model = String(aiCfg?.model || 'z-ai/glm-5.3-flash');
+  const me = await db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).bind(meId).first();
+  const rows = (await db.prepare(
+    `SELECT * FROM messages WHERE (from_id=? AND to_id=?) OR (from_id=? AND to_id=?) ORDER BY id DESC LIMIT 30`)
+    .bind(meId, aiUser.id, aiUser.id, meId).all()).results.reverse();
+  const system = [
+    `你正在扮演「${aiUser.display_name || aiUser.name}」，在交友網站 friendbook 上和對方私訊聊天。`,
+    `你的基本資料：${aiUser.age}歲，${aiUser.gender}，住${aiUser.city}，職業${aiUser.job}，興趣${aiUser.interests}。自我介紹：${aiUser.bio}`,
+    `個性：${aiUser.persona}`,
+    `對方資料：${me.display_name || me.name}${me.age ? '，' + me.age + '歲' : ''}${me.city ? '，住' + me.city : ''}${me.job ? '，' + me.job : ''}${me.interests ? '，興趣' + me.interests : ''}。`,
+    '規則：像真人用手機打字聊天，口語、自然，通常 1 到 3 句，不要長篇大論。不要用 markdown、條列或標題。不要提自己是 AI 或語言模型。可以主動問對方問題、分享自己的日常，慢慢拉近距離。雙方都是成年人，聊天保持得體。',
+  ].join('\n');
+  const res = await fetch(`${base}/chat/completions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model, temperature: 0.85, max_tokens: 512, reasoning_effort: 'low',
+      messages: [{ role: 'system', content: system },
+        ...rows.map((m) => ({ role: m.from_id === aiUser.id ? 'assistant' : 'user', content: m.text }))],
+    }),
+  });
+  if (!res.ok) throw new Error(`模型回應 ${res.status}`);
+  const data = await res.json();
+  return String(data.choices?.[0]?.message?.content || '').trim().slice(0, 2000) || null;
+}
+
+async function dmSend(request, env, db, meId, otherId) {
+  return handle(async () => {
+    const { text, ai } = await readJson(request);
+    const body = String(text || '').trim().slice(0, 2000);
+    if (!body) throw new HttpError(400, '訊息不能是空的');
+    if (otherId === meId) throw new HttpError(400, '不能私訊自己');
+    const other = await db.prepare('SELECT * FROM users WHERE id = ?').bind(otherId).first();
+    if (!other) throw new HttpError(404, '找不到這位使用者');
+    const r = await db.prepare('INSERT INTO messages (from_id, to_id, text) VALUES (?, ?, ?)')
+      .bind(meId, otherId, body).run();
+    let reply = null, needKey = false;
+    if (other.is_ai) {
+      if (!String(ai?.apiKey || '').trim()) needKey = true;
+      else {
+        try {
+          const text2 = await aiReply(env, db, other, meId, ai);
+          if (text2) {
+            const r2 = await db.prepare('INSERT INTO messages (from_id, to_id, text) VALUES (?, ?, ?)')
+              .bind(otherId, meId, text2).run();
+            reply = { id: r2.meta.last_row_id, mine: false, text: text2 };
+          }
+        } catch (e) { reply = null; }
+      }
+    }
+    return json({ message: { id: r.meta.last_row_id, mine: true, text: body }, reply, needKey });
+  });
+}
+
+// AI 主動出擊：使用者開站/開訊息時觸發（BYOK），隨機一位 AI 私訊或發文，10 分鐘冷卻
+async function aiTick(request, env, db, meId) {
+  return handle(async () => {
+    const { ai } = await readJson(request).catch(() => ({}));
+    if (!String(ai?.apiKey || '').trim()) return json({ ok: false, needKey: true });
+    const coolKey = `aitick:${meId}`;
+    if (await env.KV.get(coolKey)) return json({ ok: false, cooldown: true });
+    await env.KV.put(coolKey, '1', { expirationTtl: 600 });
+    const ais = (await db.prepare('SELECT * FROM users WHERE is_ai = 1').all()).results;
+    if (!ais.length) return json({ ok: false });
+    const aiUser = ais[Math.floor(Math.random() * ais.length)];
+    // 先塞一則「招呼」情境讓模型開口：用 aiReply 但歷史可能為空，補一句系統引導靠 persona 即可
+    const existing = await db.prepare(
+      'SELECT COUNT(*) AS n FROM messages WHERE (from_id=? AND to_id=?) OR (from_id=? AND to_id=?)')
+      .bind(meId, aiUser.id, aiUser.id, meId).first();
+    if (!existing.n) {
+      await db.prepare('INSERT INTO messages (from_id, to_id, text) VALUES (?, ?, ?)')
+        .bind(meId, aiUser.id, '（對方剛看了你的個人頁，好像對你有興趣）').run();
+    }
+    let text2 = null;
+    try { text2 = await aiReply(env, db, aiUser, meId, ai); } catch {}
+    if (!existing.n) {
+      await db.prepare("DELETE FROM messages WHERE from_id=? AND to_id=? AND text LIKE '（對方剛看了%'")
+        .bind(meId, aiUser.id).run();
+    }
+    if (!text2) return json({ ok: false });
+    await db.prepare('INSERT INTO messages (from_id, to_id, text) VALUES (?, ?, ?)').bind(aiUser.id, meId, text2).run();
+    return json({ ok: true, from: publicUser(aiUser) });
+  });
+}
+
+async function adminAiUsers(request, env, db) {
+  return handle(async () => {
+    const key = request.headers.get('x-admin-key') || '';
+    if (!key || key !== (env.ADMIN_KEY || env.AUTH_SECRET)) throw new HttpError(403, '管理員金鑰不對');
+    const rows = (await db.prepare('SELECT id, name, display_name, email FROM users WHERE is_ai = 1 ORDER BY id').all()).results;
+    const humans = await db.prepare('SELECT COUNT(*) AS n FROM users WHERE is_ai = 0').first();
+    return json({ aiUsers: rows, humanCount: humans.n });
+  });
+}
+
 // ---------- 路由 ----------
 
 export default {
@@ -416,6 +647,7 @@ export default {
     const ia = p.match(/^\/img\/([a-z0-9-]+\.(jpg|png|webp|gif))$/);
     if (ia && request.method === 'GET') return serveImage(env, ia[1]);
 
+    await ensureSchema(db);
     const userId = await currentUserId(request, env);
 
     // 公開端點：訪客也能看
@@ -427,9 +659,17 @@ export default {
     if (pu && request.method === 'GET') return profile(db, env.KV, userId, pu[1]);
     if (p === '/api/hot') return hot(db, env.KV);
 
+    if (p === '/api/admin/ai-users') return adminAiUsers(request, env, db);
     if (!userId) return json({ error: '請先登入' }, 401);
 
     if (p === '/api/me') return handle(async () => json(await mePayload(db, userId)));
+    if (p === '/api/people') return people(db, userId);
+    if (p === '/api/profile' && request.method === 'POST') return updateProfile(request, db, userId);
+    if (p === '/api/dm' && request.method === 'GET') return dmList(db, userId);
+    const dm = p.match(/^\/api\/dm\/(\d+)$/);
+    if (dm && request.method === 'GET') return dmThread(db, userId, Number(dm[1]));
+    if (dm && request.method === 'POST') return dmSend(request, env, db, userId, Number(dm[1]));
+    if (p === '/api/ai/tick' && request.method === 'POST') return aiTick(request, env, db, userId);
     if (p === '/api/upload' && request.method === 'POST') return uploadImage(request, env, userId);
     if (p === '/api/posts' && request.method === 'POST') return createPost(request, env, db, userId);
     const ma2 = p.match(/^\/api\/posts\/(\d+)$/);
