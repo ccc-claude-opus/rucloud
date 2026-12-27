@@ -328,7 +328,7 @@ document.body.addEventListener('click', async (ev) => {
   const t = ev.target;
 
   const openUser = t.closest('[data-open-user]');
-  if (openUser) { ev.stopPropagation(); closePost(); return openProfile(openUser.dataset.openUser); }
+  if (openUser) { ev.stopPropagation(); closePost(); $('dm-modal').hidden = true; return openProfile(openUser.dataset.openUser); }
 
   const openPostEl = t.closest('[data-open-post]');
   if (openPostEl) { ev.stopPropagation(); return openPost(Number(openPostEl.dataset.openPost)); }
@@ -510,9 +510,9 @@ async function loadDmList() {
   const { conversations } = await api('/api/dm');
   $('feed').innerHTML = conversations.length ? conversations.map((c) => `
     <div class="conv-row" data-dm="${c.otherId}">
-      <div class="person-avatar">${esc(c.other.avatar || '😊')}</div>
+      <div class="person-avatar" data-open-user="${esc(c.other.name)}">${esc(c.other.avatar || '😊')}</div>
       <div style="flex:1;min-width:0">
-        <div class="person-name">${esc(c.other.displayName)} <span class="person-meta">${timeAgo(c.at)}</span></div>
+        <div class="person-name"><span data-open-user="${esc(c.other.name)}">${esc(c.other.displayName)}</span> <span class="person-meta">${timeAgo(c.at)}</span></div>
         <div class="conv-last">${esc(c.last)}</div>
       </div>
       ${c.unread ? `<span class="unread">${c.unread}</span>` : ''}
