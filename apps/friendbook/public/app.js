@@ -843,3 +843,124 @@ $('export-copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('export-text').value); $('export-msg').textContent = '已複製'; }
   catch { document.execCommand('copy'); $('export-msg').textContent = '已複製'; }
 });
+
+// ===== 📞 Gemini Live 即時通話（自己的 Gemini key，瀏覽器直連 Google）=====
+let liveCall = null;
+function b64FromInt16(i16) {
+  const bytes = new Uint8Array(i16.buffer); let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function int16FromB64(b64) {
+  const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Int16Array(bytes.buffer);
+}
+$('live-key').value = localStorage.getItem('friendbook-live-key') || '';
+$('live-model').value = localStorage.getItem('friendbook-live-model') || 'gemini-4-live';
+$('live-save').addEventListener('click', () => {
+  localStorage.setItem('friendbook-live-key', $('live-key').value.trim());
+  localStorage.setItem('friendbook-live-model', $('live-model').value.trim() || 'gemini-4-live');
+  $('live-msg').textContent = '已儲存，去私訊按 📞 講電話';
+});
+async function startLiveCall() {
+  const key = localStorage.getItem('friendbook-live-key') || '';
+  if (!key) { $('dm-status').textContent = '先到 ⚙️ 設定填 Gemini key（AI Studio 免費申請）'; return; }
+  if (!dmOther) { $('dm-status').textContent = '等對方資料載入再打'; return; }
+  stopDmSpeech();
+  $('dm-status').textContent = '📞 連線中…';
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch { $('dm-status').textContent = '請允許麥克風權限'; return; }
+  const model = localStorage.getItem('friendbook-live-model') || 'gemini-4-live';
+  const voice = dmOther.gender === '男' ? 'Puck' : 'Aoede';
+  const ws = new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=' + encodeURIComponent(key));
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+  liveCall = { ws, ctx, stream, playAt: 0, sources: new Set(), inText: '', outText: '', inEl: null, outEl: null };
+  $('dm-live').textContent = '🔴';
+  ws.onopen = () => ws.send(JSON.stringify({ setup: {
+    model: 'models/' + model,
+    generationConfig: { responseModalities: ['AUDIO'],
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
+    systemInstruction: { parts: [{ text:
+      `你正在扮演「${dmOther.displayName}」，在交友網站 friendbook 上和對方講電話。` +
+      `你的基本資料：${dmOther.age || ''}歲，${dmOther.gender || ''}，住${dmOther.city || ''}，職業${dmOther.job || ''}，興趣${dmOther.interests || ''}。自我介紹：${dmOther.bio || ''}\n` +
+      '像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。' }] },
+    inputAudioTranscription: {}, outputAudioTranscription: {},
+  } }));
+  ws.onmessage = async (ev) => {
+    let msg;
+    try { msg = JSON.parse(typeof ev.data === 'string' ? ev.data : await ev.data.text()); } catch { return; }
+    if (msg.setupComplete) {
+      $('dm-status').textContent = `📞 通話中：${dmOther.displayName}（直接說話，可插話；按 🔴 掛斷）`;
+      const src = ctx.createMediaStreamSource(stream);
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      liveCall.proc = proc;
+      proc.onaudioprocess = (e) => {
+        if (!liveCall || ws.readyState !== 1) return;
+        const input = e.inputBuffer.getChannelData(0);
+        const ratio = ctx.sampleRate / 16000;
+        const out = new Int16Array(Math.floor(input.length / ratio));
+        for (let i = 0; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, input[Math.floor(i * ratio)])) * 0x7fff;
+        ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64FromInt16(out), mimeType: 'audio/pcm;rate=16000' } } }));
+      };
+      src.connect(proc); proc.connect(ctx.destination);
+      return;
+    }
+    const sc = msg.serverContent;
+    if (!sc || !liveCall) return;
+    if (sc.interrupted) { for (const s2 of liveCall.sources) { try { s2.stop(); } catch {} } liveCall.sources.clear(); liveCall.playAt = 0; }
+    const bubble = (mine, text) => {
+      const el = document.createElement('div');
+      el.className = 'dm-msg ' + (mine ? 'mine' : '');
+      el.innerHTML = `<p>${esc(text)}</p>`;
+      $('dm-thread').append(el);
+      $('dm-thread').scrollTop = $('dm-thread').scrollHeight;
+      return el;
+    };
+    if (sc.inputTranscription?.text) {
+      liveCall.inText += sc.inputTranscription.text;
+      if (!liveCall.inEl) liveCall.inEl = bubble(true, '');
+      liveCall.inEl.innerHTML = `<p>${esc(liveCall.inText)}</p>`;
+    }
+    if (sc.outputTranscription?.text) {
+      liveCall.outText += sc.outputTranscription.text;
+      if (!liveCall.outEl) liveCall.outEl = bubble(false, '');
+      liveCall.outEl.innerHTML = `<p>${esc(liveCall.outText)}</p>`;
+      $('dm-thread').scrollTop = $('dm-thread').scrollHeight;
+    }
+    for (const part of sc.modelTurn?.parts || []) {
+      if (!part.inlineData?.data) continue;
+      const i16 = int16FromB64(part.inlineData.data);
+      const buf = ctx.createBuffer(1, i16.length, 24000);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < i16.length; i++) ch[i] = i16[i] / 0x8000;
+      const src = ctx.createBufferSource();
+      src.buffer = buf; src.connect(ctx.destination);
+      liveCall.playAt = Math.max(liveCall.playAt, ctx.currentTime + 0.02);
+      src.start(liveCall.playAt);
+      liveCall.playAt += buf.duration;
+      liveCall.sources.add(src);
+      src.onended = () => liveCall?.sources.delete(src);
+    }
+    if (sc.turnComplete) { liveCall.inText = ''; liveCall.outText = ''; liveCall.inEl = null; liveCall.outEl = null; }
+  };
+  ws.onerror = () => { $('dm-status').textContent = '📞 連線錯誤（key 或模型名稱可能不對）'; };
+  ws.onclose = () => { if (liveCall) { $('dm-status').textContent = '📞 通話結束'; stopLiveCall(false); } };
+}
+function stopLiveCall(closeWs = true) {
+  if (!liveCall) return;
+  const l = liveCall; liveCall = null;
+  try { l.proc?.disconnect(); } catch {}
+  l.stream.getTracks().forEach((t) => t.stop());
+  for (const s2 of l.sources) { try { s2.stop(); } catch {} }
+  if (closeWs) { try { l.ws.close(); } catch {} }
+  l.ctx.close().catch(() => {});
+  $('dm-live').textContent = '📞';
+}
+$('dm-live').addEventListener('click', () => {
+  if (liveCall) { stopLiveCall(); $('dm-status').textContent = '📞 已掛斷'; }
+  else startLiveCall();
+});
+$('dm-close').addEventListener('click', () => stopLiveCall());
