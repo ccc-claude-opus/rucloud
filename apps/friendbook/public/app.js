@@ -554,7 +554,7 @@ async function sendDm() {
   try {
     const res = await api(`/api/dm/${dmOtherId}`, { method: 'POST', body: JSON.stringify({ text }) });
     typing.remove();
-    if (res.reply) $('dm-thread').insertAdjacentHTML('beforeend', dmMsgHTML(res.reply));
+    if (res.reply) { $('dm-thread').insertAdjacentHTML('beforeend', dmMsgHTML(res.reply)); if (window.speakDm) speakDm(res.reply.text); }
 
   } catch (e) { typing.textContent = e.message; }
   $('dm-thread').scrollTop = $('dm-thread').scrollHeight;
@@ -750,14 +750,6 @@ async function pumpDmSpeech() {
   dmSpeaking = false;
   pumpDmSpeech();
 }
-// 回覆到達時朗讀
-const _sendDm = sendDm;
-sendDm = async function() {
-  const before = document.querySelectorAll('#dm-thread .dm-msg:not(.mine)').length;
-  await _sendDm();
-  const msgs = document.querySelectorAll('#dm-thread .dm-msg:not(.mine)');
-  if (msgs.length > before) speakDm(msgs[msgs.length - 1].textContent);
-};
 // 語音輸入：辨識文字累積進輸入框，按送出才送
 let dmRec = null;
 $('dm-mic').addEventListener('click', async () => {
