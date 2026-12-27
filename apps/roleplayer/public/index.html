@@ -105,7 +105,8 @@
   </div>
   <hr style="border:none;border-top:1px solid #0002;margin:14px 0 4px">
   <strong>📞 即時通話（Gemini Live，聲音對聲音）</strong>
-  <p style="color:var(--muted);font-size:12px;line-height:1.5">用上面填的 Gemini key（AI Studio 免費申請，free tier 免費）。瀏覽器直接連 Google，不經本站。廠商選 Google Gemini、填 key 後，按下方 📞 開始講電話。</p>
+  <p style="color:var(--muted);font-size:12px;line-height:1.5">在下方填 Gemini key（AI Studio 免費申請，free tier 免費），和文字聊天的廠商/key 分開，不用切換。瀏覽器直接連 Google，不經本站。填好按下方 📞 開始講電話。</p>
+  <label>Gemini API key（即時通話專用，和上方文字聊天分開）</label><input id="live-key" type="password" placeholder="AIza…（AI Studio 免費申請）" autocomplete="off">
   <label>Live 模型</label><input id="live-model" placeholder="gemini-4-live">
   <label>Live 聲音</label>
   <select id="live-voice" style="width:100%;padding:9px;border-radius:10px">
@@ -937,6 +938,12 @@ const liveCfg = () => ({
   model: localStorage.getItem("roleplayer-live-model") || "gemini-4-live",
   voice: localStorage.getItem("roleplayer-live-voice") || (currentGender() === "male" ? "Puck" : "Aoede"),
 });
+$("#live-key").value = localStorage.getItem("roleplayer-live-key") || sessionStorage.getItem("roleplayer-live-key") || "";
+$("#live-key").addEventListener("change", (e) => {
+  const v = e.target.value.trim();
+  if ($("#ai-remember").checked) { localStorage.setItem("roleplayer-live-key", v); sessionStorage.removeItem("roleplayer-live-key"); }
+  else { sessionStorage.setItem("roleplayer-live-key", v); localStorage.removeItem("roleplayer-live-key"); }
+});
 $("#live-model").value = liveCfg().model;
 $("#live-voice").value = liveCfg().voice;
 $("#live-model").addEventListener("change", (e) => localStorage.setItem("roleplayer-live-model", e.target.value.trim() || "gemini-4-live"));
@@ -954,9 +961,10 @@ function int16FromB64(b64) {
   return new Int16Array(bytes.buffer);
 }
 async function startLive() {
-  const key = aiConfig?.apiKey;
-  if (!key || aiConfig.provider !== "gemini") {
-    setStatus("即時通話需要 Gemini key：⚙️ 廠商選 Google Gemini 並填 key（AI Studio 免費申請）");
+  const key = localStorage.getItem("roleplayer-live-key") || sessionStorage.getItem("roleplayer-live-key")
+    || (aiConfig?.provider === "gemini" ? aiConfig.apiKey : "");
+  if (!key) {
+    setStatus("即時通話需要 Gemini key：⚙️ 下方「即時通話」區填 key（AI Studio 免費申請）");
     openAiSettings(); return;
   }
   stopSpeaking();
