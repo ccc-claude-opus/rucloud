@@ -533,10 +533,10 @@ async function dmThread(db, meId, otherId) {
 }
 
 async function aiReply(env, db, aiUser, meId) {
-  const key = String(env.AI_API_KEY || '').trim();
+  const key = String(await modelKey(env)).trim();
   if (!key) return null;
-  const base = String(env.AI_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '');
-  const model = String(env.AI_MODEL || 'z-ai/glm-5.3-flash');
+  const base = String((await env.KV.get('ai-base-url')) || env.AI_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '');
+  const model = String((await env.KV.get('ai-model')) || env.AI_MODEL || 'z-ai/glm-5.3-flash');
   const me = await db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).bind(meId).first();
   const rows = (await db.prepare(
     `SELECT * FROM messages WHERE (from_id=? AND to_id=?) OR (from_id=? AND to_id=?) ORDER BY id DESC LIMIT 30`)
@@ -597,7 +597,7 @@ async function dmSend(request, env, db, meId, otherId) {
 async function aiTick(request, env, db, meId) {
   return handle(async () => {
     await readJson(request).catch(() => ({}));
-    if (!env.AI_API_KEY) return json({ ok: false });
+    if (!(await modelKey(env))) return json({ ok: false });
     const coolKey = `aitick:${meId}`;
     if (await env.KV.get(coolKey)) return json({ ok: false, cooldown: true });
     await env.KV.put(coolKey, '1', { expirationTtl: 600 });
@@ -695,9 +695,10 @@ async function aiDailyPosts(request, env, db) {
   return handle(async () => {
     const key = request.headers.get('x-admin-key') || '';
     if (!key || key !== (env.ADMIN_KEY || env.AUTH_SECRET)) throw new HttpError(403, '管理員金鑰不對');
-    if (!env.AI_API_KEY) return json({ ok: false, needKey: true, note: '請設定 AI_API_KEY secret' });
-    const base = String(env.AI_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '');
-    const model = String(env.AI_MODEL || 'z-ai/glm-5.3-flash');
+    const mk = await modelKey(env);
+    if (!mk) return json({ ok: false, needKey: true, note: '請在管理員介面輸入模型 API key' });
+    const base = String((await env.KV.get('ai-base-url')) || env.AI_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '');
+    const model = String((await env.KV.get('ai-model')) || env.AI_MODEL || 'z-ai/glm-5.3-flash');
     const ais = (await db.prepare('SELECT * FROM users WHERE is_ai = 1 ORDER BY id').all()).results;
     const posted = [];
     let budget = 4; // 每次呼叫最多發 4 則，避免逾時；排程多跑幾次補滿
@@ -721,7 +722,7 @@ async function aiDailyPosts(request, env, db) {
       try {
         const res = await fetch(`${base}/chat/completions`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: `Bearer ${env.AI_API_KEY}` },
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${mk}` },
           body: JSON.stringify({ model, temperature: 0.9, max_tokens: 256, reasoning_effort: 'low',
             messages: [{ role: 'system', content: system }, { role: 'user', content: '發一則貼文' }] }),
         });
@@ -776,8 +777,7 @@ async function aiSettings(env) {
 }
 async function adminSettings(request, env) {
   return handle(async () => {
-    const key = request.headers.get('x-admin-key') || '';
-    if (!key || key !== (env.ADMIN_KEY || env.AUTH_SECRET)) throw new HttpError(403, '管理員金鑰不對');
+    if (!(await adminAuthed(request, env))) throw new HttpError(403, '管理員驗證失敗');
     if (request.method === 'POST') {
       const b = await readJson(request);
       const cur = await aiSettings(env);
@@ -789,6 +789,50 @@ async function adminSettings(request, env) {
       return json({ ok: true, settings: next });
     }
     return json({ settings: await aiSettings(env) });
+  });
+}
+
+
+// ---------- 管理員介面後端：管理員密碼登入、模型 key、設定、AI 名單 ----------
+// 模型 key 由管理員在介面輸入，存 KV（ai-model-key），不進 secret、不回傳明文。
+async function adminAuthed(request, env) {
+  const key = request.headers.get('x-admin-key') || '';
+  if (key && key === (env.ADMIN_KEY || env.AUTH_SECRET)) return true;
+  const pw = request.headers.get('x-admin-password') || '';
+  if (!pw) return false;
+  const hash = await env.KV.get('admin-password-hash');
+  return !!hash && (await sha256Hex(pw)) === hash;
+}
+async function modelKey(env) {
+  return (await env.KV.get('ai-model-key')) || env.AI_API_KEY || '';
+}
+async function adminApi(request, env, db, p) {
+  return handle(async () => {
+    if (p === '/api/admin/setup' && request.method === 'POST') {
+      if (await env.KV.get('admin-password-hash')) throw new HttpError(400, '管理員密碼已設定，請直接登入');
+      const { password } = await readJson(request);
+      if (String(password || '').length < 8) throw new HttpError(400, '管理員密碼至少 8 個字');
+      await env.KV.put('admin-password-hash', await sha256Hex(String(password)));
+      return json({ ok: true });
+    }
+    if (!(await adminAuthed(request, env))) throw new HttpError(403, '管理員驗證失敗');
+    if (p === '/api/admin/status') {
+      const settings = await aiSettings(env);
+      const ais = (await db.prepare('SELECT id, name, display_name FROM users WHERE is_ai = 1 ORDER BY id').all()).results;
+      const humans = await db.prepare('SELECT COUNT(*) AS n FROM users WHERE is_ai = 0').first();
+      return json({ settings, aiUsers: ais, humanCount: humans.n,
+        modelKeySet: !!(await modelKey(env)),
+        model: (await env.KV.get('ai-model')) || env.AI_MODEL || 'z-ai/glm-5.3-flash',
+        baseUrl: (await env.KV.get('ai-base-url')) || env.AI_BASE_URL || 'https://integrate.api.nvidia.com/v1' });
+    }
+    if (p === '/api/admin/model-key' && request.method === 'POST') {
+      const { apiKey, baseUrl, model } = await readJson(request);
+      if (apiKey) await env.KV.put('ai-model-key', String(apiKey).trim());
+      if (baseUrl) await env.KV.put('ai-base-url', String(baseUrl).trim());
+      if (model) await env.KV.put('ai-model', String(model).trim());
+      return json({ ok: true, modelKeySet: !!(await modelKey(env)) });
+    }
+    throw new HttpError(404, '找不到');
   });
 }
 
@@ -822,6 +866,7 @@ export default {
 
     if (p === '/api/admin/ai-users') return adminAiUsers(request, env, db);
     if (p === '/api/admin/settings') return adminSettings(request, env);
+    if (p.startsWith('/api/admin/') && p !== '/api/admin/ai-users') return adminApi(request, env, db, p);
     if (p === '/api/ai/daily-posts' && request.method === 'POST') return aiDailyPosts(request, env, db);
     if (p === '/api/ai/post-as' && request.method === 'POST') return aiPostAs(request, env, db);
     if (!userId) return json({ error: '請先登入' }, 401);
