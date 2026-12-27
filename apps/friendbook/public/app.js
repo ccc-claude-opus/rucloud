@@ -122,14 +122,35 @@ function renderText(text) {
   return embedifyYouTube(tagged);
 }
 
-// YouTube 網址轉 iframe：
-//   排版後模式是 <a href=...>；純文字模式也會先自動連結再轉，兩種模式都能看影片
+// 影片網址轉 iframe（YouTube / Pornhub / XVideos），host+id 白名單，避免任意 iframe 注入
+function videoEmbedSrc(href) {
+  let u;
+  try { u = new URL(href.replace(/&amp;/g, '&')); } catch { return null; }
+  const host = u.hostname.replace(/^www\.|^m\./, '');
+  if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    const id = u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]{6,})/) || [])[1];
+    if (id && /^[\w-]{6,}$/.test(id)) return `https://www.youtube-nocookie.com/embed/${id}`;
+  } else if (host === 'youtu.be') {
+    const id = u.pathname.slice(1).split('/')[0];
+    if (/^[\w-]{6,}$/.test(id)) return `https://www.youtube-nocookie.com/embed/${id}`;
+  } else if (host === 'pornhub.com' || host === 'pornhubpremium.com') {
+    const key = u.searchParams.get('viewkey') || (u.pathname.match(/^\/embed\/([A-Za-z0-9]+)/) || [])[1];
+    if (key && /^[A-Za-z0-9]+$/.test(key)) return `https://www.pornhub.com/embed/${key}`;
+  } else if (host === 'xvideos.com') {
+    const id = (u.pathname.match(/^\/video[-.]?([A-Za-z0-9]+)/) || [])[1]
+      || (u.pathname.match(/^\/embedframe\/([A-Za-z0-9]+)/) || [])[1];
+    if (id && /^[A-Za-z0-9]+$/.test(id)) return `https://www.xvideos.com/embedframe/${id}`;
+  }
+  return null;
+}
 function embedifyYouTube(html) {
-  return html.replace(/<a href="(https?:\/\/[^"]*?(?:youtube\.com|youtu\.be)[^"]*)"[^>]*>([\s\S]*?)<\/a>/g,
+  return html.replace(/<a href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
     (m, href, label) => {
-      const id = (href.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/) || [])[1];
-      if (!id) return m;
-      return `<div class="yt-embed"><iframe src="https://www.youtube-nocookie.com/embed/${id}" loading="lazy" title="${esc((label.match(/https?:\/\/\S+/) || [href])[0])}" allowfullscreen allow="encrypted-media"></iframe></div>`;
+      const src = videoEmbedSrc(href);
+      if (!src) return m;
+      const text = label.replace(/<[^>]+>/g, '').trim();
+      const frame = `<div class="yt-embed"><iframe src="${src}" loading="lazy" title="${esc(href)}" allowfullscreen allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+      return (text === href || text.startsWith('http')) ? frame : `${m}${frame}`;
     });
 }
 
@@ -538,7 +559,7 @@ async function openDm(otherId) {
   $('dm-thread').scrollTop = $('dm-thread').scrollHeight;
   $('dm-input').focus();
 }
-const dmMsgHTML = (m) => `<div class="dm-msg ${m.mine ? 'mine' : ''}">${esc(m.text)}</div>`;
+const dmMsgHTML = (m) => `<div class="dm-msg ${m.mine ? 'mine' : ''}">${embedifyYouTube(renderPlain(m.text))}</div>`;
 
 let dmSending = false;
 async function sendDm() {

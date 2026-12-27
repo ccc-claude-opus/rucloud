@@ -222,3 +222,6 @@ input, textarea { font: inherit; }
 .dm-msg.mine { background:#000; color:#fff; align-self:flex-end; }
 .dm-typing { color:var(--muted); font-size:14px; }
 .fields select, .fields textarea { width:100%; padding:10px 12px; border:1px solid var(--ink); border-radius:14px; outline:none; font:inherit; }
+
+.dm-msg .yt-embed { min-width: min(420px, 70vw); margin: 4px 0; }
+.dm-msg p { margin: 0; }
