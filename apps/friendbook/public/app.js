@@ -529,9 +529,11 @@ async function openDm(otherId) {
 }
 const dmMsgHTML = (m) => `<div class="dm-msg ${m.mine ? 'mine' : ''}">${esc(m.text)}</div>`;
 
+let dmSending = false;
 async function sendDm() {
   const text = $('dm-input').value.trim();
-  if (!text || !dmOtherId) return;
+  if (!text || !dmOtherId || dmSending) return;
+  dmSending = true;
   $('dm-input').value = '';
   $('dm-thread').insertAdjacentHTML('beforeend', dmMsgHTML({ mine: true, text }));
   const typing = document.createElement('div');
@@ -545,6 +547,9 @@ async function sendDm() {
 
   } catch (e) { typing.textContent = e.message; }
   $('dm-thread').scrollTop = $('dm-thread').scrollHeight;
+  dmSending = false;
+  $('dm-input').value = '';
+  $('dm-input').focus();
 }
 
 // 交友/訊息分頁攔截
@@ -573,7 +578,7 @@ document.body.addEventListener('click', (ev) => {
   if (ev.target.id === 'edit-profile-btn') openEditProfile();
 });
 $('dm-send').addEventListener('click', sendDm);
-$('dm-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendDm(); });
+$('dm-input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendDm(); } });
 $('dm-close').addEventListener('click', () => { $('dm-modal').hidden = true; dmOtherId = null; if (state.tab === 'dm') loadDmList(); });
 
 // profile 編輯
