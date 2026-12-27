@@ -1148,6 +1148,27 @@ async function deleteMyAiAccount(db, userId, accountId) {
   });
 }
 
+
+// 匯出與某人的完整對話為 markdown
+async function dmExport(db, meId, otherId) {
+  const other = await db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).bind(otherId).first();
+  const me = await db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).bind(meId).first();
+  if (!other || !me) return json({ error: '找不到這位使用者' }, 404);
+  const rows = (await db.prepare(
+    `SELECT * FROM messages WHERE (from_id=? AND to_id=?) OR (from_id=? AND to_id=?) ORDER BY id`)
+    .bind(meId, otherId, otherId, meId).all()).results;
+  const nameOf = (id) => id === meId ? `${me.display_name || me.name} (@${me.name})` : `${other.display_name || other.name} (@${other.name})`;
+  const lines = [`# 與 ${other.display_name || other.name} (@${other.name}) 的對話`, '',
+    `匯出時間：${new Date().toISOString().slice(0, 19).replace('T', ' ')} UTC · 共 ${rows.length} 則`, ''];
+  for (const m of rows) {
+    lines.push(`**${nameOf(m.from_id)}** · ${m.created_at}`, '', m.text, '');
+  }
+  return new Response(lines.join('\n'), { headers: {
+    'content-type': 'text/markdown; charset=utf-8',
+    'content-disposition': `attachment; filename="friendbook-dm-${other.name}.md"`,
+  } });
+}
+
 // ---------- 路由 ----------
 
 export default {
@@ -1201,6 +1222,8 @@ export default {
     const dm = p.match(/^\/api\/dm\/(\d+)$/);
     if (dm && request.method === 'GET') return dmThread(db, userId, Number(dm[1]));
     if (dm && request.method === 'POST') return dmSend(request, env, db, userId, Number(dm[1]));
+    const dmExp = p.match(/^\/api\/dm\/(\d+)\/export\.md$/);
+    if (dmExp && request.method === 'GET') return dmExport(db, userId, Number(dmExp[1]));
     if (p === '/api/ai/tick' && request.method === 'POST') return aiTick(request, env, db, userId);
     if (p === '/api/upload' && request.method === 'POST') return uploadImage(request, env, userId);
     if (p === '/api/posts' && request.method === 'POST') return createPost(request, env, db, userId);

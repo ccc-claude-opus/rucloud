@@ -825,3 +825,16 @@ $('vai-create').addEventListener('click', async () => {
 });
 const _refreshPremiumBox = refreshPremiumBox;
 refreshPremiumBox = async function() { await _refreshPremiumBox(); refreshVai(); };
+
+// 匯出與對方的完整對話為 markdown
+$('dm-export').addEventListener('click', async () => {
+  if (!dmOtherId) return;
+  const r = await fetch(`/api/dm/${dmOtherId}/export.md`, { credentials: 'same-origin' });
+  if (!r.ok) { $('dm-status').textContent = '匯出失敗'; return; }
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `friendbook-dm-${dmOther?.name || dmOtherId}.md`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
