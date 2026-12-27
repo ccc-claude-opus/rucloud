@@ -105,7 +105,7 @@
   <!-- 私訊視窗 -->
   <div id="dm-modal" class="modal" hidden>
     <div class="modal-card dm-card">
-      <button class="ghost" id="dm-export" title="匯出完整對話為 markdown">⬇️ 匯出 .md</button>
+      <button class="ghost" id="dm-export" title="匯出完整對話為 markdown">📋 對話 markdown</button>
       <button class="ghost close-x" id="dm-close">✕ 關閉</button>
       <div id="dm-head"></div>
       <div id="dm-thread"></div>
@@ -140,6 +140,18 @@
   </div>
 
   <!-- AI 設定（BYOK，同 roleplayer） -->
+  <div id="export-modal" class="modal" hidden>
+    <div class="modal-card">
+      <button class="ghost close-x" id="export-close">✕ 關閉</button>
+      <h3>📋 對話 markdown（剪貼用）</h3>
+      <div class="fields">
+        <textarea id="export-text" rows="18" readonly style="font-family:monospace;font-size:13px"></textarea>
+        <button id="export-copy" class="primary wide">複製全部</button>
+        <div id="export-msg" class="tagline"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="ai-modal" class="modal" hidden>
     <div class="modal-card">
       <button class="ghost close-x" id="ai-close">✕ 關閉</button>

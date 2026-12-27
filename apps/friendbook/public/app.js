@@ -826,15 +826,19 @@ $('vai-create').addEventListener('click', async () => {
 const _refreshPremiumBox = refreshPremiumBox;
 refreshPremiumBox = async function() { await _refreshPremiumBox(); refreshVai(); };
 
-// 匯出與對方的完整對話為 markdown
+// 顯示與對方的完整對話 markdown（剪貼用）
 $('dm-export').addEventListener('click', async () => {
   if (!dmOtherId) return;
   const r = await fetch(`/api/dm/${dmOtherId}/export.md`, { credentials: 'same-origin' });
-  if (!r.ok) { $('dm-status').textContent = '匯出失敗'; return; }
-  const url = URL.createObjectURL(await r.blob());
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `friendbook-dm-${dmOther?.name || dmOtherId}.md`;
-  a.click();
-  URL.revokeObjectURL(url);
+  if (!r.ok) { $('dm-status').textContent = '讀取失敗'; return; }
+  $('export-text').value = await r.text();
+  $('export-msg').textContent = '';
+  $('export-modal').hidden = false;
+  $('export-text').select();
+});
+$('export-close').addEventListener('click', () => { $('export-modal').hidden = true; });
+$('export-copy').addEventListener('click', async () => {
+  $('export-text').select();
+  try { await navigator.clipboard.writeText($('export-text').value); $('export-msg').textContent = '已複製'; }
+  catch { document.execCommand('copy'); $('export-msg').textContent = '已複製'; }
 });
