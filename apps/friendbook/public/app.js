@@ -685,3 +685,93 @@ $('my-ai-save').addEventListener('click', async () => {
 });
 const _openAiSettings2 = openAiSettings;
 openAiSettings = function() { _openAiSettings2(); refreshPremiumBox(); };
+
+// ---------- 私訊語音：語音輸入（STT）+ 語音朗讀（Edge TTS，同 roleplayer）----------
+let dmVoiceOn = localStorage.getItem('friendbook-dm-voice') === '1';
+let dmOther = null;
+const _openDm = openDm;
+openDm = async function(otherId) {
+  await _openDm(otherId);
+  const { other } = await api(`/api/dm/${otherId}`).catch(() => ({}));
+  dmOther = other || null;
+  updateVoiceBtn();
+};
+function updateVoiceBtn() { $('dm-voice').textContent = dmVoiceOn ? '🔊' : '🔇'; }
+$('dm-voice').addEventListener('click', () => {
+  dmVoiceOn = !dmVoiceOn;
+  localStorage.setItem('friendbook-dm-voice', dmVoiceOn ? '1' : '0');
+  updateVoiceBtn();
+  if (!dmVoiceOn) stopDmSpeech();
+});
+let dmAudio = null, dmSpeechQueue = [], dmSpeaking = false;
+function stopDmSpeech() { dmSpeechQueue = []; if (dmAudio) { dmAudio.pause(); dmAudio = null; } dmSpeaking = false; }
+function speakDm(text) {
+  if (!dmVoiceOn) return;
+  const clean = text.replace(/[…~～—–·•「」『』""''（）()《》〈〉*＊#＃_＿|｜\\\/]/g, '')
+    .replace(/[\p{Extended_Pictographic}\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu, '').trim();
+  if (!clean) return;
+  const voice = (dmOther?.gender === '男') ? 'zh-TW-YunJheNeural' : 'zh-TW-HsiaoChenNeural';
+  for (const sent of clean.match(/[^。！？!?]+[。！？!?]?/g) || [clean]) {
+    if (sent.trim()) dmSpeechQueue.push({ text: sent.trim(), voice });
+  }
+  pumpDmSpeech();
+}
+async function pumpDmSpeech() {
+  if (dmSpeaking) return;
+  const item = dmSpeechQueue.shift();
+  if (!item) return;
+  dmSpeaking = true;
+  try {
+    const r = await fetch('/api/tts', { method: 'POST', credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: item.text, voice: item.voice, rate: 1, pitch: 1 }) });
+    if (!r.ok) throw new Error('tts');
+    const url = URL.createObjectURL(await r.blob());
+    dmAudio = new Audio(url);
+    await new Promise((res) => { dmAudio.onended = res; dmAudio.onerror = res; dmAudio.play().catch(res); });
+    URL.revokeObjectURL(url);
+  } catch {
+    // 退回瀏覽器語音
+    await new Promise((res) => {
+      const u = new SpeechSynthesisUtterance(item.text);
+      u.lang = 'zh-TW'; u.onend = res; u.onerror = res;
+      speechSynthesis.speak(u);
+    });
+  }
+  dmSpeaking = false;
+  pumpDmSpeech();
+}
+// 回覆到達時朗讀
+const _sendDm = sendDm;
+sendDm = async function() {
+  const before = document.querySelectorAll('#dm-thread .dm-msg:not(.mine)').length;
+  await _sendDm();
+  const msgs = document.querySelectorAll('#dm-thread .dm-msg:not(.mine)');
+  if (msgs.length > before) speakDm(msgs[msgs.length - 1].textContent);
+};
+// 語音輸入：辨識文字累積進輸入框，按送出才送
+let dmRec = null;
+$('dm-mic').addEventListener('click', async () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $('dm-status').textContent = '這個瀏覽器不支援語音辨識，請用 Chrome'; return; }
+  if (dmRec) { dmRec.stop(); return; }
+  stopDmSpeech();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((t) => t.stop());
+  } catch { $('dm-status').textContent = '請允許麥克風權限（點網址列圖示）'; return; }
+  const base = $('dm-input').value;
+  dmRec = new SR();
+  dmRec.lang = 'zh-TW'; dmRec.interimResults = true; dmRec.continuous = false;
+  $('dm-mic').textContent = '🔴';
+  $('dm-status').textContent = '聽你說…講完文字會進輸入框，按送出才送';
+  dmRec.onresult = (ev) => {
+    let finalText = '', interim = '';
+    for (const r of ev.results) { if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
+    $('dm-input').value = base + finalText + interim;
+  };
+  dmRec.onerror = (e) => { $('dm-status').textContent = '語音辨識錯誤：' + e.error; };
+  dmRec.onend = () => { dmRec = null; $('dm-mic').textContent = '🎙️'; $('dm-status').textContent = ''; $('dm-input').focus(); };
+  dmRec.start();
+});
+$('dm-close').addEventListener('click', stopDmSpeech);
