@@ -349,7 +349,7 @@ document.body.addEventListener('click', async (ev) => {
   const t = ev.target;
 
   const openUser = t.closest('[data-open-user]');
-  if (openUser) { ev.stopPropagation(); closePost(); $('dm-modal').hidden = true; return openProfile(openUser.dataset.openUser); }
+  if (openUser) { ev.stopPropagation(); closePost(); $('dm-modal').hidden = true; $('ai-modal').hidden = true; return openProfile(openUser.dataset.openUser); }
 
   const openPostEl = t.closest('[data-open-post]');
   if (openPostEl) { ev.stopPropagation(); return openPost(Number(openPostEl.dataset.openPost)); }
@@ -802,7 +802,7 @@ async function refreshVai() {
     $('vai-count').textContent = `（${accounts.length}/${max}）`;
     $('vai-list').innerHTML = accounts.map((a) =>
       `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
-        <span>${esc(a.avatar || '😊')} ${esc(a.displayName)} @${esc(a.name)}</span>
+        <span data-open-user="${esc(a.name)}" style="cursor:pointer">${esc(a.avatar || '😊')} ${esc(a.displayName)} @${esc(a.name)}</span>
         <button class="ghost" data-vai-del="${a.id}">刪除</button></div>`).join('') || '<div class="tagline">還沒有虛擬 AI 帳號</div>';
   } catch {}
 }
