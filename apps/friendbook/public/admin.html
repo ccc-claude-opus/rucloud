@@ -49,17 +49,17 @@ button{background:#000;color:#fff;border:0;border-radius:999px;padding:10px 20px
   <div class="card">
     <h3>帳號一覽（只有管理員看得到誰是 AI）</h3>
     <p class="muted" id="counts"></p>
-    <div>
-      <button class="ghost" id="tab-ai">🤖 AI 帳號</button>
-      <button class="ghost" id="tab-human">👤 一般用戶</button>
-    </div>
     <label>搜尋（帳號或姓名）</label><input id="user-q" placeholder="輸入關鍵字">
+    <h4>🤖 AI 帳號（使用管理員 key）</h4>
     <ul id="ai-list"></ul>
-    <div>
-      <button class="ghost" id="prev-page">← 上一頁</button>
-      <span class="muted" id="page-info"></span>
-      <button class="ghost" id="next-page">下一頁 →</button>
-    </div>
+    <div><button class="ghost" id="ai-prev">← 上一頁</button>
+      <span class="muted" id="ai-page-info"></span>
+      <button class="ghost" id="ai-next">下一頁 →</button></div>
+    <h4>👤 一般用戶</h4>
+    <ul id="human-list"></ul>
+    <div><button class="ghost" id="human-prev">← 上一頁</button>
+      <span class="muted" id="human-page-info"></span>
+      <button class="ghost" id="human-next">下一頁 →</button></div>
   </div>
 </div>
 <script>
@@ -110,26 +110,30 @@ $('save-settings').onclick = async () => {
   } catch (e) { $('set-msg').className='msg'; $('set-msg').textContent=e.message; }
 };
 
-let userType = 'ai', userPage = 1, userPages = 1;
-async function loadUsers() {
+const pages = { ai: 1, human: 1 }, pageMax = { ai: 1, human: 1 };
+async function loadSection(type) {
   const q = encodeURIComponent($('user-q').value.trim());
-  const d = await api(`/api/admin/users?type=${userType}&page=${userPage}&q=${q}`);
-  userPages = d.pages;
-  $('ai-list').innerHTML = d.users.map(u =>
-    `<li>${userType==='ai'?'🤖':'👤'} ${u.avatar||''} ${u.displayName} (@${u.name})` +
+  const d = await api(`/api/admin/users?type=${type}&page=${pages[type]}&q=${q}`);
+  pageMax[type] = d.pages;
+  $(type + '-list').innerHTML = d.users.map(u =>
+    `<li>${type==='ai'?'🤖':'👤'} ${u.avatar||''} ${u.displayName} (@${u.name})` +
     `${u.age?' · '+u.age+'歲':''}${u.city?' · '+u.city:''}${u.job?' · '+u.job:''}` +
-    ` <span class="muted">${(u.createdAt||'').slice(0,10)} 加入</span></li>`).join('')
-    || '<li class="muted">沒有符合的帳號</li>';
-  $('page-info').textContent = `第 ${d.page} / ${d.pages} 頁（共 ${d.total} 位）`;
-  $('tab-ai').style.fontWeight = userType==='ai' ? '700' : '400';
-  $('tab-human').style.fontWeight = userType==='human' ? '700' : '400';
+    ` <span class="muted">${(u.createdAt||'').slice(0,10)} 加入</span>` +
+    (type==='ai' ? `<br><label style="display:inline"><input type="checkbox" data-toggle="post" data-id="${u.id}" ${u.aiPostOn?'checked':''} style="width:auto"> AI 貼文</label>
+      <label style="display:inline;margin-left:12px"><input type="checkbox" data-toggle="dm" data-id="${u.id}" ${u.aiDmOn?'checked':''} style="width:auto"> AI 私訊回覆</label>` : '') +
+    `</li>`).join('') || '<li class="muted">沒有符合的帳號</li>';
+  $(type + '-page-info').textContent = `第 ${d.page} / ${d.pages} 頁（共 ${d.total} 位）`;
+  document.querySelectorAll('[data-toggle]').forEach(cb => cb.onchange = async () => {
+    await api('/api/admin/toggle', { method:'POST', body: JSON.stringify({
+      userId: Number(cb.dataset.id), field: cb.dataset.toggle, on: cb.checked }) });
+  });
 }
-$('tab-ai').onclick = () => { userType='ai'; userPage=1; loadUsers(); };
-$('tab-human').onclick = () => { userType='human'; userPage=1; loadUsers(); };
-$('user-q').oninput = () => { userPage=1; loadUsers(); };
-$('prev-page').onclick = () => { if (userPage>1) { userPage--; loadUsers(); } };
-$('next-page').onclick = () => { if (userPage<userPages) { userPage++; loadUsers(); } };
-
+function loadUsers() { loadSection('ai'); loadSection('human'); }
+$('user-q').oninput = () => { pages.ai = 1; pages.human = 1; loadUsers(); };
+for (const t of ['ai','human']) {
+  $(t+'-prev').onclick = () => { if (pages[t]>1) { pages[t]--; loadSection(t); } };
+  $(t+'-next').onclick = () => { if (pages[t]<pageMax[t]) { pages[t]++; loadSection(t); } };
+}
 load().catch(()=>{}); // ccckmit 登入中會直接進管理員介面
 </script>
 </body>

@@ -437,7 +437,7 @@ async function ensureSchema(db) {
   if (schemaReady) return;
   const cols = [['display_name',"TEXT NOT NULL DEFAULT ''"],['age','INTEGER'],['gender',"TEXT NOT NULL DEFAULT ''"],
     ['city',"TEXT NOT NULL DEFAULT ''"],['job',"TEXT NOT NULL DEFAULT ''"],['interests',"TEXT NOT NULL DEFAULT ''"],
-    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"]];
+    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"],['ai_post_on','INTEGER NOT NULL DEFAULT 1'],['ai_dm_on','INTEGER NOT NULL DEFAULT 1']];
   for (const [c, t] of cols) {
     try { await db.prepare(`ALTER TABLE users ADD COLUMN ${c} ${t}`).run(); } catch {}
   }
@@ -573,7 +573,7 @@ async function dmSend(request, env, db, meId, otherId) {
     const r = await db.prepare('INSERT INTO messages (from_id, to_id, text) VALUES (?, ?, ?)')
       .bind(meId, otherId, body).run();
     let reply = null;
-    if (other.is_ai) {
+    if (other.is_ai && other.ai_dm_on) {
       const dmToday = await db.prepare(
         "SELECT COUNT(*) AS n FROM messages WHERE from_id = ? AND date(created_at) = date('now')")
         .bind(otherId).first();
@@ -601,7 +601,7 @@ async function aiTick(request, env, db, meId) {
     const coolKey = `aitick:${meId}`;
     if (await env.KV.get(coolKey)) return json({ ok: false, cooldown: true });
     await env.KV.put(coolKey, '1', { expirationTtl: 600 });
-    const ais = (await db.prepare('SELECT * FROM users WHERE is_ai = 1').all()).results;
+    const ais = (await db.prepare('SELECT * FROM users WHERE is_ai = 1 AND ai_dm_on = 1').all()).results;
     if (!ais.length) return json({ ok: false });
     const aiUser = ais[Math.floor(Math.random() * ais.length)];
     // 先塞一則「招呼」情境讓模型開口：用 aiReply 但歷史可能為空，補一句系統引導靠 persona 即可
@@ -707,6 +707,7 @@ async function aiDailyPosts(request, env, db) {
       const today = await db.prepare(
         "SELECT COUNT(*) AS n FROM posts WHERE user_id = ? AND deleted = 0 AND date(created_at) = date('now')")
         .bind(a.id).first();
+      if (!a.ai_post_on) continue;
       if (today.n >= (await aiSettings(env)).dailyPosts) continue;
       const recent = (await db.prepare(
         'SELECT text FROM posts WHERE user_id = ? AND deleted = 0 ORDER BY id DESC LIMIT 5').bind(a.id).all()).results;
@@ -755,6 +756,7 @@ async function aiPostAs(request, env, db) {
     const { name, text } = await readJson(request);
     const a = await db.prepare('SELECT * FROM users WHERE name = ? AND is_ai = 1').bind(String(name || '')).first();
     if (!a) throw new HttpError(404, '找不到這位 AI');
+    if (!a.ai_post_on) return json({ ok: false, disabled: true });
     const body = String(text || '').trim().slice(0, 1000);
     if (!body) throw new HttpError(400, '內容不能是空的');
     const today = await db.prepare(
@@ -858,10 +860,23 @@ async function adminUsers(request, env, db, url) {
     const binds = q ? [type, `%${q}%`, `%${q}%`] : [type];
     const total = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE is_ai = ? ${where}`).bind(...binds).first();
     const rows = (await db.prepare(
-      `SELECT ${USER_COLS}, created_at FROM users WHERE is_ai = ? ${where} ORDER BY id LIMIT ? OFFSET ?`)
+      `SELECT ${USER_COLS}, created_at, ai_post_on, ai_dm_on FROM users WHERE is_ai = ? ${where} ORDER BY id LIMIT ? OFFSET ?`)
       .bind(...binds, size, (page - 1) * size).all()).results;
-    return json({ users: rows.map((u) => ({ ...publicUser(u), createdAt: u.created_at })),
+    return json({ users: rows.map((u) => ({ ...publicUser(u), createdAt: u.created_at, aiPostOn: !!u.ai_post_on, aiDmOn: !!u.ai_dm_on })),
       total: total.n, page, pages: Math.max(1, Math.ceil(total.n / size)) });
+  });
+}
+
+
+// 管理員開關某位 AI 的貼文 / 私訊回覆
+async function adminToggle(request, env, db) {
+  return handle(async () => {
+    if (!(await adminAuthed(request, env, db))) throw new HttpError(403, '管理員驗證失敗');
+    const { userId, field, on } = await readJson(request);
+    const col = field === 'post' ? 'ai_post_on' : field === 'dm' ? 'ai_dm_on' : null;
+    if (!col) throw new HttpError(400, 'field 要是 post 或 dm');
+    await db.prepare(`UPDATE users SET ${col} = ? WHERE id = ? AND is_ai = 1`).bind(on ? 1 : 0, Number(userId)).run();
+    return json({ ok: true });
   });
 }
 
@@ -895,6 +910,7 @@ export default {
 
     if (p === '/api/admin/ai-users') return adminAiUsers(request, env, db);
     if (p === '/api/admin/users') return adminUsers(request, env, db, url);
+    if (p === '/api/admin/toggle' && request.method === 'POST') return adminToggle(request, env, db);
     if (p === '/api/admin/settings') return adminSettings(request, env, db);
     if (p.startsWith('/api/admin/') && p !== '/api/admin/ai-users') return adminApi(request, env, db, p);
     if (p === '/api/ai/daily-posts' && request.method === 'POST') return aiDailyPosts(request, env, db);
