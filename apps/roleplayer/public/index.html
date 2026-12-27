@@ -873,6 +873,43 @@ fetchTts = function(text) {
   return ttsPrefetch.get(key);
 };
 
+
+// ===== 暫停／繼續說話按鈕 =====
+let speechPaused = false;
+const pauseBtn = document.createElement("button");
+pauseBtn.id = "pause-speech"; pauseBtn.textContent = "⏸️"; pauseBtn.title = "暫停／繼續說話";
+pauseBtn.style.cssText = "font-size:20px;padding:10px 14px;border-radius:999px;border:1px solid #ddd;background:#fff;cursor:pointer";
+$("#send").before(pauseBtn);
+function setPaused(v) {
+  speechPaused = v;
+  pauseBtn.textContent = v ? "▶️" : "⏸️";
+  pauseBtn.title = v ? "繼續說話" : "暫停說話";
+  if (v) {
+    if (cloudAudio) cloudAudio.pause();
+    try { speechSynthesis.pause(); } catch {}
+    setStatus("⏸️ 已暫停，按 ▶️ 繼續");
+  } else {
+    if (cloudAudio && cloudAudio.paused && cloudAudio.currentTime > 0) cloudAudio.play().catch(() => {});
+    try { speechSynthesis.resume(); } catch {}
+    setStatus("");
+    pumpSpeech();
+  }
+}
+pauseBtn.onclick = () => setPaused(!speechPaused);
+// 送出新訊息或其他事件：取消暫停並丟掉沒講完的話，不再繼續
+const _stopSpeaking2 = stopSpeaking;
+stopSpeaking = function() {
+  _stopSpeaking2();
+  if (speechPaused) { speechPaused = false; pauseBtn.textContent = "⏸️"; }
+  try { speechSynthesis.cancel(); } catch {}
+};
+// 暫停時 pump 不前進
+const _pump4 = pumpSpeech;
+pumpSpeech = function() {
+  if (speechPaused) return;
+  return _pump4();
+};
+
 if (!localStorage.getItem("roleplayer-age-ok")) document.querySelector("#age-gate").showModal();
 document.querySelector("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
 document.querySelector("#age-ok").onclick = () => { localStorage.setItem("roleplayer-age-ok", "1"); document.querySelector("#age-gate").close(); };
