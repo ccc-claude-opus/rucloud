@@ -24,10 +24,10 @@
                 box-shadow:0 4px 16px #0003; animation:sway 4s ease-in-out infinite; }
   @keyframes sway { 0%,100% { transform:rotate(-.6deg) translateY(0); } 50% { transform:rotate(.6deg) translateY(2px); } }
   #photo { width:100%; display:block; }
-  #mouth-photo { position:absolute; left:50%; top:72.5%; width:17%; height:2.2%;
+  #mouth-photo { position:absolute; left:50%; top:76.2%; width:16%; height:2.6%;
                  transform:translate(-50%,-50%) scaleY(.25); transform-origin:center;
                  background:radial-gradient(ellipse at center, #571c28 0%, #8a3547 55%, transparent 78%);
-                 border-radius:50%; filter:blur(1.5px); opacity:.92; pointer-events:none; }
+                 border-radius:50%; filter:blur(2px); opacity:0; transition:opacity .12s; pointer-events:none; }
   #avatar { font-size:44px; line-height:1; transition:transform .15s; }
   #avatar.talking { animation:talk .28s infinite alternate; }
   @keyframes talk { from { transform:scale(1); } to { transform:scale(1.12) rotate(-2deg); } }
@@ -463,13 +463,14 @@ function animateMouth() {
   const data = new Uint8Array(live.analyser.frequencyBinCount);
   let smooth = 0;
   (function frame() {
-    if (!live?.analyser) { mouth.style.transform = "translate(-50%,-50%) scaleY(.25)"; return; }
+    if (!live?.analyser) { mouth.style.opacity = 0; return; }
     live.analyser.getByteTimeDomainData(data);
     let sum = 0;
     for (const v of data) { const d = (v - 128) / 128; sum += d * d; }
     const rms = Math.sqrt(sum / data.length);
     smooth = smooth * 0.55 + Math.min(1, rms * 4.5) * 0.45;
     mouth.style.transform = `translate(-50%,-50%) scaleY(${(0.25 + smooth * 2.6).toFixed(2)}) scaleX(${(1 - smooth * 0.18).toFixed(2)})`;
+    mouth.style.opacity = Math.min(0.92, smooth * 3.2).toFixed(2);
     requestAnimationFrame(frame);
   })();
 }
