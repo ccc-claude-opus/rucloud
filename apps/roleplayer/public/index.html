@@ -244,6 +244,16 @@ const BUILTIN = [
   { id:"ai-younger-sister", category:"家人", emoji:"🎀", name:"AI 妹妹", opening:"", persona:"" },
   { id:"ai-uncle", category:"家人", emoji:"🧔", name:"AI 叔叔", opening:"", persona:"", voice:"Puck" },
   { id:"ai-aunt", category:"家人", emoji:"💐", name:"AI 阿姨", opening:"", persona:"" },
+  { id:"ai-boss", category:"公司", emoji:"👔", name:"AI 上司", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-colleague-m", category:"公司", emoji:"🧑‍💻", name:"AI 男同事", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-colleague-f", category:"公司", emoji:"👩‍💻", name:"AI 女同事", opening:"", persona:"" },
+  { id:"ai-subordinate-m", category:"公司", emoji:"🙋‍♂️", name:"AI 男下屬", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-subordinate-f", category:"公司", emoji:"🙋‍♀️", name:"AI 女下屬", opening:"", persona:"" },
+  { id:"ai-secretary", category:"公司", emoji:"🗂️", name:"AI 秘書", opening:"", persona:"" },
+  { id:"ai-client", category:"公司", emoji:"🤝", name:"AI 客戶", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-hr", category:"公司", emoji:"📋", name:"AI 人資", opening:"", persona:"" },
+  { id:"ai-intern", category:"公司", emoji:"🌱", name:"AI 實習生", opening:"", persona:"" },
+  { id:"ai-ceo", category:"公司", emoji:"🏢", name:"AI 總經理", opening:"", persona:"", voice:"Puck" },
 ];
 const $ = (s) => document.querySelector(s);
 const chatEl = $("#chat"), statusEl = $("#status");
@@ -318,7 +328,7 @@ async function greetFirst() {
     history.push({ role: "assistant", content: reply }); saveHistory();
   } catch {}
 }
-const CATS = [["男女", c => !c.category || c.category === "男女"], ["老師", c => c.category === "老師"], ["專家", c => c.category === "專家"], ["家人", c => c.category === "家人"], ["自訂", c => c.category === "自訂"]];
+const CATS = [["男女", c => !c.category || c.category === "男女"], ["老師", c => c.category === "老師"], ["專家", c => c.category === "專家"], ["家人", c => c.category === "家人"], ["公司", c => c.category === "公司"], ["自訂", c => c.category === "自訂"]];
 function catOf(c) { return (CATS.find(([, f]) => f(c)) || CATS[0])[0]; }
 function renderCharacters() {
   const catSel = $("#category"), sel = $("#character");
@@ -632,7 +642,7 @@ const AVATARS = {
   "ai-wife": "avatar-girlfriend", "ai-girlfriend": "avatar-girlfriend",
   "ai-husband": "avatar-husband", "ai-boyfriend": "avatar-husband",
   "ai-ambiguous-gf": "avatar-girlfriend", "ai-crush-gf": "avatar-girlfriend", "ai-mistress": "avatar-girlfriend", "ai-fwb-f": "avatar-girlfriend",
-  "ai-math-teacher": "avatar-husband", "ai-history-teacher": "avatar-husband", "ai-physics-teacher": "avatar-husband", "ai-geography-teacher": "avatar-husband", "ai-law-expert": "avatar-husband", "ai-finance-expert": "avatar-husband", "ai-fitness-expert": "avatar-husband", "ai-tech-expert": "avatar-husband", "ai-father": "avatar-husband", "ai-grandfather": "avatar-husband", "ai-elder-brother": "avatar-husband", "ai-younger-brother": "avatar-husband", "ai-uncle": "avatar-husband", "ai-singing-teacher": "avatar-girlfriend", "ai-ex-wife": "avatar-girlfriend", "ai-ex-husband": "avatar-husband",
+  "ai-math-teacher": "avatar-husband", "ai-history-teacher": "avatar-husband", "ai-physics-teacher": "avatar-husband", "ai-geography-teacher": "avatar-husband", "ai-law-expert": "avatar-husband", "ai-finance-expert": "avatar-husband", "ai-fitness-expert": "avatar-husband", "ai-tech-expert": "avatar-husband", "ai-father": "avatar-husband", "ai-grandfather": "avatar-husband", "ai-elder-brother": "avatar-husband", "ai-younger-brother": "avatar-husband", "ai-uncle": "avatar-husband", "ai-boss": "avatar-husband", "ai-colleague-m": "avatar-husband", "ai-subordinate-m": "avatar-husband", "ai-client": "avatar-husband", "ai-ceo": "avatar-husband", "ai-singing-teacher": "avatar-girlfriend", "ai-ex-wife": "avatar-girlfriend", "ai-ex-husband": "avatar-husband",
   "ai-normal-gf": "avatar-girlfriend", "ai-normal-bf": "avatar-husband",
   "ai-ambiguous-bf": "avatar-husband", "ai-crush-bf": "avatar-husband", "ai-lover": "avatar-husband", "ai-fwb-m": "avatar-husband",
 };
