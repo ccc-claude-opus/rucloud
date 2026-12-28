@@ -92,7 +92,9 @@
   <input type="range" id="attr-energy" min="0" max="100" step="1">
   <label>😊 情緒值 <span id="attr-mood-val"></span>（0 非常憂鬱 → 100 非常高興）</label>
   <input type="range" id="attr-mood" min="0" max="100" step="1">
-  <p class="note">調整後下次通話／打字生效，角色會依這三個值改變態度、精神和情緒。</p>
+  <label>🔥 性慾值 <span id="attr-libido-val"></span>（0 完全沒興趣 → 100 非常想要）</label>
+  <input type="range" id="attr-libido" min="0" max="100" step="1">
+  <p class="note">調整後下次通話／打字生效，角色會依這些值改變態度、精神和情緒。</p>
   <div class="row"><button id="attrs-close" class="primary">完成</button></div>
 </dialog>
 <dialog id="editor">
@@ -454,8 +456,8 @@ $("#send").onclick = sendText;
 
 // 📊 角色屬性：好感度/元氣值/情緒值
 function getAttrs(id) {
-  try { return { affection: 60, energy: 70, mood: 70, ...JSON.parse(localStorage.getItem("roleplayer-attrs-" + id) || "{}") }; }
-  catch { return { affection: 60, energy: 70, mood: 70 }; }
+  try { return { affection: 60, energy: 70, mood: 70, libido: 50, ...JSON.parse(localStorage.getItem("roleplayer-attrs-" + id) || "{}") }; }
+  catch { return { affection: 60, energy: 70, mood: 70, libido: 50 }; }
 }
 function attrsPrompt() {
   const a = getAttrs(current.id);
@@ -463,12 +465,13 @@ function attrsPrompt() {
   return `你目前的狀態：好感度 ${a.affection}/100（${desc(a.affection, "非常討厭對方，冷淡排斥、不想理人", "對對方普通友善", "非常喜歡對方，熱情親近、主動撒嬌或示好")}）；` +
     `元氣值 ${a.energy}/100（${desc(a.energy, "非常沒精神，講話有氣無力、慢、想休息", "精神普通", "非常有精神，活力十足、講話快又熱絡")}）；` +
     `情緒值 ${a.mood}/100（${desc(a.mood, "非常憂鬱低落，語氣沉重、容易嘆氣", "情緒平穩", "非常高興，開心雀躍、笑聲多")}）。` +
+    `性慾值 ${a.libido}/100（${desc(a.libido, "完全沒興趣，對親密話題冷淡迴避", "普通，偶爾有感覺", "非常想要，主動挑逗、渴望親密")}）。` +
     "請自然地把這些狀態表現在語氣和態度上，不要直接唸出數值。";
 }
 $("#attrs").onclick = () => {
   const a = getAttrs(current.id);
   $("#attrs-title").textContent = `📊 ${current.name} 的屬性`;
-  for (const k of ["affection", "energy", "mood"]) {
+  for (const k of ["affection", "energy", "mood", "libido"]) {
     const el = $("#attr-" + k); el.value = a[k];
     $("#attr-" + k + "-val").textContent = a[k];
     el.oninput = () => {
