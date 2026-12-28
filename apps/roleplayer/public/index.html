@@ -275,7 +275,7 @@ function saveHistory() { localStorage.setItem("roleplayer-history-" + current.id
 function loadHistory() {
   try { history = JSON.parse(localStorage.getItem("roleplayer-history-" + current.id) || "[]"); } catch { history = []; }
   chatEl.innerHTML = "";
-  if (!history.length && current.opening) addMsg("ai", current.opening, false);
+
   for (const m of history) addMsg(m.role === "user" ? "me" : "ai", m.content, false);
   chatEl.scrollTop = chatEl.scrollHeight;
 }
