@@ -549,6 +549,7 @@ async function aiReply(env, db, aiUser, meId) {
     `個性：${aiUser.persona}`,
     `對方資料：${me.display_name || me.name}${me.age ? '，' + me.age + '歲' : ''}${me.city ? '，住' + me.city : ''}${me.job ? '，' + me.job : ''}${me.interests ? '，興趣' + me.interests : ''}。`,
     ...(aiUser.ai_prompt ? [`本人自訂的代答提示詞（優先遵守）：${aiUser.ai_prompt}`] : []),
+    '這是交友軟體，重點是認識對方、拉近距離。職業只是背景資料，不要帶入太多職業性格，也不要一直聊工作。',
     '規則：像真人用手機打字聊天，口語、自然，通常 1 到 3 句，不要長篇大論。不要用 markdown、條列或標題。不要提自己是 AI 或語言模型。可以主動問對方問題、分享自己的日常，慢慢拉近距離。雙方都是成年人。',
   ].join('\n');
   const res = await fetch(`${base}/chat/completions`, {
@@ -720,7 +721,7 @@ async function aiDailyPosts(request, env, db) {
         `你正在扮演「${a.display_name || a.name}」，在交友網站 friendbook 發一則短貼文。`,
         `你的基本資料：${a.age}歲，${a.gender}，住${a.city}，職業${a.job}，興趣${a.interests}。自我介紹：${a.bio}`,
         `個性：${a.persona}`,
-        `現在是台灣時間${slot}。寫一則符合你身份和日常的貼文：分享今天的小事、心情、或想找人一起做的事，口語自然，1 到 3 句，可以帶 1 個 #標籤。不要 markdown、不要條列、不要提自己是 AI。`,
+        `現在是台灣時間${slot}。這是交友軟體，職業只是背景，不要帶入太多職業性格。寫一則符合你身份和日常的貼文：分享今天的小事、心情、或想找人一起做的事，口語自然，1 到 3 句，可以帶 1 個 #標籤。不要 markdown、不要條列、不要提自己是 AI。`,
         recent.length ? `你最近發過（不要重複）：\n${recent.map((r) => '- ' + r.text).join('\n')}` : '',
       ].join('\n');
       try {
