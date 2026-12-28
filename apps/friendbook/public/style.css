@@ -230,3 +230,7 @@ input, textarea { font: inherit; }
 #dm-modal .comment-row { align-items:center; }
 #dm-modal .comment-row input, #dm-modal .comment-row button { height:42px; flex:none; }
 #dm-modal .comment-row input { flex:1; }
+.dm-card { height:min(88dvh, 760px); overflow:hidden; }
+#dm-thread { min-height:0; }
+#dm-modal .comment-row { flex:none; margin-top:auto; }
+#dm-status { flex:none; }
