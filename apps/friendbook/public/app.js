@@ -465,6 +465,7 @@ async function enter() {
     $('view-app').hidden = false;
     $('h-user').textContent = `@${state.me.user.name}`;
     $('h-admin').hidden = !state.me.user.isAdmin;
+    $('dm-live').hidden = !state.me.user.premium;
     $('h-user').onclick = () => openProfile(state.me.user.name);
     switchTab('recommend');
   } catch (e) {
@@ -687,6 +688,7 @@ async function refreshPremiumBox() {
   try {
     const { user } = await api('/api/me');
     $('premium-locked').hidden = !!user.premium;
+    $('dm-live').hidden = !user.premium;
     $('premium-controls').hidden = !user.premium;
     if (user.premium) {
       $('my-ai-post').checked = !!user.aiPostOn;
@@ -784,6 +786,7 @@ $('live-save').addEventListener('click', () => {
   $('live-msg').textContent = '已儲存，去私訊按 📞 講電話';
 });
 async function startLiveCall() {
+  if (!state.me?.user?.premium) { $('dm-status').textContent = '📞 即時通話是高級用戶專屬功能'; return; }
   const key = localStorage.getItem('friendbook-live-key') || '';
   if (!key) { $('dm-status').textContent = '先到 ⚙️ 設定填 Gemini key（AI Studio 免費申請）'; return; }
   if (!dmOther) { $('dm-status').textContent = '等對方資料載入再打'; return; }
