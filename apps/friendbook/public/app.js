@@ -848,7 +848,7 @@ async function startLiveCall() {
   if (!dmOther) { $('dm-status').textContent = '等對方資料載入再打'; return; }
   $('dm-status').textContent = '📞 連線中…';
   let stream;
-  try { const noEcho = localStorage.getItem('friendbook-no-echo') === '1'; stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !noEcho, noiseSuppression: !noEcho, autoGainControl: !noEcho } }); }
+  try { const noEcho = localStorage.getItem('friendbook-no-echo') === '1'; stream = await navigator.mediaDevices.getUserMedia({ audio: noEcho ? { echoCancellation: { exact: false }, noiseSuppression: { exact: false }, autoGainControl: { exact: false } } : { echoCancellation: true, noiseSuppression: true } }); }
   catch { $('dm-status').textContent = '請允許麥克風權限'; return; }
   const model = localStorage.getItem('friendbook-live-model') || 'gemini-4-live';
   const voice = localStorage.getItem('friendbook-live-voice') || (dmOther.gender === '男' ? 'Puck' : 'Aoede');

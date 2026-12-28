@@ -405,7 +405,7 @@ async function startLive() {
   if (!key) { setStatus("先填 Gemini key（AI Studio 免費申請）"); openSettings(); return; }
   setStatus("📞 連線中…");
   let stream;
-  try { const noEcho = localStorage.getItem('roleplayer-no-echo') === '1'; stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !noEcho, noiseSuppression: !noEcho, autoGainControl: !noEcho } }); }
+  try { const noEcho = localStorage.getItem('roleplayer-no-echo') === '1'; stream = await navigator.mediaDevices.getUserMedia({ audio: noEcho ? { echoCancellation: { exact: false }, noiseSuppression: { exact: false }, autoGainControl: { exact: false } } : { echoCancellation: true, noiseSuppression: true } }); }
   catch { setStatus("請允許麥克風權限"); return; }
   const model = localStorage.getItem("roleplayer-live-model") || "gemini-4-live";
   const voice = localStorage.getItem("roleplayer-voice-" + current.id) || current.voice || "Aoede";
