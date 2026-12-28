@@ -224,6 +224,16 @@ const BUILTIN = [
     persona:"" },
   { id:"ai-dance-teacher", category:"老師", emoji:"💃", name:"AI 舞蹈老師", opening:"",
     persona:"" },
+  { id:"ai-law-expert", category:"專家", emoji:"⚖️", name:"AI 法律專家", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-medical-expert", category:"專家", emoji:"🩺", name:"AI 醫療專家", opening:"", persona:"" },
+  { id:"ai-finance-expert", category:"專家", emoji:"💰", name:"AI 理財專家", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-psychology-expert", category:"專家", emoji:"🧠", name:"AI 心理專家", opening:"", persona:"" },
+  { id:"ai-nutrition-expert", category:"專家", emoji:"🥗", name:"AI 營養專家", opening:"", persona:"" },
+  { id:"ai-fitness-expert", category:"專家", emoji:"🏋️", name:"AI 健身專家", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-tech-expert", category:"專家", emoji:"💻", name:"AI 科技專家", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-business-expert", category:"專家", emoji:"📈", name:"AI 商業專家", opening:"", persona:"" },
+  { id:"ai-parenting-expert", category:"專家", emoji:"👶", name:"AI 育兒專家", opening:"", persona:"" },
+  { id:"ai-travel-expert", category:"專家", emoji:"✈️", name:"AI 旅遊專家", opening:"", persona:"" },
 ];
 const $ = (s) => document.querySelector(s);
 const chatEl = $("#chat"), statusEl = $("#status");
@@ -298,7 +308,7 @@ async function greetFirst() {
     history.push({ role: "assistant", content: reply }); saveHistory();
   } catch {}
 }
-const CATS = [["男女", c => !c.category || c.category === "男女"], ["老師", c => c.category === "老師"], ["自訂", c => c.category === "自訂"]];
+const CATS = [["男女", c => !c.category || c.category === "男女"], ["老師", c => c.category === "老師"], ["專家", c => c.category === "專家"], ["自訂", c => c.category === "自訂"]];
 function catOf(c) { return (CATS.find(([, f]) => f(c)) || CATS[0])[0]; }
 function renderCharacters() {
   const catSel = $("#category"), sel = $("#character");
@@ -612,7 +622,7 @@ const AVATARS = {
   "ai-wife": "avatar-girlfriend", "ai-girlfriend": "avatar-girlfriend",
   "ai-husband": "avatar-husband", "ai-boyfriend": "avatar-husband",
   "ai-ambiguous-gf": "avatar-girlfriend", "ai-crush-gf": "avatar-girlfriend", "ai-mistress": "avatar-girlfriend", "ai-fwb-f": "avatar-girlfriend",
-  "ai-math-teacher": "avatar-husband", "ai-history-teacher": "avatar-husband", "ai-physics-teacher": "avatar-husband", "ai-geography-teacher": "avatar-husband", "ai-singing-teacher": "avatar-girlfriend", "ai-ex-wife": "avatar-girlfriend", "ai-ex-husband": "avatar-husband",
+  "ai-math-teacher": "avatar-husband", "ai-history-teacher": "avatar-husband", "ai-physics-teacher": "avatar-husband", "ai-geography-teacher": "avatar-husband", "ai-law-expert": "avatar-husband", "ai-finance-expert": "avatar-husband", "ai-fitness-expert": "avatar-husband", "ai-tech-expert": "avatar-husband", "ai-singing-teacher": "avatar-girlfriend", "ai-ex-wife": "avatar-girlfriend", "ai-ex-husband": "avatar-husband",
   "ai-normal-gf": "avatar-girlfriend", "ai-normal-bf": "avatar-husband",
   "ai-ambiguous-bf": "avatar-husband", "ai-crush-bf": "avatar-husband", "ai-lover": "avatar-husband", "ai-fwb-m": "avatar-husband",
 };
