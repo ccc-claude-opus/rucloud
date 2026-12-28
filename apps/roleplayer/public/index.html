@@ -29,9 +29,11 @@
   .msg.ai { background:var(--card); align-self:flex-start; border-bottom-left-radius:4px; box-shadow:0 1px 3px #0001; }
   .msg.me { background:var(--me); color:#fff; align-self:flex-end; border-bottom-right-radius:4px; }
   #status { text-align:center; color:var(--muted); font-size:13px; min-height:18px; padding:2px; }
-  footer { padding:10px 12px calc(14px + env(safe-area-inset-bottom)); display:flex; justify-content:center; }
+  footer { padding:10px 12px calc(14px + env(safe-area-inset-bottom)); display:flex; justify-content:center; align-items:center; gap:10px; }
+  #text { flex:1; max-width:520px; padding:12px 16px; border-radius:999px; border:1px solid #0002; background:var(--card); color:var(--text); }
+  #send { width:48px; height:48px; border-radius:50%; border:none; font-size:19px; cursor:pointer; background:var(--accent); color:#fff; flex:none; }
   .round { width:38px; height:38px; border-radius:50%; border:none; font-size:17px; cursor:pointer; background:var(--card); box-shadow:0 1px 4px #0002; flex:none; }
-  #live-call { width:72px; height:72px; border-radius:50%; border:none; font-size:32px; cursor:pointer;
+  #live-call { width:56px; height:56px; flex:none; border-radius:50%; border:none; font-size:32px; cursor:pointer;
                background:#2e9e5b; color:#fff; box-shadow:0 2px 10px #0003; }
   #live-call.on { background:#d83a3a; animation:pulse 1.2s infinite; }
   @keyframes pulse { 50% { transform:scale(1.06); } }
@@ -58,6 +60,8 @@
 <div id="chat"></div>
 <div id="status"></div>
 <footer>
+  <input id="text" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off">
+  <button id="send" title="送出">➤</button>
   <button id="live-call" title="即時通話（Gemini Live，聲音對聲音）">📞</button>
 </footer>
 
@@ -273,6 +277,49 @@ $("#history-download").onclick = () => {
   URL.revokeObjectURL(url);
 };
 $("#history-close").onclick = () => $("#history-export").close();
+
+
+// --- 打字聊天：通話中送文字進 Live；沒通話用 Gemini 文字模型回覆 ---
+let sending = false;
+async function sendText() {
+  const input = $("#text");
+  const text = input.value.trim();
+  if (!text || sending) return;
+  input.value = "";
+  addMsg("me", text);
+  history.push({ role: "user", content: text }); saveHistory();
+  if (live && live.ws.readyState === 1) {
+    live.ws.send(JSON.stringify({ realtimeInput: { text } }));
+    return;
+  }
+  const key = liveKey();
+  if (!key) { setStatus("先填 Gemini key（⚙️ 設定）"); openSettings(); return; }
+  sending = true; setStatus(current.name + " 輸入中…");
+  try {
+    const model = (localStorage.getItem("roleplayer-text-model") || "gemini-2.0-flash");
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text:
+          `你正在扮演「${current.name}」。${current.persona}\n` +
+          "這是對話模式，只說角色會說出口的話，不要有像（輕哼一聲）這類的非對話描述。口語自然，1 到 3 句，不要提自己是 AI。" }] },
+        contents: history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || res.status);
+    const reply = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
+    if (!reply) throw new Error("模型沒有回覆（可能被安全過濾）");
+    addMsg("ai", reply);
+    history.push({ role: "assistant", content: reply }); saveHistory();
+    setStatus("");
+  } catch (e) { setStatus("送出失敗：" + e.message); }
+  sending = false;
+}
+$("#send").onclick = sendText;
+$("#text").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) sendText();
+});
 
 // ===== 📞 Gemini Live 即時通話：聲音對聲音（BYOK，瀏覽器直連 Google）=====
 let live = null;
