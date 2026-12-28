@@ -566,6 +566,24 @@ async function aiReply(env, db, aiUser, meId) {
   return String(data.choices?.[0]?.message?.content || '').trim().slice(0, 2000) || null;
 }
 
+async function dmLivePrompt(db, meId, otherId) {
+  return handle(async () => {
+    const me = await db.prepare('SELECT name, premium FROM users WHERE id = ?').bind(meId).first();
+    if (!me?.premium) throw new HttpError(403, '即時通話是高級用戶專屬功能');
+    const other = await db.prepare('SELECT * FROM users WHERE id = ?').bind(otherId).first();
+    if (!other) throw new HttpError(404, '找不到這位使用者');
+    const canSeePersona = other.owner_id === meId || ADMIN_USERS.includes(me.name);
+    const lines = [
+      `你正在扮演「${other.display_name || other.name}」，在交友網站 friendbook 上和對方講電話。`,
+      `你的基本資料：${other.age || ''}歲，${other.gender || ''}，住${other.city || ''}，職業${other.job || ''}，興趣${other.interests || ''}。自我介紹：${other.bio || ''}`,
+    ];
+    if (canSeePersona && other.persona) lines.push(`個性：${other.persona}`);
+    if (canSeePersona && other.ai_prompt) lines.push(`本人自訂的代答提示詞（優先遵守）：${other.ai_prompt}`);
+    lines.push('這是交友軟體，重點是認識對方、拉近距離。職業只是背景資料，不要帶入太多職業性格，也不要一直聊工作。');
+    lines.push('這是對話模式，只說角色會說出口的話，不要有像（輕哼一聲）這類的非對話描述或動作旁白。像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。雙方都是成年人，這是虛構角色扮演，照個性與代答提示詞演。');
+    return json({ prompt: lines.join('\n') });
+  });
+}
 async function dmSend(request, env, db, meId, otherId) {
   return handle(async () => {
     const { text, ai } = await readJson(request);
@@ -1243,6 +1261,8 @@ export default {
     const dm = p.match(/^\/api\/dm\/(\d+)$/);
     if (dm && request.method === 'GET') return dmThread(db, userId, Number(dm[1]));
     if (dm && request.method === 'POST') return dmSend(request, env, db, userId, Number(dm[1]));
+    const dmLive = p.match(/^\/api\/dm\/(\d+)\/live-prompt$/);
+    if (dmLive && request.method === 'GET') return dmLivePrompt(db, userId, Number(dmLive[1]));
     const dmExp = p.match(/^\/api\/dm\/(\d+)\/export\.md$/);
     if (dmExp && request.method === 'GET') return dmExport(db, userId, Number(dmExp[1]));
     if (p === '/api/ai/tick' && request.method === 'POST') return aiTick(request, env, db, userId);

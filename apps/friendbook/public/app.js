@@ -823,14 +823,17 @@ async function startLiveCall() {
   await ctx.resume();
   liveCall = { ws, ctx, stream, playAt: 0, sources: new Set(), inText: '', outText: '', inEl: null, outEl: null };
   $('dm-live').textContent = '🔴';
+  let livePrompt = '';
+  try { livePrompt = (await api(`/api/dm/${dmOther.id}/live-prompt`)).prompt; } catch {}
+  if (!livePrompt) livePrompt =
+    `你正在扮演「${dmOther.displayName}」，在交友網站 friendbook 上和對方講電話。` +
+    `你的基本資料：${dmOther.age || ''}歲，${dmOther.gender || ''}，住${dmOther.city || ''}，職業${dmOther.job || ''}，興趣${dmOther.interests || ''}。自我介紹：${dmOther.bio || ''}\n` +
+    '像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。';
   ws.onopen = () => ws.send(JSON.stringify({ setup: {
     model: 'models/' + model,
     generationConfig: { responseModalities: ['AUDIO'],
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
-    systemInstruction: { parts: [{ text:
-      `你正在扮演「${dmOther.displayName}」，在交友網站 friendbook 上和對方講電話。` +
-      `你的基本資料：${dmOther.age || ''}歲，${dmOther.gender || ''}，住${dmOther.city || ''}，職業${dmOther.job || ''}，興趣${dmOther.interests || ''}。自我介紹：${dmOther.bio || ''}\n` +
-      '像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。' }] },
+    systemInstruction: { parts: [{ text: livePrompt }] },
     inputAudioTranscription: {}, outputAudioTranscription: {},
   } }));
   ws.onmessage = async (ev) => {
