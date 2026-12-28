@@ -681,6 +681,7 @@ async function startLive() {
         ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64FromInt16(out), mimeType: "audio/pcm;rate=16000" } } }));
       };
       src.connect(proc); proc.connect(ctx.destination);
+      ws.send(JSON.stringify({ realtimeInput: { text: "（請先主動跟對方說句話，自由發揮）" } }));
       return;
     }
     if (msg.toolCall?.functionCalls) {
