@@ -20,11 +20,14 @@
   select { padding:6px 8px; border-radius:10px; border:1px solid #0002; background:var(--card); color:var(--text); max-width:46vw; }
   #avatar-bar { display:flex; align-items:center; gap:10px; padding:2px 16px 6px; }
   #stage { display:flex; justify-content:center; padding:4px 0 2px; }
-  #face { width:min(46vw,210px); height:auto; filter:drop-shadow(0 4px 14px #0002); }
-  #face .head { transform-origin:100px 105px; animation:sway 4s ease-in-out infinite; }
-  @keyframes sway { 0%,100% { transform:rotate(-1.2deg) translateY(0); } 50% { transform:rotate(1.2deg) translateY(2px); } }
-  #face .eye { transform-origin:center; transform-box:fill-box; animation:blink 4.6s infinite; }
-  @keyframes blink { 0%,92%,100% { transform:scaleY(1); } 95% { transform:scaleY(.08); } }
+  #photo-wrap { position:relative; width:min(52vw,230px); border-radius:18px; overflow:hidden;
+                box-shadow:0 4px 16px #0003; animation:sway 4s ease-in-out infinite; }
+  @keyframes sway { 0%,100% { transform:rotate(-.6deg) translateY(0); } 50% { transform:rotate(.6deg) translateY(2px); } }
+  #photo { width:100%; display:block; }
+  #mouth-photo { position:absolute; left:50%; top:72.5%; width:17%; height:2.2%;
+                 transform:translate(-50%,-50%) scaleY(.25); transform-origin:center;
+                 background:radial-gradient(ellipse at center, #571c28 0%, #8a3547 55%, transparent 78%);
+                 border-radius:50%; filter:blur(1.5px); opacity:.92; pointer-events:none; }
   #avatar { font-size:44px; line-height:1; transition:transform .15s; }
   #avatar.talking { animation:talk .28s infinite alternate; }
   @keyframes talk { from { transform:scale(1); } to { transform:scale(1.12) rotate(-2deg); } }
@@ -63,32 +66,10 @@
   <button class="round" id="clear" title="清除對話">🗑️</button>
 </header>
 <div id="stage">
-<svg id="face" viewBox="0 0 200 210" aria-label="角色頭像">
-  <defs>
-    <linearGradient id="hairG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#5b3a29"/><stop offset="1" stop-color="#2e1c12"/>
-    </linearGradient>
-    <radialGradient id="skinG" cx=".5" cy=".38" r=".75">
-      <stop offset="0" stop-color="#ffe9dc"/><stop offset="1" stop-color="#f7c9a8"/>
-    </radialGradient>
-  </defs>
-  <g class="head">
-    <path d="M28 205 C18 120 26 30 100 22 C174 30 182 120 172 205 L146 205 C152 150 150 96 138 66 C120 84 80 84 62 66 C50 96 48 150 54 205 Z" fill="url(#hairG)"/>
-    <ellipse cx="100" cy="112" rx="47" ry="56" fill="url(#skinG)"/>
-    <path d="M53 104 C50 58 72 40 100 40 C128 40 150 58 147 104 C138 74 122 62 100 62 C78 62 62 74 53 104Z" fill="url(#hairG)"/>
-    <ellipse class="eye" cx="80" cy="112" rx="6.5" ry="8" fill="#2b1a12"/>
-    <ellipse class="eye" cx="120" cy="112" rx="6.5" ry="8" fill="#2b1a12"/>
-    <circle cx="82" cy="109" r="2" fill="#fff"/><circle cx="122" cy="109" r="2" fill="#fff"/>
-    <path d="M70 100 Q80 94 90 100" stroke="#4a2c1c" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <path d="M110 100 Q120 94 130 100" stroke="#4a2c1c" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <ellipse cx="68" cy="132" rx="10" ry="6" fill="#f4a6a0" opacity=".55"/>
-    <ellipse cx="132" cy="132" rx="10" ry="6" fill="#f4a6a0" opacity=".55"/>
-    <path d="M100 118 Q97 130 100 133" stroke="#d99a76" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-    <ellipse id="mouth" cx="100" cy="148" rx="11" ry="2.2" fill="#b84a5e"/>
-    <ellipse id="mouth-in" cx="100" cy="148" rx="7" ry="0" fill="#6e2434"/>
-  </g>
-  <path d="M62 210 C66 188 82 180 100 180 C118 180 134 188 138 210Z" fill="#c95d7b"/>
-</svg>
+  <div id="photo-wrap">
+    <img id="photo" src="./avatar-wife.jpg" alt="角色頭像">
+    <div id="mouth-photo"></div>
+  </div>
 </div>
 <div id="avatar-bar"><div id="avatar">💋</div><div><div id="avatar-name"></div><div id="avatar-state"></div></div></div>
 <div id="chat"></div>
@@ -478,19 +459,17 @@ function playLiveAudio(b64) {
 
 // 嘴型動畫：用播放音量驅動嘴巴開合（實驗性）
 function animateMouth() {
-  const mouth = document.getElementById("mouth"), mouthIn = document.getElementById("mouth-in");
+  const mouth = document.getElementById("mouth-photo");
   const data = new Uint8Array(live.analyser.frequencyBinCount);
   let smooth = 0;
   (function frame() {
-    if (!live?.analyser) { mouth.setAttribute("ry", 2.2); mouthIn.setAttribute("ry", 0); return; }
+    if (!live?.analyser) { mouth.style.transform = "translate(-50%,-50%) scaleY(.25)"; return; }
     live.analyser.getByteTimeDomainData(data);
     let sum = 0;
     for (const v of data) { const d = (v - 128) / 128; sum += d * d; }
     const rms = Math.sqrt(sum / data.length);
     smooth = smooth * 0.55 + Math.min(1, rms * 4.5) * 0.45;
-    mouth.setAttribute("ry", (2.2 + smooth * 9).toFixed(2));
-    mouth.setAttribute("rx", (11 - smooth * 3).toFixed(2));
-    mouthIn.setAttribute("ry", (smooth * 6.5).toFixed(2));
+    mouth.style.transform = `translate(-50%,-50%) scaleY(${(0.25 + smooth * 2.6).toFixed(2)}) scaleX(${(1 - smooth * 0.18).toFixed(2)})`;
     requestAnimationFrame(frame);
   })();
 }
