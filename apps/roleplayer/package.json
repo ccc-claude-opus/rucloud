@@ -1,9 +1,9 @@
 {
   "name": "roleplayer",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "AI 角色扮演語音聊天。Runs on Cloudflare Workers, rucloud, and as a PWA.",
+  "description": "AI \u89d2\u8272\u626e\u6f14\u8a9e\u97f3\u804a\u5929\u3002Runs on Cloudflare Workers, rucloud, and as a PWA.",
   "scripts": {
     "dev": "wrangler dev",
     "dev:rucloud": "rucloud dev .",
@@ -11,5 +11,7 @@
     "check:rucloud": "rucloud check .",
     "test": "node --test test/worker.test.mjs"
   },
-  "devDependencies": { "wrangler": "^4" }
+  "devDependencies": {
+    "wrangler": "^4"
+  }
 }
