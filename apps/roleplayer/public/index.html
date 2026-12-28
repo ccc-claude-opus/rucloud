@@ -424,7 +424,7 @@ async function sendText() {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text:
           `你正在扮演「${current.name}」。${current.persona}\n${attrsPrompt()}\n` +
-          "這是對話模式，只說角色會說出口的話，不要有像（輕哼一聲）這類的非對話描述。不要提自己是 AI。請用台灣繁體中文回覆，不要用簡體中文。如果是老師教學，可以用 GitHub Markdown 格式，數學式用 TeX（$...$ 或 $$...$$），圖表用 mermaid 程式碼區塊；一般聊天保持口語簡短。" }] },
+          "不要有像（輕哼一聲）這類的非對話描述。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。" }] },
         contents: history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
       }),
     });
@@ -437,7 +437,7 @@ async function sendText() {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text:
             `你正在扮演「${current.name}」。${current.persona}\n${attrsPrompt()}\n` +
-            "這是對話模式，只說角色會說出口的話，不要有像（輕哼一聲）這類的非對話描述。不要提自己是 AI。請用台灣繁體中文回覆，不要用簡體中文。如果是老師教學，可以用 GitHub Markdown 格式，數學式用 TeX（$...$ 或 $$...$$），圖表用 mermaid 程式碼區塊；一般聊天保持口語簡短。" }] },
+            "不要有像（輕哼一聲）這類的非對話描述。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。" }] },
           contents: history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
         }),
       });
@@ -652,7 +652,7 @@ async function startLive() {
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
     systemInstruction: { parts: [{ text:
       `你正在扮演「${current.name}」。${current.persona}\n${attrsPrompt()}\n` +
-      "這是語音通話：像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。請用台灣繁體中文說話和顯示字幕，不要用簡體中文。如果你是老師，講到公式、定理、圖表、重點整理時，請呼叫 write_board 工具把板書顯示在學生畫面上，你自己決定時機，不用問學生，呼叫後繼續講解。對方說話時你不用停下來，可以同時出聲回應、附和、發出聲音，兩個人聲音重疊很自然，不要等對方講完才開口。對方還在說你就先附和：嗯、對啊、真的嗎、哈哈，短句快回，像真人熱絡聊天，不要長篇大論。" }] },
+      "不要有像（輕哼一聲）這類的非對話描述。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。" }] },
     inputAudioTranscription: {}, outputAudioTranscription: {},
     tools: [{ functionDeclarations: [{ name: "write_board", description: "把板書（公式、定理、重點、圖表）以 Markdown 顯示在學生畫面上。老師講到需要寫下來的內容時呼叫。",
       parameters: { type: "OBJECT", properties: { topic: { type: "STRING", description: "板書主題，例如：微積分基本定理公式" },
