@@ -150,6 +150,10 @@
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
 <script>
 let s2t = (t) => t;
 try { const c = OpenCC.Converter({ from: "cn", to: "tw" }); s2t = (t) => c(t); } catch {}
@@ -226,9 +230,29 @@ let current = characters.find(c => c.id === localStorage.getItem("roleplayer-cur
 let history = [];
 
 function setStatus(t) { statusEl.textContent = t || ""; }
+function renderMarkdown(el, text) {
+  try {
+    let html = window.marked ? marked.parse(text) : text;
+    el.innerHTML = html;
+    // TeX: $$...$$ 和 $...$
+    if (window.katex) {
+      el.innerHTML = el.innerHTML
+        .replace(/\$\$([\s\S]+?)\$\$/g, (m, tex) => { try { return katex.renderToString(tex, { displayMode: true }); } catch { return m; } })
+        .replace(/\$([^$\n]+?)\$/g, (m, tex) => { try { return katex.renderToString(tex); } catch { return m; } });
+    }
+    // Mermaid
+    el.querySelectorAll("code.language-mermaid").forEach(code => {
+      const pre = code.closest("pre"); if (!pre) return;
+      const div = document.createElement("div"); div.className = "mermaid"; div.textContent = code.textContent;
+      pre.replaceWith(div);
+    });
+    if (window.mermaid) { mermaid.initialize({ startOnLoad: false, theme: "default" }); mermaid.run({ nodes: el.querySelectorAll(".mermaid") }).catch(() => {}); }
+  } catch { el.textContent = text; }
+}
 function addMsg(cls, text, scroll = true) {
   const d = document.createElement("div");
-  d.className = "msg " + cls; d.textContent = text;
+  d.className = "msg " + cls;
+  if (cls === "ai") renderMarkdown(d, text); else d.textContent = text;
   chatEl.appendChild(d);
   if (scroll) chatEl.scrollTop = chatEl.scrollHeight;
   return d;
@@ -381,7 +405,7 @@ async function sendText() {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text:
           `你正在扮演「${current.name}」。${current.persona}\n` +
-          "這是對話模式，只說角色會說出口的話，不要有像（輕哼一聲）這類的非對話描述。口語自然，1 到 3 句，不要提自己是 AI。請用台灣繁體中文回覆，不要用簡體中文。" }] },
+          "這是對話模式，只說角色會說出口的話，不要有像（輕哼一聲）這類的非對話描述。不要提自己是 AI。請用台灣繁體中文回覆，不要用簡體中文。如果是老師教學，可以用 GitHub Markdown 格式，數學式用 TeX（$...$ 或 $$...$$），圖表用 mermaid 程式碼區塊；一般聊天保持口語簡短。" }] },
         contents: history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
       }),
     });
