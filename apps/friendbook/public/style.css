@@ -227,3 +227,6 @@ input, textarea { font: inherit; }
 .dm-msg p { margin: 0; }
 #dm-photo-wrap { width:44px; height:78px; border-radius:10px; overflow:hidden; flex:none; box-shadow:0 2px 8px #0003; cursor:pointer; align-self:center; }
 #dm-photo { width:100%; height:100%; object-fit:fill; display:block; }
+#dm-modal .comment-row { align-items:center; }
+#dm-modal .comment-row input, #dm-modal .comment-row button { height:42px; flex:none; }
+#dm-modal .comment-row input { flex:1; }
