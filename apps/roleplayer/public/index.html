@@ -354,8 +354,8 @@ $("#text").addEventListener("keydown", (e) => {
 
 // 每個角色的影片頭像（性別對應）
 const AVATARS = {
-  "ai-wife": "avatar-wife", "ai-husband": "avatar-husband",
-  "ai-girlfriend": "avatar-girlfriend", "ai-boyfriend": "avatar-boyfriend",
+  "ai-wife": "avatar-girlfriend", "ai-girlfriend": "avatar-girlfriend",
+  "ai-husband": "avatar-husband", "ai-boyfriend": "avatar-husband",
 };
 function updateAvatarVideo() {
   const base = AVATARS[current.id];
