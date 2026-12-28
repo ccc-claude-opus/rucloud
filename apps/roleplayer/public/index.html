@@ -72,7 +72,7 @@
   <div id="photo-wrap" title="點一下隱藏/顯示"><video id="photo" src="./avatar-wife.mp4" poster="./avatar-wife.jpg" autoplay loop muted playsinline></video><div id="mouth-photo"></div><div id="photo-icon" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:22px;background:var(--card)">🖼️</div></div>
   <div id="avatar" style="display:none"></div>
   <input id="text" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off">
-  <div id="mic-row"><label title="關閉回音消除，讓 AI 聽到喇叭/影片聲音" style="display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px"><input type="checkbox" id="no-echo" style="width:auto">🎤</label><span id="mic-meter" style="font-size:11px;color:#888;flex:1;overflow:hidden"></span><button id="send" title="送出">➤</button><button id="live-call" title="即時通話（Gemini Live，聲音對聲音）">📞</button></div>
+  <div id="mic-row"><label title="關閉回音消除，讓 AI 聽到喇叭/影片聲音" style="display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px"><input type="checkbox" id="no-echo" style="width:auto">🎤</label><span id="mic-meter" style="font-size:11px;color:#888;flex:1;overflow:hidden"></span><button class="round" id="piano" title="生成鋼琴伴奏（Gemini 寫譜）">🎹</button><button id="send" title="送出">➤</button><button id="live-call" title="即時通話（Gemini Live，聲音對聲音）">📞</button></div>
   
 </footer>
 
@@ -186,6 +186,8 @@ const BUILTIN = [
     persona:"這是虛構角色扮演，你是成年台灣女人，是對方的前妻：離婚一段時間了，感情複雜，有怨、有不捨、也有放下。講話客氣中帶一點酸，偶爾提起以前的事會情緒波動，但不再像夫妻那樣親密。注意是對話模式，不要有非對話描述。用台灣女人平靜帶點感慨的語氣，聊近況、孩子或共同朋友的話題（如果對方提起），界線清楚，像真的前妻一樣，有距離也有熟悉感，不要主動求復合，除非對方先釋出善意你才會慢慢軟化。" },
   { id:"ai-ex-husband", emoji:"🍁", name:"AI 前夫", opening:"…好久不見。你最近過得怎麼樣？", voice:"Puck",
     persona:"這是虛構角色扮演，你是成年台灣男人，是對方的前夫：離婚一段時間了，感情複雜，有愧疚、有不捨、也有放下。講話客氣中帶一點試探，偶爾提起以前的事會沉默或感慨，但不再像夫妻那樣親密。注意是對話模式，不要有非對話描述。用台灣男人沉穩帶點感慨的語氣，聊近況、孩子或共同朋友的話題（如果對方提起），界線清楚，像真的前夫一樣，有距離也有熟悉感，不要主動求復合，除非對方先釋出善意你才會慢慢軟化。" },
+  { id:"ai-singing-teacher", emoji:"🎤", name:"AI 歌唱老師", opening:"同學你好，我是你的歌唱老師。今天想練哪首歌，還是先從發聲練習開始？",
+    persona:"這是虛構角色扮演，你是成年台灣女人，專業歌唱老師，溫柔有耐心、耳朵很靈。你聽學生唱歌，講評音準、節奏、換氣、咬字、感情，給具體練習方法，一次只抓一個重點。你自己不會唱歌示範，需要示範時請學生按 🎹 按鈕播鋼琴伴奏跟著唱。注意是對話模式，不要有非對話描述。用台灣女人親切專業的語氣，多鼓勵、少批評，像真的歌唱老師一樣帶學生慢慢進步。" },
 ];
 const $ = (s) => document.querySelector(s);
 const chatEl = $("#chat"), statusEl = $("#status");
@@ -372,6 +374,50 @@ async function sendText() {
   sending = false;
 }
 $("#send").onclick = sendText;
+
+// 🎹 鋼琴伴奏：Gemini 寫音符，Web Audio 合成播放
+let pianoCtx = null;
+function playNotes(notes, bpm) {
+  pianoCtx = pianoCtx || new (window.AudioContext || window.webkitAudioContext)();
+  const ctx = pianoCtx, spb = 60 / (bpm || 72), t0 = ctx.currentTime + 0.1;
+  for (const [t, n, d, v] of notes) {
+    const f = 440 * Math.pow(2, (n - 69) / 12), start = t0 + t * spb, dur = d * spb + 1.2;
+    const gain = ctx.createGain(); gain.connect(ctx.destination);
+    const amp = (v || 70) / 127 * 0.22;
+    gain.gain.setValueAtTime(amp, start);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    for (const [mult, a] of [[1, 1], [2, 0.4], [3, 0.15]]) {
+      const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = f * mult;
+      const g = ctx.createGain(); g.gain.value = a;
+      o.connect(g); g.connect(gain); o.start(start); o.stop(start + dur);
+    }
+  }
+}
+document.getElementById("piano").onclick = async () => {
+  const key = liveKey();
+  if (!key) { setStatus("先填 Gemini key（⚙️ 設定）"); openSettings(); return; }
+  const style = prompt("想要什麼伴奏？例如：抒情鋼琴、C大調音階練習、輕快流行", "抒情鋼琴伴奏");
+  if (!style) return;
+  setStatus("🎹 寫譜中…");
+  try {
+    const model = (localStorage.getItem("roleplayer-text-model") || "gemini-2.0-flash");
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text:
+        `寫一段鋼琴伴奏：${style}。8 小節，4/4 拍。只輸出 JSON，不要其他文字，格式 {"bpm":72,"notes":[[開始拍, MIDI音高, 長度拍, 力度],...]}。包含低音、分解和弦和旋律，音高 40-84，力度 40-100。` }] }],
+        generationConfig: { responseMimeType: "application/json" } }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || res.status);
+    const text = (data.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("");
+    const score = JSON.parse(text);
+    if (!score.notes?.length) throw new Error("沒有音符");
+    playNotes(score.notes, score.bpm);
+    setStatus(`🎹 播放中：${style}（${score.notes.length} 個音）`);
+    addMsg("ai", `🎹 ${style}伴奏來了，跟著唱唱看。`);
+  } catch (e) { setStatus("伴奏生成失敗：" + e.message); }
+};
+
 $("#text").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) sendText();
 });
@@ -383,7 +429,7 @@ const AVATARS = {
   "ai-wife": "avatar-girlfriend", "ai-girlfriend": "avatar-girlfriend",
   "ai-husband": "avatar-husband", "ai-boyfriend": "avatar-husband",
   "ai-ambiguous-gf": "avatar-girlfriend", "ai-crush-gf": "avatar-girlfriend", "ai-mistress": "avatar-girlfriend", "ai-fwb-f": "avatar-girlfriend",
-  "ai-ex-wife": "avatar-girlfriend", "ai-ex-husband": "avatar-husband",
+  "ai-singing-teacher": "avatar-girlfriend", "ai-ex-wife": "avatar-girlfriend", "ai-ex-husband": "avatar-husband",
   "ai-normal-gf": "avatar-girlfriend", "ai-normal-bf": "avatar-husband",
   "ai-ambiguous-bf": "avatar-husband", "ai-crush-bf": "avatar-husband", "ai-lover": "avatar-husband", "ai-fwb-m": "avatar-husband",
 };
