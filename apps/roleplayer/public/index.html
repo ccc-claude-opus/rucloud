@@ -423,7 +423,7 @@ async function startLive() {
       `你正在扮演「${current.name}」。${current.persona}\n` +
       "這是語音通話：像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。請用台灣繁體中文說話和顯示字幕，不要用簡體中文。對方說話時你不用停下來，可以同時出聲回應、附和、發出聲音，兩個人聲音重疊很自然，不要等對方講完才開口。" }] },
     inputAudioTranscription: {}, outputAudioTranscription: {},
-    realtimeInputConfig: { activityHandling: "NO_INTERRUPTION", automaticActivityDetection: { silenceDurationMs: 250, prefixPaddingMs: 100 } },
+    realtimeInputConfig: { activityHandling: "START_OF_ACTIVITY_INTERRUPTS", automaticActivityDetection: { silenceDurationMs: 250, prefixPaddingMs: 100 } },
   } }));
   ws.onmessage = async (ev) => {
     let msg;
@@ -450,7 +450,7 @@ async function startLive() {
     }
     const sc = msg.serverContent;
     if (!sc || !live) return;
-    if (false && sc.interrupted) { for (const s of live.sources) { try { s.stop(); } catch {} } live.sources.clear(); live.playAt = 0; }
+    if (sc.interrupted) { for (const s of live.sources) { try { s.stop(); } catch {} } live.sources.clear(); live.playAt = 0; }
     if (sc.inputTranscription?.text) {
       live.inText += sc.inputTranscription.text;
       if (!live.inBubble) live.inBubble = addMsg("me", "");
