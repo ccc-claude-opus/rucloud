@@ -748,7 +748,7 @@ let vaiAccounts = [], vaiEditId = null;
 async function refreshVai() {
   try {
     const { accounts, max } = await api('/api/my/ai-accounts');
-    $('vai-count').textContent = `（${accounts.length}/${max}）`;
+    $('vai-count').textContent = `（${accounts.length} 位）`;
     vaiAccounts = accounts;
     $('vai-list').innerHTML = accounts.map((a) =>
       `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">

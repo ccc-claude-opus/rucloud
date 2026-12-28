@@ -1156,7 +1156,7 @@ async function myAiAccounts(request, env, db, userId) {
   return handle(async () => {
     const me = await db.prepare('SELECT premium FROM users WHERE id = ?').bind(userId).first();
     if (!me?.premium) throw new HttpError(403, '只有高級用戶能創建虛擬 AI 帳號');
-    const max = (await aiSettings(env)).maxAiAccounts;
+    const max = 0; // 無上限：每個高級用戶用自己的 key
     if (request.method === 'GET') {
       const rows = (await db.prepare(
         `SELECT ${USER_COLS}, persona, ai_prompt, ai_post_on, ai_dm_on, ai_public FROM users WHERE owner_id = ? ORDER BY id`)
@@ -1166,7 +1166,6 @@ async function myAiAccounts(request, env, db, userId) {
     }
     const b = await readJson(request);
     const count = await db.prepare('SELECT COUNT(*) AS n FROM users WHERE owner_id = ?').bind(userId).first();
-    if (count.n >= max) throw new HttpError(400, `已達上限 ${max} 個虛擬 AI 帳號`);
     const name = String(b.name || '').trim().toLowerCase();
     if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(name)) throw new HttpError(400, '帳號需 3-30 字元小寫英數、. _ -');
     if (await db.prepare('SELECT id FROM users WHERE name = ?').bind(name).first()) throw new HttpError(400, '帳號已被使用');
