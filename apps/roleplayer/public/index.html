@@ -278,6 +278,25 @@ function loadHistory() {
 
   for (const m of history) addMsg(m.role === "user" ? "me" : "ai", m.content, false);
   chatEl.scrollTop = chatEl.scrollHeight;
+  if (!history.length) greetFirst();
+}
+async function greetFirst() {
+  const key = liveKey(); if (!key) return;
+  const who = current;
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: `你正在扮演「${who.name}」。\n${attrsPrompt()}\n不要有像（輕哼一聲）這類的非對話描述。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。` }] },
+        contents: [{ role: "user", parts: [{ text: "（請先主動跟對方說句話，自由發揮）" }] }],
+      }),
+    });
+    const data = await res.json(); if (!res.ok) return;
+    const reply = s2t((data.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("").trim());
+    if (!reply || current.id !== who.id || history.length) return;
+    addMsg("ai", reply);
+    history.push({ role: "assistant", content: reply }); saveHistory();
+  } catch {}
 }
 const CATS = [["男女", c => !c.category || c.category === "男女"], ["老師", c => c.category === "老師"], ["自訂", c => c.category === "自訂"]];
 function catOf(c) { return (CATS.find(([, f]) => f(c)) || CATS[0])[0]; }
