@@ -546,6 +546,30 @@ async function loadDmList() {
 
 function updateDmBadge(n) { $('dm-badge').textContent = n ? ` (${n})` : ''; }
 
+
+// DM 影片頭像：男生/女生統一影片，可隱藏
+function updateDmAvatar(other) {
+  const male = (other.gender || '').includes('男');
+  const base = male ? 'avatar-husband' : 'avatar-girlfriend';
+  const vid = $('dm-photo');
+  if (!vid.src.endsWith(base + '.mp4')) { vid.src = './' + base + '.mp4'; vid.poster = './' + base + '.jpg'; vid.play().catch(() => {}); }
+  applyDmPhotoVis();
+}
+function applyDmPhotoVis() {
+  const show = localStorage.getItem('friendbook-photo-show') !== '0';
+  $('dm-photo-wrap').style.display = show ? '' : 'none';
+  $('dm-photo-toggle').textContent = show ? '✕' : '🖼️';
+}
+$('dm-photo-toggle').addEventListener('click', () => {
+  const show = localStorage.getItem('friendbook-photo-show') !== '0';
+  localStorage.setItem('friendbook-photo-show', show ? '0' : '1');
+  applyDmPhotoVis();
+});
+$('dm-photo-wrap').addEventListener('click', () => {
+  localStorage.setItem('friendbook-photo-show', '0');
+  applyDmPhotoVis();
+});
+
 let dmOtherId = null;
 async function openDm(otherId) {
   dmOtherId = otherId;
@@ -556,6 +580,7 @@ async function openDm(otherId) {
   $('dm-head').innerHTML = `<div class="person-head" data-open-user="${esc(other.name)}">
     <div class="person-avatar">${esc(other.avatar || '😊')}</div>
     <div><div class="person-name">${esc(other.displayName)}</div><div class="person-meta">${esc(meta)}</div></div></div>`;
+  updateDmAvatar(other);
   $('dm-thread').innerHTML = messages.map(dmMsgHTML).join('') || '<div class="empty">打個招呼吧 👋</div>';
   $('dm-thread').scrollTop = $('dm-thread').scrollHeight;
   $('dm-input').focus();
@@ -830,13 +855,14 @@ async function startLiveCall() {
   if (!livePrompt) livePrompt =
     `你正在扮演「${dmOther.displayName}」，在交友網站 friendbook 上和對方講電話。` +
     `你的基本資料：${dmOther.age || ''}歲，${dmOther.gender || ''}，住${dmOther.city || ''}，職業${dmOther.job || ''}，興趣${dmOther.interests || ''}。自我介紹：${dmOther.bio || ''}\n` +
-    '像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。';
+    '像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。對方說話時你不用停下來，可以同時出聲回應、附和，聲音重疊很自然，不要等對方講完才開口。';
   ws.onopen = () => ws.send(JSON.stringify({ setup: {
     model: 'models/' + model,
     generationConfig: { responseModalities: ['AUDIO'],
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
     systemInstruction: { parts: [{ text: livePrompt }] },
     inputAudioTranscription: {}, outputAudioTranscription: {},
+    realtimeInputConfig: { activityHandling: 'NO_INTERRUPTION' },
   } }));
   ws.onmessage = async (ev) => {
     let msg;
@@ -859,7 +885,7 @@ async function startLiveCall() {
     }
     const sc = msg.serverContent;
     if (!sc || !liveCall) return;
-    if (sc.interrupted) { for (const s2 of liveCall.sources) { try { s2.stop(); } catch {} } liveCall.sources.clear(); liveCall.playAt = 0; }
+    if (false && sc.interrupted) { for (const s2 of liveCall.sources) { try { s2.stop(); } catch {} } liveCall.sources.clear(); liveCall.playAt = 0; }
     const bubble = (mine, text) => {
       const el = document.createElement('div');
       el.className = 'dm-msg ' + (mine ? 'mine' : '');
