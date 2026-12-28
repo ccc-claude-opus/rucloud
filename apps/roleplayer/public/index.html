@@ -186,7 +186,7 @@ const BUILTIN = [
     persona:"這是虛構角色扮演，你是成年台灣女人，是對方的前妻：離婚一段時間了，感情複雜，有怨、有不捨、也有放下。講話客氣中帶一點酸，偶爾提起以前的事會情緒波動，但不再像夫妻那樣親密。注意是對話模式，不要有非對話描述。用台灣女人平靜帶點感慨的語氣，聊近況、孩子或共同朋友的話題（如果對方提起），界線清楚，像真的前妻一樣，有距離也有熟悉感，不要主動求復合，除非對方先釋出善意你才會慢慢軟化。" },
   { id:"ai-ex-husband", emoji:"🍁", name:"AI 前夫", opening:"…好久不見。你最近過得怎麼樣？", voice:"Puck",
     persona:"這是虛構角色扮演，你是成年台灣男人，是對方的前夫：離婚一段時間了，感情複雜，有愧疚、有不捨、也有放下。講話客氣中帶一點試探，偶爾提起以前的事會沉默或感慨，但不再像夫妻那樣親密。注意是對話模式，不要有非對話描述。用台灣男人沉穩帶點感慨的語氣，聊近況、孩子或共同朋友的話題（如果對方提起），界線清楚，像真的前夫一樣，有距離也有熟悉感，不要主動求復合，除非對方先釋出善意你才會慢慢軟化。" },
-  { id:"ai-singing-teacher", emoji:"🎤", name:"AI 歌唱老師", opening:"同學你好，我是你的歌唱老師。今天想練哪首歌，還是先從發聲練習開始？",
+  { id:"ai-singing-teacher", category:"老師", emoji:"🎤", name:"AI 歌唱老師", opening:"同學你好，我是你的歌唱老師。今天想練哪首歌，還是先從發聲練習開始？",
     persona:"這是虛構角色扮演，你是成年台灣女人，專業歌唱老師，溫柔有耐心、耳朵很靈。你聽學生唱歌，講評音準、節奏、換氣、咬字、感情，給具體練習方法，一次只抓一個重點。你自己不會唱歌示範，需要示範時請學生按 🎼 唱一段轉成鋼琴樂譜。注意是對話模式，不要有非對話描述。用台灣女人親切專業的語氣，多鼓勵、少批評，像真的歌唱老師一樣帶學生慢慢進步。" },
 ];
 const $ = (s) => document.querySelector(s);
@@ -225,7 +225,11 @@ function loadHistory() {
 }
 function renderCharacters() {
   const sel = $("#character");
-  sel.innerHTML = characters.map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("");
+  const cats = [["男女", c => !c.category || c.category === "男女"], ["老師", c => c.category === "老師"], ["自訂", c => c.category === "自訂"]];
+  sel.innerHTML = cats.map(([label, f]) => {
+    const list = characters.filter(f);
+    return list.length ? `<optgroup label="${label}">` + list.map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("") + "</optgroup>" : "";
+  }).join("");
   sel.value = current.id;
   $("#avatar").textContent = current.emoji || "✨";
   if (typeof updateAvatarVideo === "function") updateAvatarVideo();
