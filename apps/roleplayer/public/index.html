@@ -74,6 +74,7 @@
   <button class="round" id="photo-toggle" title="顯示/隱藏影片">✕</button>
   <input id="text" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off">
   <button id="send" title="送出">➤</button>
+  <label title="關閉回音消除，讓 AI 聽到喇叭/影片聲音" style="display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px"><input type="checkbox" id="no-echo" style="width:auto">影片聲</label>
   <button id="live-call" title="即時通話（Gemini Live，聲音對聲音）">📞</button>
 </footer>
 
@@ -109,7 +110,6 @@
   </label>
   <label>Live 模型</label><input id="live-model" placeholder="gemini-4-live">
   <label>聲音（目前角色專屬，會記住）</label>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="no-echo" style="width:auto">關閉回音消除（讓 AI 聽到喇叭/影片聲音）</label>
   <select id="live-voice">
     <option value="Aoede">Aoede（女聲，輕快）</option>
     <option value="Kore">Kore（女聲，堅定）</option>
@@ -266,7 +266,6 @@ function openSettings() {
   $("#live-remember").checked = !!localStorage.getItem("roleplayer-live-key");
   $("#live-model").value = localStorage.getItem("roleplayer-live-model") || "gemini-4-live";
   $("#live-voice").value = localStorage.getItem("roleplayer-voice-" + current.id) || current.voice || "Aoede";
-  $("#no-echo").checked = localStorage.getItem("roleplayer-no-echo") === "1";
   $("#settings-dialog").showModal();
 }
 $("#settings").onclick = openSettings;
@@ -281,7 +280,6 @@ $("#settings-save").onclick = () => {
   else { sessionStorage.setItem("roleplayer-live-key", v); localStorage.removeItem("roleplayer-live-key"); }
   localStorage.setItem("roleplayer-live-model", $("#live-model").value.trim() || "gemini-4-live");
   localStorage.setItem("roleplayer-voice-" + current.id, $("#live-voice").value);
-  localStorage.setItem("roleplayer-no-echo", $("#no-echo").checked ? "1" : "0");
   $("#settings-dialog").close();
   setStatus(v ? "設定已儲存，按 📞 開始通話" : "還沒填 Gemini key");
 };
@@ -526,6 +524,8 @@ function stopLive(closeWs = true) {
   $("#avatar").classList.remove("talking");
 
 }
+$("#no-echo").checked = localStorage.getItem("roleplayer-no-echo") === "1";
+$("#no-echo").onchange = () => localStorage.setItem("roleplayer-no-echo", $("#no-echo").checked ? "1" : "0");
 $("#live-call").onclick = () => { live ? (stopLive(), setStatus("📞 已掛斷")) : startLive(); };
 
 renderCharacters();

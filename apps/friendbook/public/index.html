@@ -112,6 +112,7 @@
       <div class="comment-row">
         <div id="dm-photo-wrap" title="點一下隱藏/顯示"><video id="dm-photo" src="./avatar-girlfriend.mp4" poster="./avatar-girlfriend.jpg" autoplay loop muted playsinline></video></div>
         <button class="ghost" id="dm-photo-toggle" title="顯示/隱藏影片">✕</button>
+        <label title="關閉回音消除，讓 AI 聽到喇叭/影片聲音" style="display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px"><input type="checkbox" id="live-no-echo" style="width:auto">影片聲</label>
         <button class="ghost" id="dm-live" title="即時通話 Gemini Live（聲音對聲音，需自己的 Gemini key）">📞</button>
         <input id="dm-input" placeholder="傳訊息…">
         <button class="primary" id="dm-send">送出</button>
@@ -196,7 +197,6 @@
         <p class="tagline" id="live-note">📞 即時通話（Gemini Live，聲音對聲音，高級用戶專屬）：填你自己的 Gemini key（AI Studio 免費申請），私訊裡按 📞 就能和對方講電話。key 只存在你的瀏覽器，瀏覽器直連 Google。</p>
         <label>Gemini API key<input id="live-key" type="password" placeholder="AIza…" autocomplete="off"></label>
         <label>Live 模型<input id="live-model" placeholder="gemini-4-live"></label>
-        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="live-no-echo" style="width:auto">關閉回音消除（讓 AI 聽到喇叭/影片聲音）</label>
         <label>通話聲音<select id="live-voice">
           <option value="">自動（女 Aoede／男 Puck）</option>
           <option value="Aoede">Aoede（女聲，輕快）</option>
