@@ -883,7 +883,7 @@ async function startLiveCall() {
         if (!liveCall || ws.readyState !== 1) return;
         const input = e.inputBuffer.getChannelData(0);
         let peak = 0; for (let i = 0; i < input.length; i += 16) peak = Math.max(peak, Math.abs(input[i]));
-        const meter = $('dm-mic-meter'); if (meter) meter.textContent = '🎤' + '█'.repeat(Math.min(20, Math.round(peak * 40)));
+        const meter = $('dm-mic-meter'); if (meter) meter.textContent = '█'.repeat(Math.min(20, Math.round(peak * 40)));
         const ratio = ctx.sampleRate / 16000;
         const out = new Int16Array(Math.floor(input.length / ratio));
         for (let i = 0; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, input[Math.floor(i * ratio)])) * 0x7fff;
