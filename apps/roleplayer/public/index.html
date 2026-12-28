@@ -234,16 +234,16 @@ const BUILTIN = [
   { id:"ai-business-expert", category:"專家", emoji:"📈", name:"AI 商業專家", opening:"", persona:"" },
   { id:"ai-parenting-expert", category:"專家", emoji:"👶", name:"AI 育兒專家", opening:"", persona:"" },
   { id:"ai-travel-expert", category:"專家", emoji:"✈️", name:"AI 旅遊專家", opening:"", persona:"" },
-  { id:"ai-father", category:"親屬家人", emoji:"👨", name:"AI 爸爸", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-mother", category:"親屬家人", emoji:"👩", name:"AI 媽媽", opening:"", persona:"" },
-  { id:"ai-grandfather", category:"親屬家人", emoji:"👴", name:"AI 爺爺", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-grandmother", category:"親屬家人", emoji:"👵", name:"AI 奶奶", opening:"", persona:"" },
-  { id:"ai-elder-brother", category:"親屬家人", emoji:"🧑", name:"AI 哥哥", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-elder-sister", category:"親屬家人", emoji:"👧", name:"AI 姊姊", opening:"", persona:"" },
-  { id:"ai-younger-brother", category:"親屬家人", emoji:"👦", name:"AI 弟弟", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-younger-sister", category:"親屬家人", emoji:"🎀", name:"AI 妹妹", opening:"", persona:"" },
-  { id:"ai-uncle", category:"親屬家人", emoji:"🧔", name:"AI 叔叔", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-aunt", category:"親屬家人", emoji:"💐", name:"AI 阿姨", opening:"", persona:"" },
+  { id:"ai-father", category:"家人", emoji:"👨", name:"AI 爸爸", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-mother", category:"家人", emoji:"👩", name:"AI 媽媽", opening:"", persona:"" },
+  { id:"ai-grandfather", category:"家人", emoji:"👴", name:"AI 爺爺", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-grandmother", category:"家人", emoji:"👵", name:"AI 奶奶", opening:"", persona:"" },
+  { id:"ai-elder-brother", category:"家人", emoji:"🧑", name:"AI 哥哥", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-elder-sister", category:"家人", emoji:"👧", name:"AI 姊姊", opening:"", persona:"" },
+  { id:"ai-younger-brother", category:"家人", emoji:"👦", name:"AI 弟弟", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-younger-sister", category:"家人", emoji:"🎀", name:"AI 妹妹", opening:"", persona:"" },
+  { id:"ai-uncle", category:"家人", emoji:"🧔", name:"AI 叔叔", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-aunt", category:"家人", emoji:"💐", name:"AI 阿姨", opening:"", persona:"" },
 ];
 const $ = (s) => document.querySelector(s);
 const chatEl = $("#chat"), statusEl = $("#status");
@@ -318,7 +318,7 @@ async function greetFirst() {
     history.push({ role: "assistant", content: reply }); saveHistory();
   } catch {}
 }
-const CATS = [["男女", c => !c.category || c.category === "男女"], ["老師", c => c.category === "老師"], ["專家", c => c.category === "專家"], ["親屬家人", c => c.category === "親屬家人"], ["自訂", c => c.category === "自訂"]];
+const CATS = [["男女", c => !c.category || c.category === "男女"], ["老師", c => c.category === "老師"], ["專家", c => c.category === "專家"], ["家人", c => c.category === "家人"], ["自訂", c => c.category === "自訂"]];
 function catOf(c) { return (CATS.find(([, f]) => f(c)) || CATS[0])[0]; }
 function renderCharacters() {
   const catSel = $("#category"), sel = $("#character");
