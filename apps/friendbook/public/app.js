@@ -575,7 +575,7 @@ async function sendDm() {
   try {
     const res = await api(`/api/dm/${dmOtherId}`, { method: 'POST', body: JSON.stringify({ text }) });
     typing.remove();
-    if (res.reply) { $('dm-thread').insertAdjacentHTML('beforeend', dmMsgHTML(res.reply)); if (window.speakDm) speakDm(res.reply.text); }
+    if (res.reply) { $('dm-thread').insertAdjacentHTML('beforeend', dmMsgHTML(res.reply)); }
 
   } catch (e) { typing.textContent = e.message; }
   $('dm-thread').scrollTop = $('dm-thread').scrollHeight;
@@ -704,96 +704,14 @@ $('my-ai-save').addEventListener('click', async () => {
   } catch (e) { $('my-ai-msg').textContent = e.message; }
 });
 
-// ---------- 私訊語音：語音輸入（STT）+ 語音朗讀（Edge TTS，同 roleplayer）----------
-let dmVoiceOn = localStorage.getItem('friendbook-dm-voice') !== '0'; // 預設開
+// 私訊對象資料（即時通話人設用）
 let dmOther = null;
 const _openDm = openDm;
 openDm = async function(otherId) {
   await _openDm(otherId);
   const { other } = await api(`/api/dm/${otherId}`).catch(() => ({}));
   dmOther = other || null;
-  updateVoiceBtn();
 };
-function updateVoiceBtn() { $('dm-voice').textContent = dmVoiceOn ? '🔊' : '🔇'; }
-$('dm-voice').addEventListener('click', () => {
-  dmVoiceOn = !dmVoiceOn;
-  localStorage.setItem('friendbook-dm-voice', dmVoiceOn ? '1' : '0');
-  updateVoiceBtn();
-  if (!dmVoiceOn) stopDmSpeech();
-  else { $('dm-status').textContent = '語音朗讀已開啟'; speakDm('語音朗讀已開啟，之後的回覆我會唸給你聽。'); }
-});
-let dmAudio = null, dmSpeechQueue = [], dmSpeaking = false;
-function stopDmSpeech() { dmSpeechQueue = []; if (dmAudio) { dmAudio.pause(); dmAudio = null; } dmSpeaking = false; }
-function speakDm(text) {
-  if (!dmVoiceOn) return;
-  const clean = text.replace(/[…~～—–·•「」『』""''（）()《》〈〉*＊#＃_＿|｜\\\/]/g, '')
-    .replace(/[\p{Extended_Pictographic}\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu, '').trim();
-  if (!clean) return;
-  const voice = (dmOther?.gender === '男') ? 'zh-TW-YunJheNeural' : 'zh-TW-HsiaoChenNeural';
-  for (const sent of clean.match(/[^。！？!?]+[。！？!?]?/g) || [clean]) {
-    if (!sent.trim()) continue;
-    const text = sent.trim();
-    // 預先平行抓音訊，播第一句時後面的已經在路上
-    const audioPromise = fetch('/api/tts', { method: 'POST', credentials: 'same-origin',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text, voice, rate: 1, pitch: 1 }) })
-      .then((r) => { if (!r.ok) throw new Error('tts'); return r.blob(); });
-    audioPromise.catch(() => {});
-    dmSpeechQueue.push({ text, voice, audioPromise });
-  }
-  pumpDmSpeech();
-}
-async function pumpDmSpeech() {
-  if (dmSpeaking) return;
-  const item = dmSpeechQueue.shift();
-  if (!item) return;
-  dmSpeaking = true;
-  try {
-    const url = URL.createObjectURL(await item.audioPromise);
-    dmAudio = new Audio(url);
-    const played = await new Promise((res) => {
-      dmAudio.onended = () => res(true); dmAudio.onerror = () => res(false);
-      dmAudio.play().catch(() => res(false));
-    });
-    URL.revokeObjectURL(url);
-    if (!played) throw new Error('autoplay blocked');
-  } catch {
-    // 退回瀏覽器語音
-    await new Promise((res) => {
-      const u = new SpeechSynthesisUtterance(item.text);
-      u.lang = 'zh-TW'; u.onend = res; u.onerror = res;
-      speechSynthesis.speak(u);
-    });
-  }
-  dmSpeaking = false;
-  pumpDmSpeech();
-}
-// 語音輸入：辨識文字累積進輸入框，按送出才送
-let dmRec = null;
-$('dm-mic').addEventListener('click', async () => {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { $('dm-status').textContent = '這個瀏覽器不支援語音辨識，請用 Chrome'; return; }
-  if (dmRec) { dmRec.stop(); return; }
-  stopDmSpeech();
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    stream.getTracks().forEach((t) => t.stop());
-  } catch { $('dm-status').textContent = '請允許麥克風權限（點網址列圖示）'; return; }
-  const base = $('dm-input').value;
-  dmRec = new SR();
-  dmRec.lang = 'zh-TW'; dmRec.interimResults = true; dmRec.continuous = false;
-  $('dm-mic').textContent = '🔴';
-  $('dm-status').textContent = '聽你說…講完文字會進輸入框，按送出才送';
-  dmRec.onresult = (ev) => {
-    let finalText = '', interim = '';
-    for (const r of ev.results) { if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
-    $('dm-input').value = base + finalText + interim;
-  };
-  dmRec.onerror = (e) => { $('dm-status').textContent = '語音辨識錯誤：' + e.error; };
-  dmRec.onend = () => { dmRec = null; $('dm-mic').textContent = '🎙️'; $('dm-status').textContent = ''; $('dm-input').focus(); };
-  dmRec.start();
-});
-$('dm-close').addEventListener('click', stopDmSpeech);
 
 // 虛擬 AI 帳號（高級用戶）
 async function refreshVai() {
@@ -858,22 +776,23 @@ function int16FromB64(b64) {
 }
 $('live-key').value = localStorage.getItem('friendbook-live-key') || '';
 $('live-model').value = localStorage.getItem('friendbook-live-model') || 'gemini-4-live';
+$('live-voice').value = localStorage.getItem('friendbook-live-voice') || '';
 $('live-save').addEventListener('click', () => {
   localStorage.setItem('friendbook-live-key', $('live-key').value.trim());
   localStorage.setItem('friendbook-live-model', $('live-model').value.trim() || 'gemini-4-live');
+  localStorage.setItem('friendbook-live-voice', $('live-voice').value);
   $('live-msg').textContent = '已儲存，去私訊按 📞 講電話';
 });
 async function startLiveCall() {
   const key = localStorage.getItem('friendbook-live-key') || '';
   if (!key) { $('dm-status').textContent = '先到 ⚙️ 設定填 Gemini key（AI Studio 免費申請）'; return; }
   if (!dmOther) { $('dm-status').textContent = '等對方資料載入再打'; return; }
-  stopDmSpeech();
   $('dm-status').textContent = '📞 連線中…';
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
   catch { $('dm-status').textContent = '請允許麥克風權限'; return; }
   const model = localStorage.getItem('friendbook-live-model') || 'gemini-4-live';
-  const voice = dmOther.gender === '男' ? 'Puck' : 'Aoede';
+  const voice = localStorage.getItem('friendbook-live-voice') || (dmOther.gender === '男' ? 'Puck' : 'Aoede');
   const ws = new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=' + encodeURIComponent(key));
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   await ctx.resume();

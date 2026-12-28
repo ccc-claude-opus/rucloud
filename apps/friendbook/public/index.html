@@ -111,8 +111,6 @@
       <div id="dm-thread"></div>
       <div class="comment-row">
         <button class="ghost" id="dm-live" title="即時通話 Gemini Live（聲音對聲音，需自己的 Gemini key）">📞</button>
-        <button class="ghost" id="dm-mic" title="語音輸入">🎙️</button>
-        <button class="ghost" id="dm-voice" title="語音朗讀回覆">🔇</button>
         <input id="dm-input" placeholder="傳訊息…">
         <button class="primary" id="dm-send">送出</button>
       </div>
@@ -192,6 +190,26 @@
         <p class="tagline">📞 即時通話（Gemini Live，聲音對聲音）：填你自己的 Gemini key（AI Studio 免費申請），私訊裡按 📞 就能和對方講電話。key 只存在你的瀏覽器，瀏覽器直連 Google。</p>
         <label>Gemini API key<input id="live-key" type="password" placeholder="AIza…" autocomplete="off"></label>
         <label>Live 模型<input id="live-model" placeholder="gemini-4-live"></label>
+        <label>通話聲音<select id="live-voice">
+          <option value="">自動（女 Aoede／男 Puck）</option>
+          <option value="Aoede">Aoede（女聲，輕快）</option>
+          <option value="Kore">Kore（女聲，堅定）</option>
+          <option value="Leda">Leda（女聲，年輕）</option>
+          <option value="Autonoe">Autonoe（女聲，明亮）</option>
+          <option value="Callirrhoe">Callirrhoe（女聲，隨和）</option>
+          <option value="Despina">Despina（女聲，柔和）</option>
+          <option value="Erinome">Erinome（女聲，清晰）</option>
+          <option value="Gacrux">Gacrux（女聲，成熟）</option>
+          <option value="Laomedeia">Laomedeia（女聲，活潑）</option>
+          <option value="Pulcherrima">Pulcherrima（女聲，果斷）</option>
+          <option value="Sulafat">Sulafat（女聲，溫暖）</option>
+          <option value="Vindemiatrix">Vindemiatrix（女聲，溫柔）</option>
+          <option value="Achernar">Achernar（女聲，柔軟）</option>
+          <option value="Puck">Puck（男聲）</option>
+          <option value="Charon">Charon（男聲）</option>
+          <option value="Fenrir">Fenrir（男聲）</option>
+          <option value="Orus">Orus（男聲）</option>
+        </select></label>
         <button id="live-save" class="primary wide">儲存即時通話設定</button>
         <div id="live-msg" class="error"></div>
       <hr>
