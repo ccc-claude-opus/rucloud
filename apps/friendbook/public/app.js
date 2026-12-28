@@ -489,7 +489,7 @@ const AI_PROVIDERS = {
   nvidia: ['https://integrate.api.nvidia.com/v1', 'z-ai/glm-5.3-flash'],
   openai: ['https://api.openai.com/v1', 'gpt-4o-mini'],
   deepseek: ['https://api.deepseek.com/v1', 'deepseek-chat'],
-  gemini: ['https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-2.0-flash'],
+  gemini: ['https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-3.8-flash'],
   openrouter: ['https://openrouter.ai/api/v1', 'openai/gpt-4o-mini'],
   custom: ['', ''],
 };
