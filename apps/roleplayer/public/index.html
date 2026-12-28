@@ -197,7 +197,7 @@ function renderCharacters() {
   sel.innerHTML = characters.map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("");
   sel.value = current.id;
   $("#avatar").textContent = current.emoji || "✨";
-  $("#avatar-name").textContent = current.name;
+
 }
 function switchCharacter(id) {
   stopLive();
@@ -403,7 +403,7 @@ async function startLive() {
     try { msg = JSON.parse(typeof ev.data === "string" ? ev.data : await ev.data.text()); } catch { return; }
     if (msg.setupComplete) {
       setStatus(`📞 通話中：${current.name}（直接說話，可插話；按 🔴 掛斷）`);
-      $("#avatar-state").textContent = "通話中";
+
       const src = ctx.createMediaStreamSource(stream);
       const proc = ctx.createScriptProcessor(4096, 1, 1);
       live.proc = proc;
@@ -496,7 +496,7 @@ function stopLive(closeWs = true) {
   l.ctx.close().catch(() => {});
   const btn = $("#live-call"); btn.textContent = "📞"; btn.classList.remove("on"); btn.title = "即時通話（Gemini Live，聲音對聲音）";
   $("#avatar").classList.remove("talking");
-  $("#avatar-state").textContent = "";
+
 }
 $("#live-call").onclick = () => { live ? (stopLive(), setStatus("📞 已掛斷")) : startLive(); };
 
