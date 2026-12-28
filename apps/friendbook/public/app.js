@@ -862,14 +862,14 @@ async function startLiveCall() {
   if (!livePrompt) livePrompt =
     `你正在扮演「${dmOther.displayName}」，在交友網站 friendbook 上和對方講電話。` +
     `你的基本資料：${dmOther.age || ''}歲，${dmOther.gender || ''}，住${dmOther.city || ''}，職業${dmOther.job || ''}，興趣${dmOther.interests || ''}。自我介紹：${dmOther.bio || ''}\n` +
-    '像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。對方說話時你不用停下來，可以同時出聲回應、附和，聲音重疊很自然，不要等對方講完才開口。';
+    '像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。對方說話時你不用停下來，可以同時出聲回應、附和，聲音重疊很自然，不要等對方講完才開口。對方還在說你就先附和：嗯、對啊、真的嗎、哈哈，短句快回，像真人熱絡聊天，不要長篇大論。';
   ws.onopen = () => ws.send(JSON.stringify({ setup: {
     model: 'models/' + model,
-    generationConfig: { responseModalities: ['AUDIO'],
+    generationConfig: { responseModalities: ['AUDIO'], temperature: 1.2,
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
     systemInstruction: { parts: [{ text: livePrompt }] },
     inputAudioTranscription: {}, outputAudioTranscription: {},
-    realtimeInputConfig: { activityHandling: 'NO_INTERRUPTION' },
+    realtimeInputConfig: { activityHandling: 'NO_INTERRUPTION', automaticActivityDetection: { silenceDurationMs: 150, prefixPaddingMs: 100, startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH', endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH' } },
   } }));
   ws.onmessage = async (ev) => {
     let msg;
@@ -877,7 +877,7 @@ async function startLiveCall() {
     if (msg.setupComplete) {
       $('dm-status').textContent = `📞 通話中：${dmOther.displayName}（直接說話，可插話；按 🔴 掛斷）`;
       const src = ctx.createMediaStreamSource(stream);
-      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      const proc = ctx.createScriptProcessor(1024, 1, 1);
       liveCall.proc = proc;
       proc.onaudioprocess = (e) => {
         if (!liveCall || ws.readyState !== 1) return;
