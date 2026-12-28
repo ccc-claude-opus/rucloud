@@ -225,3 +225,5 @@ input, textarea { font: inherit; }
 
 .dm-msg .yt-embed { min-width: min(420px, 70vw); margin: 4px 0; }
 .dm-msg p { margin: 0; }
+#dm-photo-wrap { width:44px; height:78px; border-radius:10px; overflow:hidden; flex:none; box-shadow:0 2px 8px #0003; cursor:pointer; align-self:center; }
+#dm-photo { width:100%; height:100%; object-fit:fill; display:block; }
