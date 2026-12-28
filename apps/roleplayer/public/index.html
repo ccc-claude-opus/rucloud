@@ -423,7 +423,7 @@ async function sendText() {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text:
-          `你正在扮演「${current.name}」。${current.persona}\n${attrsPrompt()}\n` +
+          `你正在扮演「${current.name}」。${attrsPrompt()}\n` +
           "不要有像（輕哼一聲）這類的非對話描述。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。" }] },
         contents: history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
       }),
@@ -436,7 +436,7 @@ async function sendText() {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text:
-            `你正在扮演「${current.name}」。${current.persona}\n${attrsPrompt()}\n` +
+            `你正在扮演「${current.name}」。${attrsPrompt()}\n` +
             "不要有像（輕哼一聲）這類的非對話描述。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。" }] },
           contents: history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
         }),
@@ -651,7 +651,7 @@ async function startLive() {
     generationConfig: { responseModalities: ["AUDIO"], temperature: 1.2,
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
     systemInstruction: { parts: [{ text:
-      `你正在扮演「${current.name}」。${current.persona}\n${attrsPrompt()}\n` +
+      `你正在扮演「${current.name}」。${attrsPrompt()}\n` +
       "不要有像（輕哼一聲）這類的非對話描述。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。" }] },
     inputAudioTranscription: {}, outputAudioTranscription: {},
     tools: [{ functionDeclarations: [{ name: "write_board", description: "把板書（公式、定理、重點、圖表）以 Markdown 顯示在學生畫面上。老師講到需要寫下來的內容時呼叫。",
