@@ -72,7 +72,7 @@
   <div id="photo-wrap" title="點一下隱藏/顯示"><video id="photo" src="./avatar-wife.mp4" poster="./avatar-wife.jpg" autoplay loop muted playsinline></video><div id="mouth-photo"></div><div id="photo-icon" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:22px;background:var(--card)">🖼️</div></div>
   <div id="avatar" style="display:none"></div>
   <input id="text" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off">
-  <div id="mic-row"><label title="關閉回音消除，讓 AI 聽到喇叭/影片聲音" style="display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px"><input type="checkbox" id="no-echo" style="width:auto">🎤</label><span id="mic-meter" style="font-size:11px;color:#888;flex:1;overflow:hidden"></span><button class="round" id="sing2score" title="唱一段，轉成鋼琴樂譜">🎼</button><button class="round" id="piano" title="生成鋼琴伴奏（Gemini 寫譜）">🎹</button><button id="send" title="送出">➤</button><button id="live-call" title="即時通話（Gemini Live，聲音對聲音）">📞</button></div>
+  <div id="mic-row"><label title="關閉回音消除，讓 AI 聽到喇叭/影片聲音" style="display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px"><input type="checkbox" id="no-echo" style="width:auto">🎤</label><span id="mic-meter" style="font-size:11px;color:#888;flex:1;overflow:hidden"></span><button class="round" id="replay-score" title="重播上次轉譜" style="display:none">▶️</button><button class="round" id="sing2score" title="唱一段，轉成鋼琴樂譜">🎼</button><button class="round" id="piano" title="生成鋼琴伴奏（Gemini 寫譜）">🎹</button><button id="send" title="送出">➤</button><button id="live-call" title="即時通話（Gemini Live，聲音對聲音）">📞</button></div>
   
 </footer>
 
@@ -376,7 +376,8 @@ async function sendText() {
 $("#send").onclick = sendText;
 
 // 🎼 唱一段 → Gemini 聽音轉譜 → 鋼琴播回
-let recording = null;
+let recording = null, lastScore = null;
+document.getElementById("replay-score").onclick = () => { if (lastScore) { playNotes(lastScore.notes, lastScore.bpm); setStatus("▶️ 重播轉譜中"); } };
 document.getElementById("sing2score").onclick = async () => {
   const key = liveKey();
   if (!key) { setStatus("先填 Gemini key（⚙️ 設定）"); openSettings(); return; }
@@ -426,6 +427,7 @@ document.getElementById("sing2score").onclick = async () => {
       const text = (data.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("");
       const score = JSON.parse(text);
       if (!score.notes?.length) throw new Error("沒聽出音符，唱大聲一點再試");
+      lastScore = score; document.getElementById("replay-score").style.display = "";
       playNotes(score.notes, score.bpm);
       setStatus(`🎼 轉譜完成，鋼琴播放中（${score.notes.length} 個音）`);
       addMsg("ai", `🎼 你唱的旋律轉成鋼琴了（${score.notes.length} 個音），聽聽看像不像。`);
