@@ -752,7 +752,7 @@ async function refreshVai() {
     vaiAccounts = accounts;
     $('vai-list').innerHTML = accounts.map((a) =>
       `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
-        <span data-open-user="${esc(a.name)}" style="cursor:pointer">${esc(a.avatar || '😊')} ${esc(a.displayName)} @${esc(a.name)}</span>
+        <span data-open-user="${esc(a.name)}" style="cursor:pointer">${esc(a.avatar || '😊')} ${esc(a.displayName)} @${esc(a.name)} ${a.aiPublic ? '🌐公開' : '🔒私有'}</span>
         <span><button class="ghost" data-vai-edit="${a.id}">編輯</button>
         <button class="ghost" data-vai-del="${a.id}">刪除</button></span></div>`).join('') || '<div class="tagline">還沒有虛擬 AI 帳號</div>';
   } catch {}
@@ -768,7 +768,7 @@ $('vai-list').addEventListener('click', async (ev) => {
     $('vai-gender').value = a.gender || ''; $('vai-avatar').value = a.avatar || '';
     $('vai-city').value = a.city || ''; $('vai-job').value = a.job || '';
     $('vai-interests').value = a.interests || ''; $('vai-bio').value = a.bio || '';
-    $('vai-persona').value = a.persona || ''; $('vai-prompt').value = a.aiPrompt || '';
+    $('vai-persona').value = a.persona || ''; $('vai-prompt').value = a.aiPrompt || ''; $('vai-public').value = a.aiPublic ? '1' : '0';
     $('vai-create').textContent = '儲存編輯';
     $('vai-msg').textContent = `編輯中：@${a.name}（帳號不能改，改完按儲存編輯）`;
     $('vai-name').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -786,7 +786,7 @@ $('vai-create').addEventListener('click', async () => {
       name: $('vai-name').value, displayName: $('vai-display').value, age: Number($('vai-age').value),
       gender: $('vai-gender').value, avatar: $('vai-avatar').value, city: $('vai-city').value,
       job: $('vai-job').value, interests: $('vai-interests').value, bio: $('vai-bio').value,
-      persona: $('vai-persona').value, aiPrompt: $('vai-prompt').value }) });
+      persona: $('vai-persona').value, aiPrompt: $('vai-prompt').value, public: $('vai-public').value === '1' }) });
     $('vai-msg').textContent = vaiEditId ? '已儲存編輯' : '已創建，他會開始發文、回私訊';
     vaiEditId = null; $('vai-name').disabled = false; $('vai-name').value = '';
     $('vai-create').textContent = '創建虛擬 AI 帳號';
