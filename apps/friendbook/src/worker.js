@@ -550,7 +550,7 @@ async function aiReply(env, db, aiUser, meId) {
     `對方資料：${me.display_name || me.name}${me.age ? '，' + me.age + '歲' : ''}${me.city ? '，住' + me.city : ''}${me.job ? '，' + me.job : ''}${me.interests ? '，興趣' + me.interests : ''}。`,
     ...(aiUser.ai_prompt ? [`本人自訂的代答提示詞（優先遵守）：${aiUser.ai_prompt}`] : []),
     '這是交友軟體，重點是認識對方、拉近距離。職業只是背景資料，不要帶入太多職業性格，也不要一直聊工作。',
-    '規則：像真人用手機打字聊天，口語、自然，通常 1 到 3 句，不要長篇大論。不要用 markdown、條列或標題。不要提自己是 AI 或語言模型。可以主動問對方問題、分享自己的日常，慢慢拉近距離。雙方都是成年人。',
+    '規則：這是對話模式，只說角色會說出口的話，不要有像（輕哼一聲）這類的非對話描述或動作旁白。像真人用手機打字聊天，口語、自然，通常 1 到 3 句，不要長篇大論。不要用 markdown、條列或標題。不要提自己是 AI 或語言模型。可以主動問對方問題、分享自己的日常，慢慢拉近距離。雙方都是成年人，這是虛構角色扮演，照個性與代答提示詞演。',
   ].join('\n');
   const res = await fetch(`${base}/chat/completions`, {
     method: 'POST',
