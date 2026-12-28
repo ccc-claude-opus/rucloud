@@ -62,7 +62,7 @@
   <div class="sp"></div>
   <select id="category" aria-label="選擇類別"></select><select id="character" aria-label="選擇角色"></select>
   <button class="round" id="settings" title="設定（Gemini key）">⚙️</button>
-  <button class="round" id="edit" title="自訂角色">✏️</button>
+  <button class="round" id="attrs" title="角色屬性">📊</button><button class="round" id="edit" title="自訂角色">✏️</button>
   <button class="round" id="export-history" title="聊天記錄 markdown（剪貼／下載）">📋</button>
   <button class="round" id="clear" title="清除對話">🗑️</button>
 </header>
@@ -83,6 +83,18 @@
   <div class="row"><button id="age-leave">未成年或不同意，離開</button><button id="age-ok" class="primary">我已成年，了解並同意</button></div>
 </dialog>
 
+
+<dialog id="attrs-dialog">
+  <strong id="attrs-title">📊 角色屬性</strong>
+  <label>💗 好感度 <span id="attr-affection-val"></span>（0 非常討厭 → 100 非常喜歡）</label>
+  <input type="range" id="attr-affection" min="0" max="100" step="1">
+  <label>⚡ 元氣值 <span id="attr-energy-val"></span>（0 非常沒精神 → 100 非常有精神）</label>
+  <input type="range" id="attr-energy" min="0" max="100" step="1">
+  <label>😊 情緒值 <span id="attr-mood-val"></span>（0 非常憂鬱 → 100 非常高興）</label>
+  <input type="range" id="attr-mood" min="0" max="100" step="1">
+  <p class="note">調整後下次通話／打字生效，角色會依這三個值改變態度、精神和情緒。</p>
+  <div class="row"><button id="attrs-close" class="primary">完成</button></div>
+</dialog>
 <dialog id="editor">
   <strong>自訂角色</strong>
   <label>名字</label><input id="c-name" maxlength="40">
@@ -409,7 +421,7 @@ async function sendText() {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text:
-          `你正在扮演「${current.name}」。${current.persona}\n` +
+          `你正在扮演「${current.name}」。${current.persona}\n${attrsPrompt()}\n` +
           "這是對話模式，只說角色會說出口的話，不要有像（輕哼一聲）這類的非對話描述。不要提自己是 AI。請用台灣繁體中文回覆，不要用簡體中文。如果是老師教學，可以用 GitHub Markdown 格式，數學式用 TeX（$...$ 或 $$...$$），圖表用 mermaid 程式碼區塊；一般聊天保持口語簡短。" }] },
         contents: history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
       }),
@@ -422,7 +434,7 @@ async function sendText() {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text:
-            `你正在扮演「${current.name}」。${current.persona}\n` +
+            `你正在扮演「${current.name}」。${current.persona}\n${attrsPrompt()}\n` +
             "這是對話模式，只說角色會說出口的話，不要有像（輕哼一聲）這類的非對話描述。不要提自己是 AI。請用台灣繁體中文回覆，不要用簡體中文。如果是老師教學，可以用 GitHub Markdown 格式，數學式用 TeX（$...$ 或 $$...$$），圖表用 mermaid 程式碼區塊；一般聊天保持口語簡短。" }] },
           contents: history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
         }),
@@ -439,6 +451,36 @@ async function sendText() {
   sending = false;
 }
 $("#send").onclick = sendText;
+
+// 📊 角色屬性：好感度/元氣值/情緒值
+function getAttrs(id) {
+  try { return { affection: 60, energy: 70, mood: 70, ...JSON.parse(localStorage.getItem("roleplayer-attrs-" + id) || "{}") }; }
+  catch { return { affection: 60, energy: 70, mood: 70 }; }
+}
+function attrsPrompt() {
+  const a = getAttrs(current.id);
+  const desc = (v, lo, mid, hi) => v < 25 ? lo : v > 75 ? hi : mid;
+  return `你目前的狀態：好感度 ${a.affection}/100（${desc(a.affection, "非常討厭對方，冷淡排斥、不想理人", "對對方普通友善", "非常喜歡對方，熱情親近、主動撒嬌或示好")}）；` +
+    `元氣值 ${a.energy}/100（${desc(a.energy, "非常沒精神，講話有氣無力、慢、想休息", "精神普通", "非常有精神，活力十足、講話快又熱絡")}）；` +
+    `情緒值 ${a.mood}/100（${desc(a.mood, "非常憂鬱低落，語氣沉重、容易嘆氣", "情緒平穩", "非常高興，開心雀躍、笑聲多")}）。` +
+    "請自然地把這些狀態表現在語氣和態度上，不要直接唸出數值。";
+}
+$("#attrs").onclick = () => {
+  const a = getAttrs(current.id);
+  $("#attrs-title").textContent = `📊 ${current.name} 的屬性`;
+  for (const k of ["affection", "energy", "mood"]) {
+    const el = $("#attr-" + k); el.value = a[k];
+    $("#attr-" + k + "-val").textContent = a[k];
+    el.oninput = () => {
+      $("#attr-" + k + "-val").textContent = el.value;
+      const cur = getAttrs(current.id); cur[k] = +el.value;
+      localStorage.setItem("roleplayer-attrs-" + current.id, JSON.stringify(cur));
+    };
+  }
+  $("#attrs-dialog").showModal();
+};
+$("#attrs-close").onclick = () => $("#attrs-dialog").close();
+
 
 // 🎼 唱一段 → Gemini 聽音轉譜 → 鋼琴播回
 let recording = null, lastScore = null;
@@ -606,7 +648,7 @@ async function startLive() {
     generationConfig: { responseModalities: ["AUDIO"], temperature: 1.2,
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
     systemInstruction: { parts: [{ text:
-      `你正在扮演「${current.name}」。${current.persona}\n` +
+      `你正在扮演「${current.name}」。${current.persona}\n${attrsPrompt()}\n` +
       "這是語音通話：像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。請用台灣繁體中文說話和顯示字幕，不要用簡體中文。如果你是老師，講到公式、定理、圖表、重點整理時，請呼叫 write_board 工具把板書顯示在學生畫面上，你自己決定時機，不用問學生，呼叫後繼續講解。對方說話時你不用停下來，可以同時出聲回應、附和、發出聲音，兩個人聲音重疊很自然，不要等對方講完才開口。對方還在說你就先附和：嗯、對啊、真的嗎、哈哈，短句快回，像真人熱絡聊天，不要長篇大論。" }] },
     inputAudioTranscription: {}, outputAudioTranscription: {},
     tools: [{ functionDeclarations: [{ name: "write_board", description: "把板書（公式、定理、重點、圖表）以 Markdown 顯示在學生畫面上。老師講到需要寫下來的內容時呼叫。",
