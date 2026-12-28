@@ -417,13 +417,13 @@ async function startLive() {
   const btn = $("#live-call"); btn.textContent = "🔴"; btn.classList.add("on"); btn.title = "掛斷";
   ws.onopen = () => ws.send(JSON.stringify({ setup: {
     model: "models/" + model,
-    generationConfig: { responseModalities: ["AUDIO"],
+    generationConfig: { responseModalities: ["AUDIO"], temperature: 1.2,
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
     systemInstruction: { parts: [{ text:
       `你正在扮演「${current.name}」。${current.persona}\n` +
-      "這是語音通話：像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。請用台灣繁體中文說話和顯示字幕，不要用簡體中文。對方說話時你不用停下來，可以同時出聲回應、附和、發出聲音，兩個人聲音重疊很自然，不要等對方講完才開口。" }] },
+      "這是語音通話：像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。請用台灣繁體中文說話和顯示字幕，不要用簡體中文。對方說話時你不用停下來，可以同時出聲回應、附和、發出聲音，兩個人聲音重疊很自然，不要等對方講完才開口。對方還在說你就先附和：嗯、對啊、真的嗎、哈哈，短句快回，像真人熱絡聊天，不要長篇大論。" }] },
     inputAudioTranscription: {}, outputAudioTranscription: {},
-    realtimeInputConfig: { activityHandling: "NO_INTERRUPTION", automaticActivityDetection: { silenceDurationMs: 250, prefixPaddingMs: 100 } },
+    realtimeInputConfig: { activityHandling: "NO_INTERRUPTION", automaticActivityDetection: { silenceDurationMs: 150, prefixPaddingMs: 100, startOfSpeechSensitivity: "START_SENSITIVITY_HIGH", endOfSpeechSensitivity: "END_SENSITIVITY_HIGH" } },
   } }));
   ws.onmessage = async (ev) => {
     let msg;
@@ -433,7 +433,7 @@ async function startLive() {
       setStatus(`📞 通話中：${current.name}（回音消除:${ts.echoCancellation} 降噪:${ts.noiseSuppression}；按 🔴 掛斷）`);
 
       const src = ctx.createMediaStreamSource(stream);
-      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      const proc = ctx.createScriptProcessor(1024, 1, 1);
       live.proc = proc;
       proc.onaudioprocess = (e) => {
         if (!live || ws.readyState !== 1) return;
