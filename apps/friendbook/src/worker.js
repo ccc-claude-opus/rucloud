@@ -566,6 +566,19 @@ async function aiReply(env, db, aiUser, meId) {
   return String(data.choices?.[0]?.message?.content || '').trim().slice(0, 2000) || null;
 }
 
+
+async function dmTranscript(request, db, meId, otherId) {
+  return handle(async () => {
+    const { mine, text } = await readJson(request);
+    const body = String(text || '').trim().slice(0, 2000);
+    if (!body) return json({ ok: false });
+    const from = mine ? meId : otherId;
+    const to = mine ? otherId : meId;
+    await db.prepare('INSERT INTO messages (from_id, to_id, text, read) VALUES (?, ?, ?, 1)').bind(from, to, body).run();
+    return json({ ok: true });
+  });
+}
+
 async function dmLivePrompt(db, meId, otherId) {
   return handle(async () => {
     const me = await db.prepare('SELECT name, premium FROM users WHERE id = ?').bind(meId).first();
@@ -1261,6 +1274,8 @@ export default {
     const dm = p.match(/^\/api\/dm\/(\d+)$/);
     if (dm && request.method === 'GET') return dmThread(db, userId, Number(dm[1]));
     if (dm && request.method === 'POST') return dmSend(request, env, db, userId, Number(dm[1]));
+    const dmTr = p.match(/^\/api\/dm\/(\d+)\/transcript$/);
+    if (dmTr && request.method === 'POST') return dmTranscript(request, db, userId, Number(dmTr[1]));
     const dmLive = p.match(/^\/api\/dm\/(\d+)\/live-prompt$/);
     if (dmLive && request.method === 'GET') return dmLivePrompt(db, userId, Number(dmLive[1]));
     const dmExp = p.match(/^\/api\/dm\/(\d+)\/export\.md$/);

@@ -919,7 +919,11 @@ async function startLiveCall() {
       liveCall.sources.add(src);
       src.onended = () => liveCall?.sources.delete(src);
     }
-    if (sc.turnComplete) { liveCall.inText = ''; liveCall.outText = ''; liveCall.inEl = null; liveCall.outEl = null; }
+    if (sc.turnComplete) {
+      const save = (mine, text) => { const t = s2t(text).trim(); if (t) api(`/api/dm/${dmOther.id}/transcript`, { method: 'POST', body: JSON.stringify({ mine, text: t }) }).catch(() => {}); };
+      save(true, liveCall.inText); save(false, liveCall.outText);
+      liveCall.inText = ''; liveCall.outText = ''; liveCall.inEl = null; liveCall.outEl = null;
+    }
   };
   ws.onerror = () => { $('dm-status').textContent = '📞 連線錯誤（key 或模型名稱可能不對）'; };
   ws.onclose = () => { if (liveCall) { $('dm-status').textContent = '📞 通話結束'; stopLiveCall(false); } };
