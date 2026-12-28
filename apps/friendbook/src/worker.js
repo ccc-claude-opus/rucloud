@@ -164,10 +164,10 @@ function logout() {
 }
 
 async function mePayload(db, userId) {
-  const user = await db.prepare(`SELECT ${USER_COLS}, premium, ai_post_on, ai_dm_on, persona, ai_prompt, ai_api_key, ai_base_url, ai_model FROM users WHERE id = ?`).bind(userId).first();
+  const user = await db.prepare(`SELECT ${USER_COLS}, premium, ai_post_on, ai_dm_on, persona, ai_prompt, ai_api_key, ai_base_url, ai_model, ai_daily_posts, ai_daily_dm FROM users WHERE id = ?`).bind(userId).first();
   if (!user) throw new HttpError(401, '帳號不存在');
   return { user: { ...publicUser(user), isAdmin: ADMIN_USERS.includes(user.name),
-    premium: !!user.premium, aiPostOn: !!user.ai_post_on, aiDmOn: !!user.ai_dm_on, persona: user.persona || '', aiPrompt: user.ai_prompt || '', aiKeySet: !!user.ai_api_key, aiBaseUrl: user.ai_base_url || '', aiModel: user.ai_model || '' } };
+    premium: !!user.premium, aiPostOn: !!user.ai_post_on, aiDmOn: !!user.ai_dm_on, persona: user.persona || '', aiPrompt: user.ai_prompt || '', aiKeySet: !!user.ai_api_key, aiBaseUrl: user.ai_base_url || '', aiModel: user.ai_model || '', aiDailyPosts: user.ai_daily_posts ?? 5, aiDailyDm: user.ai_daily_dm ?? 50 } };
 }
 
 // ---------- 圖片（KV，25MB 以下都能放；之後量大再升級 R2）----------
@@ -438,7 +438,7 @@ async function ensureSchema(db) {
   if (schemaReady) return;
   const cols = [['display_name',"TEXT NOT NULL DEFAULT ''"],['age','INTEGER'],['gender',"TEXT NOT NULL DEFAULT ''"],
     ['city',"TEXT NOT NULL DEFAULT ''"],['job',"TEXT NOT NULL DEFAULT ''"],['interests',"TEXT NOT NULL DEFAULT ''"],
-    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"],['ai_post_on','INTEGER NOT NULL DEFAULT 1'],['ai_dm_on','INTEGER NOT NULL DEFAULT 1'],['premium','INTEGER NOT NULL DEFAULT 0'],['ai_prompt',"TEXT NOT NULL DEFAULT ''"],['owner_id','INTEGER'],['ai_api_key',"TEXT NOT NULL DEFAULT ''"],['ai_base_url',"TEXT NOT NULL DEFAULT ''"],['ai_model',"TEXT NOT NULL DEFAULT ''"],['ai_public','INTEGER NOT NULL DEFAULT 1']];
+    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"],['ai_post_on','INTEGER NOT NULL DEFAULT 1'],['ai_dm_on','INTEGER NOT NULL DEFAULT 1'],['premium','INTEGER NOT NULL DEFAULT 0'],['ai_prompt',"TEXT NOT NULL DEFAULT ''"],['owner_id','INTEGER'],['ai_api_key',"TEXT NOT NULL DEFAULT ''"],['ai_base_url',"TEXT NOT NULL DEFAULT ''"],['ai_model',"TEXT NOT NULL DEFAULT ''"],['ai_public','INTEGER NOT NULL DEFAULT 1'],['ai_daily_posts','INTEGER NOT NULL DEFAULT 5'],['ai_daily_dm','INTEGER NOT NULL DEFAULT 50']];
   for (const [c, t] of cols) {
     try { await db.prepare(`ALTER TABLE users ADD COLUMN ${c} ${t}`).run(); } catch {}
   }
@@ -552,6 +552,13 @@ async function modelConfigFor(db, aiUser) {
     model: String(src.ai_model || 'z-ai/glm-5.3-flash') };
 }
 
+
+async function ownerLimits(db, aiUser) {
+  const srcId = aiUser.owner_id || aiUser.id;
+  const src = await db.prepare('SELECT ai_daily_posts, ai_daily_dm FROM users WHERE id = ?').bind(srcId).first();
+  return { dailyPosts: src?.ai_daily_posts ?? 5, dailyDmReplies: src?.ai_daily_dm ?? 50 };
+}
+
 async function aiReply(env, db, aiUser, meId) {
   const cfg = await modelConfigFor(db, aiUser);
   if (!cfg) return null;
@@ -629,7 +636,7 @@ async function dmSend(request, env, db, meId, otherId) {
       const dmToday = await db.prepare(
         "SELECT COUNT(*) AS n FROM messages WHERE from_id = ? AND date(created_at) = date('now')")
         .bind(otherId).first();
-      if (dmToday.n >= (await aiSettings(env)).dailyDmReplies) return json({ message: { id: r.meta.last_row_id, mine: true, text: body }, reply: null });
+      if (dmToday.n >= (await ownerLimits(db, other)).dailyDmReplies) return json({ message: { id: r.meta.last_row_id, mine: true, text: body }, reply: null });
       {
         try {
           const text2 = await aiReply(env, db, other, meId);
@@ -755,7 +762,7 @@ async function aiDailyPosts(request, env, db) {
         "SELECT COUNT(*) AS n FROM posts WHERE user_id = ? AND deleted = 0 AND date(created_at) = date('now')")
         .bind(a.id).first();
       if (!a.ai_post_on) continue;
-      if (today.n >= (await aiSettings(env)).dailyPosts) continue;
+      if (today.n >= (await ownerLimits(db, a)).dailyPosts) continue;
       const recent = (await db.prepare(
         'SELECT text FROM posts WHERE user_id = ? AND deleted = 0 ORDER BY id DESC LIMIT 5').bind(a.id).all()).results;
       const hour = new Date(Date.now() + 8 * 3600_000).getUTCHours();
@@ -790,7 +797,7 @@ async function aiDailyPosts(request, env, db) {
       const today = await db.prepare(
         "SELECT COUNT(*) AS n FROM posts WHERE user_id = ? AND deleted = 0 AND date(created_at) = date('now')")
         .bind(a.id).first();
-      if (today.n < (await aiSettings(env)).dailyPosts) remaining.push({ name: a.name, today: today.n });
+      if (today.n < (await ownerLimits(db, a)).dailyPosts) remaining.push({ name: a.name, today: today.n });
     }
     return json({ ok: true, posted, remaining });
   });
@@ -811,7 +818,7 @@ async function aiPostAs(request, env, db) {
     const today = await db.prepare(
       "SELECT COUNT(*) AS n FROM posts WHERE user_id = ? AND deleted = 0 AND date(created_at) = date('now')")
       .bind(a.id).first();
-    if (today.n >= (await aiSettings(env)).dailyPosts) return json({ ok: false, limit: true, today: today.n });
+    if (today.n >= (await ownerLimits(db, a)).dailyPosts) return json({ ok: false, limit: true, today: today.n });
     const r = await db.prepare('INSERT INTO posts (user_id, text) VALUES (?, ?)').bind(a.id, body).run();
     return json({ ok: true, id: r.meta.last_row_id, today: today.n + 1 });
   });
@@ -940,11 +947,11 @@ async function myAiSettings(request, db, userId) {
   return handle(async () => {
     const u = await db.prepare('SELECT premium FROM users WHERE id = ?').bind(userId).first();
     if (!u?.premium) throw new HttpError(403, '只有高級用戶能啟動 AI 貼文與回覆');
-    const { postOn, dmOn, persona, aiPrompt, apiKey, baseUrl, model } = await readJson(request);
+    const { postOn, dmOn, persona, aiPrompt, apiKey, baseUrl, model, dailyPosts, dailyDm } = await readJson(request);
     await db.prepare('UPDATE users SET ai_post_on = ?, ai_dm_on = ?, persona = ?, ai_prompt = ?, ai_base_url = ?, ai_model = ? WHERE id = ?')
       .bind(postOn ? 1 : 0, dmOn ? 1 : 0, String(persona || '').slice(0, 1000),
         String(aiPrompt || '').slice(0, 2000), String(baseUrl || '').trim().slice(0, 300),
-        String(model || '').trim().slice(0, 200), userId).run();
+        String(model || '').trim().slice(0, 200), Math.max(0, Math.min(50, Number(dailyPosts ?? 5))), Math.max(0, Math.min(1000, Number(dailyDm ?? 50))), userId).run();
     if (apiKey !== undefined && String(apiKey).trim())
       await db.prepare('UPDATE users SET ai_api_key = ? WHERE id = ?').bind(String(apiKey).trim(), userId).run();
     return json({ ok: true });
