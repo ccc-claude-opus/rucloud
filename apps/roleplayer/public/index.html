@@ -264,6 +264,16 @@ const BUILTIN = [
   { id:"ai-landlord", category:"生活", emoji:"🔑", name:"AI 房東", opening:"", persona:"", voice:"Puck" },
   { id:"ai-shopkeeper", category:"生活", emoji:"🏪", name:"AI 店員", opening:"", persona:"" },
   { id:"ai-stranger", category:"生活", emoji:"🚶", name:"AI 路人", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-president", category:"政治", emoji:"🏛️", name:"AI 總統", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-premier", category:"政治", emoji:"🎩", name:"AI 行政院長", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-legislator-m", category:"政治", emoji:"🗳️", name:"AI 男立委", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-legislator-f", category:"政治", emoji:"📣", name:"AI 女立委", opening:"", persona:"" },
+  { id:"ai-councilor", category:"政治", emoji:"🏙️", name:"AI 議員", opening:"", persona:"" },
+  { id:"ai-mayor", category:"政治", emoji:"🌆", name:"AI 市長", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-minister", category:"政治", emoji:"📜", name:"AI 部長", opening:"", persona:"" },
+  { id:"ai-candidate", category:"政治", emoji:"🎤", name:"AI 候選人", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-spokesperson", category:"政治", emoji:"📰", name:"AI 發言人", opening:"", persona:"" },
+  { id:"ai-voter", category:"政治", emoji:"🙋", name:"AI 選民", opening:"", persona:"" },
 ];
 const $ = (s) => document.querySelector(s);
 const chatEl = $("#chat"), statusEl = $("#status");
@@ -338,7 +348,7 @@ async function greetFirst() {
     history.push({ role: "assistant", content: reply }); saveHistory();
   } catch {}
 }
-const CATS = [["男女", c => !c.category || c.category === "男女"], ["老師", c => c.category === "老師"], ["專家", c => c.category === "專家"], ["家人", c => c.category === "家人"], ["公司", c => c.category === "公司"], ["生活", c => c.category === "生活"], ["自訂", c => c.category === "自訂"]];
+const CATS = [["男女", c => !c.category || c.category === "男女"], ["老師", c => c.category === "老師"], ["專家", c => c.category === "專家"], ["家人", c => c.category === "家人"], ["公司", c => c.category === "公司"], ["生活", c => c.category === "生活"], ["政治", c => c.category === "政治"], ["自訂", c => c.category === "自訂"]];
 function catOf(c) { return (CATS.find(([, f]) => f(c)) || CATS[0])[0]; }
 function renderCharacters() {
   const catSel = $("#category"), sel = $("#character");
@@ -652,7 +662,7 @@ const AVATARS = {
   "ai-wife": "avatar-girlfriend", "ai-girlfriend": "avatar-girlfriend",
   "ai-husband": "avatar-husband", "ai-boyfriend": "avatar-husband",
   "ai-ambiguous-gf": "avatar-girlfriend", "ai-crush-gf": "avatar-girlfriend", "ai-mistress": "avatar-girlfriend", "ai-fwb-f": "avatar-girlfriend",
-  "ai-math-teacher": "avatar-husband", "ai-history-teacher": "avatar-husband", "ai-physics-teacher": "avatar-husband", "ai-geography-teacher": "avatar-husband", "ai-law-expert": "avatar-husband", "ai-finance-expert": "avatar-husband", "ai-fitness-expert": "avatar-husband", "ai-tech-expert": "avatar-husband", "ai-father": "avatar-husband", "ai-grandfather": "avatar-husband", "ai-elder-brother": "avatar-husband", "ai-younger-brother": "avatar-husband", "ai-uncle": "avatar-husband", "ai-boss": "avatar-husband", "ai-colleague-m": "avatar-husband", "ai-subordinate-m": "avatar-husband", "ai-client": "avatar-husband", "ai-ceo": "avatar-husband", "ai-classmate-m": "avatar-husband", "ai-neighbor-m": "avatar-husband", "ai-friend-m": "avatar-husband", "ai-landlord": "avatar-husband", "ai-stranger": "avatar-husband", "ai-singing-teacher": "avatar-girlfriend", "ai-ex-wife": "avatar-girlfriend", "ai-ex-husband": "avatar-husband",
+  "ai-math-teacher": "avatar-husband", "ai-history-teacher": "avatar-husband", "ai-physics-teacher": "avatar-husband", "ai-geography-teacher": "avatar-husband", "ai-law-expert": "avatar-husband", "ai-finance-expert": "avatar-husband", "ai-fitness-expert": "avatar-husband", "ai-tech-expert": "avatar-husband", "ai-father": "avatar-husband", "ai-grandfather": "avatar-husband", "ai-elder-brother": "avatar-husband", "ai-younger-brother": "avatar-husband", "ai-uncle": "avatar-husband", "ai-boss": "avatar-husband", "ai-colleague-m": "avatar-husband", "ai-subordinate-m": "avatar-husband", "ai-client": "avatar-husband", "ai-ceo": "avatar-husband", "ai-classmate-m": "avatar-husband", "ai-neighbor-m": "avatar-husband", "ai-friend-m": "avatar-husband", "ai-landlord": "avatar-husband", "ai-stranger": "avatar-husband", "ai-president": "avatar-husband", "ai-premier": "avatar-husband", "ai-legislator-m": "avatar-husband", "ai-mayor": "avatar-husband", "ai-candidate": "avatar-husband", "ai-singing-teacher": "avatar-girlfriend", "ai-ex-wife": "avatar-girlfriend", "ai-ex-husband": "avatar-husband",
   "ai-normal-gf": "avatar-girlfriend", "ai-normal-bf": "avatar-husband",
   "ai-ambiguous-bf": "avatar-husband", "ai-crush-bf": "avatar-husband", "ai-lover": "avatar-husband", "ai-fwb-m": "avatar-husband",
 };
