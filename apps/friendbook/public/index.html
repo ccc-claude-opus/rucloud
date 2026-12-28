@@ -109,14 +109,15 @@
       <button class="ghost close-x" id="dm-close">✕ 關閉</button>
       <div id="dm-head"></div>
       <div id="dm-thread"></div>
-      <div class="comment-row">
-        <div id="dm-photo-wrap" title="點一下隱藏/顯示"><video id="dm-photo" src="./avatar-girlfriend.mp4" poster="./avatar-girlfriend.jpg" autoplay loop muted playsinline></video></div>
-        <button class="ghost" id="dm-photo-toggle" title="顯示/隱藏影片">✕</button>
-        <label title="關閉回音消除，讓 AI 聽到喇叭/影片聲音" style="display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px"><input type="checkbox" id="live-no-echo" style="width:auto">🎤</label>
-        <span id="dm-mic-meter" style="font-size:11px;color:#888;min-width:90px"></span>
-        <button class="ghost" id="dm-live" title="即時通話 Gemini Live（聲音對聲音，需自己的 Gemini key）">📞</button>
+      <div class="comment-row dm-composer">
+        <div id="dm-photo-wrap" title="點一下隱藏/顯示"><video id="dm-photo" src="./avatar-girlfriend.mp4" poster="./avatar-girlfriend.jpg" autoplay loop muted playsinline></video><div id="dm-mouth"></div><div id="dm-photo-icon">🖼️</div></div>
         <input id="dm-input" placeholder="傳訊息…">
-        <button class="primary" id="dm-send">送出</button>
+        <div id="dm-mic-row">
+          <label title="關閉回音消除，讓 AI 聽到喇叭/影片聲音" style="display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px"><input type="checkbox" id="live-no-echo" style="width:auto">🎤</label>
+          <span id="dm-mic-meter"></span>
+          <button class="primary" id="dm-send">送出</button>
+          <button class="ghost" id="dm-live" title="即時通話 Gemini Live（聲音對聲音，需自己的 Gemini key）">📞</button>
+        </div>
       </div>
       <div id="dm-status" class="person-meta"></div>
     </div>

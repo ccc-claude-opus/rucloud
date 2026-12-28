@@ -557,16 +557,13 @@ function updateDmAvatar(other) {
 }
 function applyDmPhotoVis() {
   const show = localStorage.getItem('friendbook-photo-show') !== '0';
-  $('dm-photo-wrap').style.display = show ? '' : 'none';
-  $('dm-photo-toggle').textContent = show ? '✕' : '🖼️';
+  $('dm-photo').style.display = show ? '' : 'none';
+  $('dm-mouth').style.display = show ? '' : 'none';
+  $('dm-photo-icon').style.display = show ? 'none' : 'flex';
 }
-$('dm-photo-toggle').addEventListener('click', () => {
+$('dm-photo-wrap').addEventListener('click', () => {
   const show = localStorage.getItem('friendbook-photo-show') !== '0';
   localStorage.setItem('friendbook-photo-show', show ? '0' : '1');
-  applyDmPhotoVis();
-});
-$('dm-photo-wrap').addEventListener('click', () => {
-  localStorage.setItem('friendbook-photo-show', '0');
   applyDmPhotoVis();
 });
 
@@ -921,7 +918,13 @@ async function startLiveCall() {
       const ch = buf.getChannelData(0);
       for (let i = 0; i < i16.length; i++) ch[i] = i16[i] / 0x8000;
       const src = ctx.createBufferSource();
-      src.buffer = buf; src.connect(ctx.destination);
+      src.buffer = buf;
+      if (!liveCall.analyser) {
+        liveCall.analyser = ctx.createAnalyser(); liveCall.analyser.fftSize = 512;
+        liveCall.analyser.connect(ctx.destination);
+        animateDmMouth();
+      }
+      src.connect(liveCall.analyser);
       liveCall.playAt = Math.max(liveCall.playAt, ctx.currentTime + 0.02);
       src.start(liveCall.playAt);
       liveCall.playAt += buf.duration;
@@ -936,6 +939,23 @@ async function startLiveCall() {
   };
   ws.onerror = () => { $('dm-status').textContent = '📞 連線錯誤（key 或模型名稱可能不對）'; };
   ws.onclose = () => { if (liveCall) { $('dm-status').textContent = '📞 通話結束'; stopLiveCall(false); } };
+}
+// 嘴型動畫：用通話播放音量驅動頭像嘴巴開合（與 roleplayer 相同做法）
+function animateDmMouth() {
+  const mouth = $('dm-mouth');
+  const data = new Uint8Array(liveCall.analyser.frequencyBinCount);
+  let smooth = 0;
+  (function frame() {
+    if (!liveCall?.analyser) { mouth.style.opacity = 0; return; }
+    liveCall.analyser.getByteTimeDomainData(data);
+    let sum = 0;
+    for (const v of data) { const d = (v - 128) / 128; sum += d * d; }
+    const rms = Math.sqrt(sum / data.length);
+    smooth = smooth * 0.55 + Math.min(1, rms * 4.5) * 0.45;
+    mouth.style.transform = `translate(-50%,-50%) scaleY(${(0.25 + smooth * 2.6).toFixed(2)}) scaleX(${(1 - smooth * 0.18).toFixed(2)})`;
+    mouth.style.opacity = Math.min(0.92, smooth * 3.2).toFixed(2);
+    requestAnimationFrame(frame);
+  })();
 }
 function stopLiveCall(closeWs = true) {
   if (!liveCall) return;

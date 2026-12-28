@@ -225,7 +225,7 @@ input, textarea { font: inherit; }
 
 .dm-msg .yt-embed { min-width: min(420px, 70vw); margin: 4px 0; }
 .dm-msg p { margin: 0; }
-#dm-photo-wrap { width:44px; height:78px; border-radius:10px; overflow:hidden; flex:none; box-shadow:0 2px 8px #0003; cursor:pointer; align-self:center; }
+#dm-photo-wrap { position:relative; width:44px; height:78px; border-radius:10px; overflow:hidden; flex:none; box-shadow:0 2px 8px #0003; cursor:pointer; align-self:center; grid-row:1/3; }
 #dm-photo { width:100%; height:100%; object-fit:fill; display:block; }
 #dm-modal .comment-row { align-items:center; }
 #dm-modal .comment-row input, #dm-modal .comment-row button { height:42px; flex:none; }
@@ -234,3 +234,15 @@ input, textarea { font: inherit; }
 #dm-thread { min-height:0; }
 #dm-modal .comment-row { flex:none; margin-top:auto; }
 #dm-status { flex:none; }
+
+/* 私訊輸入區兩列（與 roleplayer 相同）：影片跨兩列，第一列只有打字框，第二列 🎤＋音量條＋送出＋📞 */
+#dm-mouth { position:absolute; left:50%; top:66%; width:16%; height:2.8%;
+  transform:translate(-50%,-50%) scaleY(.25); transform-origin:center;
+  background:radial-gradient(ellipse at center, #571c28 0%, #8a3547 55%, transparent 78%);
+  border-radius:50%; filter:blur(2px); opacity:0; transition:opacity .12s; pointer-events:none; }
+#dm-photo-icon { display:none; position:absolute; inset:0; align-items:center; justify-content:center; font-size:22px; background:#f5f5f5; }
+#dm-modal .dm-composer { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; align-items:center; gap:8px; }
+#dm-input { grid-column:2; width:100%; min-width:0; box-sizing:border-box; }
+#dm-mic-row { grid-column:2; display:flex; align-items:center; gap:8px; min-width:0; }
+#dm-mic-meter { flex:1; min-width:0; overflow:hidden; white-space:nowrap; font-size:11px; color:#888; }
+#live-no-echo { height:auto; }
