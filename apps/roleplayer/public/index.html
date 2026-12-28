@@ -75,6 +75,7 @@
   <input id="text" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off">
   <button id="send" title="送出">➤</button>
   <label title="關閉回音消除，讓 AI 聽到喇叭/影片聲音" style="display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px"><input type="checkbox" id="no-echo" style="width:auto">影片聲</label>
+  <span id="mic-meter" style="font-size:11px;color:#888;min-width:90px"></span>
   <button id="live-call" title="即時通話（Gemini Live，聲音對聲音）">📞</button>
 </footer>
 
@@ -428,7 +429,8 @@ async function startLive() {
     let msg;
     try { msg = JSON.parse(typeof ev.data === "string" ? ev.data : await ev.data.text()); } catch { return; }
     if (msg.setupComplete) {
-      setStatus(`📞 通話中：${current.name}（直接說話，可插話；按 🔴 掛斷）`);
+      const ts = stream.getAudioTracks()[0]?.getSettings() || {};
+      setStatus(`📞 通話中：${current.name}（回音消除:${ts.echoCancellation} 降噪:${ts.noiseSuppression}；按 🔴 掛斷）`);
 
       const src = ctx.createMediaStreamSource(stream);
       const proc = ctx.createScriptProcessor(4096, 1, 1);
@@ -436,6 +438,8 @@ async function startLive() {
       proc.onaudioprocess = (e) => {
         if (!live || ws.readyState !== 1) return;
         const input = e.inputBuffer.getChannelData(0);
+        let peak = 0; for (let i = 0; i < input.length; i += 16) peak = Math.max(peak, Math.abs(input[i]));
+        const meter = document.querySelector('#mic-meter'); if (meter) meter.textContent = '🎤' + '█'.repeat(Math.min(20, Math.round(peak * 40)));
         const ratio = ctx.sampleRate / 16000;
         const out = new Int16Array(Math.floor(input.length / ratio));
         for (let i = 0; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, input[Math.floor(i * ratio)])) * 0x7fff;
