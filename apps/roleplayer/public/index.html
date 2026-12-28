@@ -198,6 +198,7 @@ function renderCharacters() {
   sel.innerHTML = characters.map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("");
   sel.value = current.id;
   $("#avatar").textContent = current.emoji || "✨";
+  if (typeof updateAvatarVideo === "function") updateAvatarVideo();
 
 }
 function switchCharacter(id) {
@@ -346,6 +347,22 @@ $("#text").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) sendText();
 });
 
+
+
+// 每個角色的影片頭像（性別對應）
+const AVATARS = {
+  "ai-wife": "avatar-wife", "ai-husband": "avatar-husband",
+  "ai-girlfriend": "avatar-girlfriend", "ai-boyfriend": "avatar-boyfriend",
+};
+function updateAvatarVideo() {
+  const base = AVATARS[current.id];
+  const wrap = document.getElementById("photo-wrap");
+  const vid = document.getElementById("photo");
+  if (!base) { wrap.style.display = "none"; return; }
+  if (localStorage.getItem("roleplayer-photo-show") !== "0") wrap.style.display = "";
+  const src = "./" + base + ".mp4";
+  if (!vid.src.endsWith(base + ".mp4")) { vid.src = src; vid.poster = "./" + base + ".jpg"; vid.play().catch(() => {}); }
+}
 
 // 頭像顯示/隱藏
 function applyPhotoVis() {
