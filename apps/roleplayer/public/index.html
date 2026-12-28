@@ -607,8 +607,12 @@ async function startLive() {
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
     systemInstruction: { parts: [{ text:
       `你正在扮演「${current.name}」。${current.persona}\n` +
-      "這是語音通話：像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。請用台灣繁體中文說話和顯示字幕，不要用簡體中文。對方說話時你不用停下來，可以同時出聲回應、附和、發出聲音，兩個人聲音重疊很自然，不要等對方講完才開口。對方還在說你就先附和：嗯、對啊、真的嗎、哈哈，短句快回，像真人熱絡聊天，不要長篇大論。" }] },
+      "這是語音通話：像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。請用台灣繁體中文說話和顯示字幕，不要用簡體中文。如果你是老師，講到公式、定理、圖表、重點整理時，請呼叫 write_board 工具把板書顯示在學生畫面上，你自己決定時機，不用問學生，呼叫後繼續講解。對方說話時你不用停下來，可以同時出聲回應、附和、發出聲音，兩個人聲音重疊很自然，不要等對方講完才開口。對方還在說你就先附和：嗯、對啊、真的嗎、哈哈，短句快回，像真人熱絡聊天，不要長篇大論。" }] },
     inputAudioTranscription: {}, outputAudioTranscription: {},
+    tools: [{ functionDeclarations: [{ name: "write_board", description: "把板書（公式、定理、重點、圖表）以 Markdown 顯示在學生畫面上。老師講到需要寫下來的內容時呼叫。",
+      parameters: { type: "OBJECT", properties: { topic: { type: "STRING", description: "板書主題，例如：微積分基本定理公式" },
+        content: { type: "STRING", description: "板書內容，GitHub Markdown，數學式用 TeX $...$ 或 $$...$$，圖表用 mermaid 程式碼區塊" } },
+        required: ["topic", "content"] } }] }],
     realtimeInputConfig: { activityHandling: "NO_INTERRUPTION", automaticActivityDetection: { silenceDurationMs: 150, prefixPaddingMs: 100, startOfSpeechSensitivity: "START_SENSITIVITY_HIGH", endOfSpeechSensitivity: "END_SENSITIVITY_HIGH" } },
   } }));
   ws.onmessage = async (ev) => {
@@ -632,6 +636,16 @@ async function startLive() {
         ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64FromInt16(out), mimeType: "audio/pcm;rate=16000" } } }));
       };
       src.connect(proc); proc.connect(ctx.destination);
+      return;
+    }
+    if (msg.toolCall?.functionCalls) {
+      for (const fc of msg.toolCall.functionCalls) {
+        if (fc.name === "write_board") {
+          addMsg("ai", `📝 **板書：${fc.args?.topic || ""}**\n\n${fc.args?.content || ""}`);
+          history.push({ role: "assistant", content: `📝 板書：${fc.args?.topic || ""}\n${fc.args?.content || ""}` }); saveHistory();
+        }
+        ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: "板書已顯示在學生畫面上" } }] } }));
+      }
       return;
     }
     const sc = msg.serverContent;
