@@ -721,8 +721,8 @@ async function refreshPremiumBox() {
       $('my-persona').value = user.persona || '';
       $('my-ai-prompt').value = user.aiPrompt || '';
       $('my-ai-key').placeholder = user.aiKeySet ? '已設定（留空不改）' : '貼上 key';
-      $('my-ai-base').value = user.aiBaseUrl || '';
-      $('my-ai-model').value = user.aiModel || '';
+      $('my-ai-base').value = user.aiBaseUrl || 'https://integrate.api.nvidia.com/v1';
+      $('my-ai-model').value = user.aiModel || 'z-ai/glm-5.3-flash';
     }
   } catch {}
 }
