@@ -787,6 +787,8 @@ $('export-copy').addEventListener('click', async () => {
 });
 
 // ===== 📞 Gemini Live 即時通話（自己的 Gemini key，瀏覽器直連 Google）=====
+let s2t = (t) => t;
+try { const c = OpenCC.Converter({ from: 'cn', to: 'tw' }); s2t = (t) => c(t); } catch {}
 let liveCall = null;
 function b64FromInt16(i16) {
   const bytes = new Uint8Array(i16.buffer); let bin = "";
@@ -869,12 +871,12 @@ async function startLiveCall() {
     if (sc.inputTranscription?.text) {
       liveCall.inText += sc.inputTranscription.text;
       if (!liveCall.inEl) liveCall.inEl = bubble(true, '');
-      liveCall.inEl.innerHTML = `<p>${esc(liveCall.inText)}</p>`;
+      liveCall.inEl.innerHTML = `<p>${esc(s2t(liveCall.inText))}</p>`;
     }
     if (sc.outputTranscription?.text) {
       liveCall.outText += sc.outputTranscription.text;
       if (!liveCall.outEl) liveCall.outEl = bubble(false, '');
-      liveCall.outEl.innerHTML = `<p>${esc(liveCall.outText)}</p>`;
+      liveCall.outEl.innerHTML = `<p>${esc(s2t(liveCall.outText))}</p>`;
       $('dm-thread').scrollTop = $('dm-thread').scrollHeight;
     }
     for (const part of sc.modelTurn?.parts || []) {

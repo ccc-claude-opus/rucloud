@@ -580,7 +580,7 @@ async function dmLivePrompt(db, meId, otherId) {
     if (canSeePersona && other.persona) lines.push(`個性：${other.persona}`);
     if (canSeePersona && other.ai_prompt) lines.push(`本人自訂的代答提示詞（優先遵守）：${other.ai_prompt}`);
     lines.push('這是交友軟體，重點是認識對方、拉近距離。職業只是背景資料，不要帶入太多職業性格，也不要一直聊工作。');
-    lines.push('這是對話模式，只說角色會說出口的話，不要有像（輕哼一聲）這類的非對話描述或動作旁白。像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。雙方都是成年人，這是虛構角色扮演，照個性與代答提示詞演。');
+    lines.push('這是對話模式，只說角色會說出口的話，不要有像（輕哼一聲）這類的非對話描述或動作旁白。像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。請用台灣繁體中文說話和顯示字幕，不要用簡體中文。雙方都是成年人，這是虛構角色扮演，照個性與代答提示詞演。');
     return json({ prompt: lines.join('\n') });
   });
 }
