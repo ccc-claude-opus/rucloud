@@ -57,6 +57,7 @@
 <header>
   <h1>🎭 roleplayer</h1>
   <div id="photo-wrap" title="點一下隱藏/顯示"><video id="photo" src="./avatar-wife.mp4" poster="./avatar-wife.jpg" autoplay loop muted playsinline></video><div id="mouth-photo"></div></div>
+  <button class="round" id="photo-toggle" title="顯示/隱藏影片">✕</button>
   <div class="sp"></div>
   <select id="character" aria-label="選擇角色"></select>
   <button class="round" id="settings" title="設定（Gemini key）">⚙️</button>
@@ -64,7 +65,6 @@
   <button class="round" id="export-history" title="聊天記錄 markdown（剪貼／下載）">📋</button>
   <button class="round" id="clear" title="清除對話">🗑️</button>
 </header>
-<div id="avatar-bar"><button class="round" id="photo-toggle" title="顯示/隱藏頭像">🖼️</button><div id="avatar" style="display:none">💋</div><div><div id="avatar-name"></div><div id="avatar-state"></div></div></div>
 <div id="chat"></div>
 <div id="status"></div>
 <footer>
@@ -350,7 +350,7 @@ $("#text").addEventListener("keydown", (e) => {
 function applyPhotoVis() {
   const show = localStorage.getItem("roleplayer-photo-show") !== "0";
   document.getElementById("photo-wrap").style.display = show ? "" : "none";
-  document.getElementById("photo-toggle").textContent = show ? "🖼️" : "🚫";
+  document.getElementById("photo-toggle").textContent = show ? "✕" : "🖼️";
 }
 document.getElementById("photo-toggle").onclick = () => {
   const show = localStorage.getItem("roleplayer-photo-show") !== "0";
