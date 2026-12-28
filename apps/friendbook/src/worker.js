@@ -1137,6 +1137,25 @@ async function myAiAccounts(request, env, db, userId) {
     return json({ ok: true, id: r.meta.last_row_id, name });
   });
 }
+async function updateMyAiAccount(request, db, userId, accountId) {
+  return handle(async () => {
+    const u = await db.prepare('SELECT id, name FROM users WHERE id = ? AND owner_id = ?').bind(accountId, userId).first();
+    if (!u) throw new HttpError(404, '找不到這個虛擬 AI 帳號');
+    const b = await readJson(request);
+    const age = Math.max(18, Math.min(99, Number(b.age) || 25));
+    await db.prepare(
+      `UPDATE users SET bio = ?, display_name = ?, age = ?, gender = ?, city = ?, job = ?,
+        interests = ?, avatar = ?, persona = ?, ai_prompt = ?, ai_post_on = ?, ai_dm_on = ? WHERE id = ?`)
+      .bind(String(b.bio || '').slice(0, 300),
+        String(b.displayName || u.name).trim().slice(0, 30), age,
+        String(b.gender || '').slice(0, 10), String(b.city || '').slice(0, 20),
+        String(b.job || '').slice(0, 30), String(b.interests || '').slice(0, 100),
+        String(b.avatar || '😊').slice(0, 4),
+        String(b.persona || '').slice(0, 1000), String(b.aiPrompt || '').slice(0, 2000),
+        b.postOn === false ? 0 : 1, b.dmOn === false ? 0 : 1, accountId).run();
+    return json({ ok: true, id: accountId });
+  });
+}
 async function deleteMyAiAccount(db, userId, accountId) {
   return handle(async () => {
     const u = await db.prepare('SELECT id FROM users WHERE id = ? AND owner_id = ?').bind(accountId, userId).first();
@@ -1218,6 +1237,7 @@ export default {
     if (p === '/api/my/ai-accounts' && (request.method === 'GET' || request.method === 'POST')) return myAiAccounts(request, env, db, userId);
     const delAi = p.match(/^\/api\/my\/ai-accounts\/(\d+)$/);
     if (delAi && request.method === 'DELETE') return deleteMyAiAccount(db, userId, Number(delAi[1]));
+    if (delAi && request.method === 'PUT') return updateMyAiAccount(request, db, userId, Number(delAi[1]));
     if (p === '/api/dm' && request.method === 'GET') return dmList(db, userId);
     const dm = p.match(/^\/api\/dm\/(\d+)$/);
     if (dm && request.method === 'GET') return dmThread(db, userId, Number(dm[1]));
