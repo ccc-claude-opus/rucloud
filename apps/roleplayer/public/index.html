@@ -448,7 +448,7 @@ document.getElementById("sing2score").onclick = async () => {
         const seq = score.notes.map(n => names[n[1] % 12] + (Math.floor(n[1] / 12) - 1)).join(" ");
         live.ws.send(JSON.stringify({ realtimeInput: { text: `（系統訊息：學生剛唱了一段，轉譜結果 ${score.notes.length} 個音，音高依序是 ${seq}，速度 ${score.bpm || 72} BPM。請你以歌唱老師身份講評這段旋律唱得如何，給一個改進重點。）` } }));
       }
-    } catch (e) { setStatus("轉譜失敗：" + e.message); }
+    } catch (e) { setStatus("轉譜失敗：" + e.message); addMsg("ai", "⚠️ 轉譜失敗：" + e.message + "。請再按 🎼 試一次。"); }
   } };
 };
 
