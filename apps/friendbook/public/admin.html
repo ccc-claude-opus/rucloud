@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>friendbook 管理員</title>
+<link rel="stylesheet" href="./style.css">
 <style>
-body{font-family:-apple-system,"Noto Sans TC",sans-serif;margin:0;padding:24px;max-width:640px;margin:0 auto;color:#000}
+body{max-width:640px;margin:0 auto;padding:0 16px 40px}
 h1{font-size:26px;letter-spacing:-.5px} label{display:block;margin:14px 0 4px;color:#555;font-size:14px}
 input,select{width:100%;padding:10px 12px;border:1px solid #000;border-radius:999px;font:inherit;box-sizing:border-box}
 button{background:#000;color:#fff;border:0;border-radius:999px;padding:10px 20px;font-weight:600;cursor:pointer;margin-top:16px}
@@ -13,17 +14,12 @@ button{background:#000;color:#fff;border:0;border-radius:999px;padding:10px 20px
 .card{border:1px solid #eee;border-radius:16px;padding:18px;margin:16px 0}
 .msg{color:#c00;margin-top:10px;min-height:1em}.ok{color:#1a7f4b}
 .muted{color:#999;font-size:14px} li{margin:4px 0}
-.topbar{display:flex;align-items:center;gap:10px;padding:6px 0 14px}
-.logo{font-size:26px;font-weight:800;letter-spacing:-.5px}
-.spacer{flex:1}
-.topbar button{margin-top:0;padding:7px 14px}
-.me-chip{font-weight:600}
 </style>
 </head>
 <body>
 <header class="topbar">
   <span class="logo" style="cursor:pointer" onclick="location.href='/'" title="回首頁">friendbook</span>
-  <span class="spacer"></span>
+  <span style="flex:1"></span>
   <button class="ghost" onclick="location.href='/admin.html'">🛠️ 管理員</button>
   <button class="ghost" onclick="location.href='/'" title="回主頁設定">⚙️</button>
   <span class="me-chip" id="h-user"></span>
