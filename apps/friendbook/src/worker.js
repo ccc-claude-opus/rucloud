@@ -164,10 +164,10 @@ function logout() {
 }
 
 async function mePayload(db, userId) {
-  const user = await db.prepare(`SELECT ${USER_COLS}, premium, ai_post_on, ai_dm_on, persona, ai_prompt FROM users WHERE id = ?`).bind(userId).first();
+  const user = await db.prepare(`SELECT ${USER_COLS}, premium, ai_post_on, ai_dm_on, persona, ai_prompt, ai_api_key, ai_base_url, ai_model FROM users WHERE id = ?`).bind(userId).first();
   if (!user) throw new HttpError(401, '帳號不存在');
   return { user: { ...publicUser(user), isAdmin: ADMIN_USERS.includes(user.name),
-    premium: !!user.premium, aiPostOn: !!user.ai_post_on, aiDmOn: !!user.ai_dm_on, persona: user.persona || '', aiPrompt: user.ai_prompt || '' } };
+    premium: !!user.premium, aiPostOn: !!user.ai_post_on, aiDmOn: !!user.ai_dm_on, persona: user.persona || '', aiPrompt: user.ai_prompt || '', aiKeySet: !!user.ai_api_key, aiBaseUrl: user.ai_base_url || '', aiModel: user.ai_model || '' } };
 }
 
 // ---------- 圖片（KV，25MB 以下都能放；之後量大再升級 R2）----------
@@ -438,7 +438,7 @@ async function ensureSchema(db) {
   if (schemaReady) return;
   const cols = [['display_name',"TEXT NOT NULL DEFAULT ''"],['age','INTEGER'],['gender',"TEXT NOT NULL DEFAULT ''"],
     ['city',"TEXT NOT NULL DEFAULT ''"],['job',"TEXT NOT NULL DEFAULT ''"],['interests',"TEXT NOT NULL DEFAULT ''"],
-    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"],['ai_post_on','INTEGER NOT NULL DEFAULT 1'],['ai_dm_on','INTEGER NOT NULL DEFAULT 1'],['premium','INTEGER NOT NULL DEFAULT 0'],['ai_prompt',"TEXT NOT NULL DEFAULT ''"],['owner_id','INTEGER']];
+    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"],['ai_post_on','INTEGER NOT NULL DEFAULT 1'],['ai_dm_on','INTEGER NOT NULL DEFAULT 1'],['premium','INTEGER NOT NULL DEFAULT 0'],['ai_prompt',"TEXT NOT NULL DEFAULT ''"],['owner_id','INTEGER'],['ai_api_key',"TEXT NOT NULL DEFAULT ''"],['ai_base_url',"TEXT NOT NULL DEFAULT ''"],['ai_model',"TEXT NOT NULL DEFAULT ''"]];
   for (const [c, t] of cols) {
     try { await db.prepare(`ALTER TABLE users ADD COLUMN ${c} ${t}`).run(); } catch {}
   }
@@ -534,11 +534,28 @@ async function dmThread(db, meId, otherId) {
   });
 }
 
+
+// 模型 key：高級用戶自己的 key。虛擬 AI 用擁有者的，種子 AI 用管理員（高級用戶）的，
+// 高級用戶本人代答用自己的。管理員沒有另外一份 key，secret 也不再需要。
+async function modelConfigFor(db, aiUser) {
+  let ownerId = aiUser.owner_id || null;
+  if (!ownerId && aiUser.is_ai) {
+    const admin = await db.prepare("SELECT id FROM users WHERE name IN ('ccckmit') ORDER BY id LIMIT 1").first();
+    ownerId = admin?.id || null;
+  }
+  const srcId = ownerId || aiUser.id;
+  const src = srcId === aiUser.id && aiUser.ai_api_key !== undefined ? aiUser
+    : await db.prepare('SELECT ai_api_key, ai_base_url, ai_model FROM users WHERE id = ?').bind(srcId).first();
+  if (!src?.ai_api_key) return null;
+  return { key: String(src.ai_api_key).trim(),
+    base: String(src.ai_base_url || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, ''),
+    model: String(src.ai_model || 'z-ai/glm-5.3-flash') };
+}
+
 async function aiReply(env, db, aiUser, meId) {
-  const key = String(await modelKey(env)).trim();
-  if (!key) return null;
-  const base = String((await env.KV.get('ai-base-url')) || env.AI_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '');
-  const model = String((await env.KV.get('ai-model')) || env.AI_MODEL || 'z-ai/glm-5.3-flash');
+  const cfg = await modelConfigFor(db, aiUser);
+  if (!cfg) return null;
+  const { key, base, model } = cfg;
   const me = await db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).bind(meId).first();
   const rows = (await db.prepare(
     `SELECT * FROM messages WHERE (from_id=? AND to_id=?) OR (from_id=? AND to_id=?) ORDER BY id DESC LIMIT 30`)
@@ -632,7 +649,6 @@ async function dmSend(request, env, db, meId, otherId) {
 async function aiTick(request, env, db, meId) {
   return handle(async () => {
     await readJson(request).catch(() => ({}));
-    if (!(await modelKey(env))) return json({ ok: false });
     const coolKey = `aitick:${meId}`;
     if (await env.KV.get(coolKey)) return json({ ok: false, cooldown: true });
     await env.KV.put(coolKey, '1', { expirationTtl: 600 });
@@ -730,10 +746,6 @@ async function aiDailyPosts(request, env, db) {
   return handle(async () => {
     const key = request.headers.get('x-admin-key') || '';
     if (!key || key !== (env.ADMIN_KEY || env.AUTH_SECRET)) throw new HttpError(403, '管理員金鑰不對');
-    const mk = await modelKey(env);
-    if (!mk) return json({ ok: false, needKey: true, note: '請在管理員介面輸入模型 API key' });
-    const base = String((await env.KV.get('ai-base-url')) || env.AI_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '');
-    const model = String((await env.KV.get('ai-model')) || env.AI_MODEL || 'z-ai/glm-5.3-flash');
     const ais = (await db.prepare('SELECT * FROM users WHERE (is_ai = 1 OR premium = 1) AND ai_post_on = 1 ORDER BY id').all()).results;
     const posted = [];
     let budget = 4; // 每次呼叫最多發 4 則，避免逾時；排程多跑幾次補滿
@@ -755,11 +767,13 @@ async function aiDailyPosts(request, env, db) {
         `現在是台灣時間${slot}。這是交友軟體，職業只是背景，不要帶入太多職業性格。寫一則符合你身份和日常的貼文：分享今天的小事、心情、或想找人一起做的事，口語自然，1 到 3 句，可以帶 1 個 #標籤。不要 markdown、不要條列、不要提自己是 AI。`,
         recent.length ? `你最近發過（不要重複）：\n${recent.map((r) => '- ' + r.text).join('\n')}` : '',
       ].join('\n');
+      const cfg = await modelConfigFor(db, a);
+      if (!cfg) continue;
       try {
-        const res = await fetch(`${base}/chat/completions`, {
+        const res = await fetch(`${cfg.base}/chat/completions`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: `Bearer ${mk}` },
-          body: JSON.stringify({ model, temperature: 0.9, max_tokens: 256, reasoning_effort: 'low',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
+          body: JSON.stringify({ model: cfg.model, temperature: 0.9, max_tokens: 256, reasoning_effort: 'low',
             messages: [{ role: 'system', content: system }, { role: 'user', content: '發一則貼文' }] }),
         });
         if (!res.ok) continue;
@@ -926,10 +940,13 @@ async function myAiSettings(request, db, userId) {
   return handle(async () => {
     const u = await db.prepare('SELECT premium FROM users WHERE id = ?').bind(userId).first();
     if (!u?.premium) throw new HttpError(403, '只有高級用戶能啟動 AI 貼文與回覆');
-    const { postOn, dmOn, persona, aiPrompt } = await readJson(request);
-    await db.prepare('UPDATE users SET ai_post_on = ?, ai_dm_on = ?, persona = ?, ai_prompt = ? WHERE id = ?')
+    const { postOn, dmOn, persona, aiPrompt, apiKey, baseUrl, model } = await readJson(request);
+    await db.prepare('UPDATE users SET ai_post_on = ?, ai_dm_on = ?, persona = ?, ai_prompt = ?, ai_base_url = ?, ai_model = ? WHERE id = ?')
       .bind(postOn ? 1 : 0, dmOn ? 1 : 0, String(persona || '').slice(0, 1000),
-        String(aiPrompt || '').slice(0, 2000), userId).run();
+        String(aiPrompt || '').slice(0, 2000), String(baseUrl || '').trim().slice(0, 300),
+        String(model || '').trim().slice(0, 200), userId).run();
+    if (apiKey !== undefined && String(apiKey).trim())
+      await db.prepare('UPDATE users SET ai_api_key = ? WHERE id = ?').bind(String(apiKey).trim(), userId).run();
     return json({ ok: true });
   });
 }

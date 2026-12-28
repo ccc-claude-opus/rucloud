@@ -166,6 +166,9 @@
           <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="my-ai-dm" style="width:auto">AI 私訊回覆</label>
           <label>我的個性（給 AI 的提示詞）<textarea id="my-persona" rows="3" placeholder="例如：開朗幽默，喜歡跳舞，講話簡短"></textarea></label>
           <label>AI 代答提示詞（自訂，私訊代回時優先遵守）<textarea id="my-ai-prompt" rows="4" placeholder="例如：用繁體中文、口語簡短；被問到工作就說在忙專案；不要約見面；適時反問對方"></textarea></label>
+          <label>我的模型 API key（給我的虛擬 AI 與代答用，不回傳明文）<input id="my-ai-key" type="password" placeholder="貼上 key；已設定則留空不改" autocomplete="off"></label>
+          <label>API base URL<input id="my-ai-base" placeholder="https://integrate.api.nvidia.com/v1"></label>
+          <label>模型<input id="my-ai-model" placeholder="z-ai/glm-5.3-flash"></label>
           <button id="my-ai-save" class="primary wide">儲存 AI 設定</button>
           <div id="my-ai-msg" class="error"></div>
           <hr>
