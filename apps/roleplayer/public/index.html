@@ -60,7 +60,7 @@
   
   <div class="sp"></div>
   <div class="sp"></div>
-  <select id="character" aria-label="選擇角色"></select>
+  <select id="category" aria-label="選擇類別"></select><select id="character" aria-label="選擇角色"></select>
   <button class="round" id="settings" title="設定（Gemini key）">⚙️</button>
   <button class="round" id="edit" title="自訂角色">✏️</button>
   <button class="round" id="export-history" title="聊天記錄 markdown（剪貼／下載）">📋</button>
@@ -265,13 +265,14 @@ function loadHistory() {
   for (const m of history) addMsg(m.role === "user" ? "me" : "ai", m.content, false);
   chatEl.scrollTop = chatEl.scrollHeight;
 }
+const CATS = [["男女", c => !c.category || c.category === "男女"], ["老師", c => c.category === "老師"], ["自訂", c => c.category === "自訂"]];
+function catOf(c) { return (CATS.find(([, f]) => f(c)) || CATS[0])[0]; }
 function renderCharacters() {
-  const sel = $("#character");
-  const cats = [["男女", c => !c.category || c.category === "男女"], ["老師", c => c.category === "老師"], ["自訂", c => c.category === "自訂"]];
-  sel.innerHTML = cats.map(([label, f]) => {
-    const list = characters.filter(f);
-    return list.length ? `<optgroup label="${label}">` + list.map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("") + "</optgroup>" : "";
-  }).join("");
+  const catSel = $("#category"), sel = $("#character");
+  catSel.innerHTML = CATS.filter(([, f]) => characters.some(f)).map(([label]) => `<option value="${label}">${label}</option>`).join("");
+  catSel.value = catOf(current);
+  const list = characters.filter(CATS.find(([l]) => l === catSel.value)[1]);
+  sel.innerHTML = list.map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("");
   sel.value = current.id;
   $("#avatar").textContent = current.emoji || "✨";
   if (typeof updateAvatarVideo === "function") updateAvatarVideo();
@@ -284,6 +285,10 @@ function switchCharacter(id) {
   renderCharacters(); loadHistory(); setStatus("");
 }
 $("#character").onchange = (e) => switchCharacter(e.target.value);
+$("#category").onchange = (e) => {
+  const list = characters.filter(CATS.find(([l]) => l === e.target.value)[1]);
+  if (list.length) switchCharacter(list[0].id);
+};
 $("#clear").onclick = () => {
   if (!confirm(`清除與「${current.name}」的對話記錄？`)) return;
   history = []; saveHistory(); loadHistory();
