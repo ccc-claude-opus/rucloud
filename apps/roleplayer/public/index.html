@@ -287,7 +287,7 @@ async function greetFirst() {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: `你正在扮演「${who.name}」。\n${attrsPrompt()}\n不要有像（輕哼一聲）這類的非對話描述。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。` }] },
+        systemInstruction: { parts: [{ text: `你正在扮演「${who.name}」。\n${attrsPrompt()}\n只輸出你說出口的話。不要描述場景、動作、表情、心理活動，不要旁白，不要用引號包住台詞。像真人講電話一樣，直接開口說。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。` }] },
         contents: [{ role: "user", parts: [{ text: "（請先主動跟對方說句話，自由發揮）" }] }],
       }),
     });
@@ -443,7 +443,7 @@ async function sendText() {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text:
           `你正在扮演「${current.name}」。${attrsPrompt()}\n` +
-          "不要有像（輕哼一聲）這類的非對話描述。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。" }] },
+          "只輸出你說出口的話。不要描述場景、動作、表情、心理活動，不要旁白，不要用引號包住台詞。像真人講電話一樣，直接開口說。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。" }] },
         contents: history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
       }),
     });
@@ -456,7 +456,7 @@ async function sendText() {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text:
             `你正在扮演「${current.name}」。${attrsPrompt()}\n` +
-            "不要有像（輕哼一聲）這類的非對話描述。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。" }] },
+            "只輸出你說出口的話。不要描述場景、動作、表情、心理活動，不要旁白，不要用引號包住台詞。像真人講電話一樣，直接開口說。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。" }] },
           contents: history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
         }),
       });
@@ -671,7 +671,7 @@ async function startLive() {
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
     systemInstruction: { parts: [{ text:
       `你正在扮演「${current.name}」。${attrsPrompt()}\n` +
-      "不要有像（輕哼一聲）這類的非對話描述。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。" }] },
+      "只輸出你說出口的話。不要描述場景、動作、表情、心理活動，不要旁白，不要用引號包住台詞。像真人講電話一樣，直接開口說。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。" }] },
     inputAudioTranscription: {}, outputAudioTranscription: {},
     tools: [{ functionDeclarations: [{ name: "write_board", description: "把板書（公式、定理、重點、圖表）以 Markdown 顯示在學生畫面上。老師講到需要寫下來的內容時呼叫。",
       parameters: { type: "OBJECT", properties: { topic: { type: "STRING", description: "板書主題，例如：微積分基本定理公式" },
