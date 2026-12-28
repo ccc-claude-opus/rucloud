@@ -549,7 +549,7 @@ async function aiReply(env, db, aiUser, meId) {
     `個性：${aiUser.persona}`,
     `對方資料：${me.display_name || me.name}${me.age ? '，' + me.age + '歲' : ''}${me.city ? '，住' + me.city : ''}${me.job ? '，' + me.job : ''}${me.interests ? '，興趣' + me.interests : ''}。`,
     ...(aiUser.ai_prompt ? [`本人自訂的代答提示詞（優先遵守）：${aiUser.ai_prompt}`] : []),
-    '規則：像真人用手機打字聊天，口語、自然，通常 1 到 3 句，不要長篇大論。不要用 markdown、條列或標題。不要提自己是 AI 或語言模型。可以主動問對方問題、分享自己的日常，慢慢拉近距離。雙方都是成年人，聊天保持得體。',
+    '規則：像真人用手機打字聊天，口語、自然，通常 1 到 3 句，不要長篇大論。不要用 markdown、條列或標題。不要提自己是 AI 或語言模型。可以主動問對方問題、分享自己的日常，慢慢拉近距離。雙方都是成年人。',
   ].join('\n');
   const res = await fetch(`${base}/chat/completions`, {
     method: 'POST',
