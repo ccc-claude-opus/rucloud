@@ -150,8 +150,12 @@ let customs = [];
 try { customs = JSON.parse(localStorage.getItem("roleplayer-customs") || "[]"); } catch {}
 let overrides = {};
 try { overrides = JSON.parse(localStorage.getItem("roleplayer-overrides") || "{}"); } catch {}
+let deletedBuiltins = [];
+try { deletedBuiltins = JSON.parse(localStorage.getItem("roleplayer-deleted-builtins") || "[]"); } catch {}
 function buildCharacters() {
-  return [...BUILTIN.map(c => overrides[c.id] ? { ...c, ...overrides[c.id] } : c), ...customs];
+  const list = [...BUILTIN.filter(c => !deletedBuiltins.includes(c.id))
+    .map(c => overrides[c.id] ? { ...c, ...overrides[c.id] } : c), ...customs];
+  return list.length ? list : BUILTIN;
 }
 let characters = buildCharacters();
 let current = characters.find(c => c.id === localStorage.getItem("roleplayer-current")) || characters[0];
@@ -202,14 +206,19 @@ $("#edit").onclick = () => { delete $("#editor").dataset.newChar;
   $("#c-name").value = current.name;
   $("#c-persona").value = current.persona || "";
   $("#c-opening").value = current.opening || "";
-  $("#c-delete").style.display = customs.some(x => x.id === current.id) ? "" : "none";
+  $("#c-delete").style.display = "";
   $("#editor").showModal();
 };
 $("#c-cancel").onclick = () => $("#editor").close();
 $("#c-new").onclick = () => { $("#c-name").value = ""; $("#c-persona").value = ""; $("#c-opening").value = ""; $("#c-delete").style.display = "none"; $("#editor").dataset.newChar = "1"; };
 $("#c-delete").onclick = () => {
-  customs = customs.filter(x => x.id !== current.id);
-  saveCustoms(); $("#editor").close(); switchCharacter(BUILTIN[0].id);
+  if (!confirm(`刪除角色「${current.name}」？`)) return;
+  if (customs.some(x => x.id === current.id)) customs = customs.filter(x => x.id !== current.id);
+  else if (!deletedBuiltins.includes(current.id)) {
+    deletedBuiltins.push(current.id);
+    localStorage.setItem("roleplayer-deleted-builtins", JSON.stringify(deletedBuiltins));
+  }
+  saveCustoms(); $("#editor").close(); switchCharacter(characters[0].id);
 };
 $("#c-save").onclick = () => {
   const name = $("#c-name").value.trim();
