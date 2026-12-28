@@ -832,10 +832,12 @@ function int16FromB64(b64) {
 }
 $('live-key').value = localStorage.getItem('friendbook-live-key') || '';
 $('live-model').value = localStorage.getItem('friendbook-live-model') || 'gemini-4-live';
+$('live-no-echo').checked = localStorage.getItem('friendbook-no-echo') === '1';
 $('live-voice').value = localStorage.getItem('friendbook-live-voice') || '';
 $('live-save').addEventListener('click', () => {
   localStorage.setItem('friendbook-live-key', $('live-key').value.trim());
   localStorage.setItem('friendbook-live-model', $('live-model').value.trim() || 'gemini-4-live');
+  localStorage.setItem('friendbook-no-echo', $('live-no-echo').checked ? '1' : '0');
   localStorage.setItem('friendbook-live-voice', $('live-voice').value);
   $('live-msg').textContent = '已儲存，去私訊按 📞 講電話';
 });
@@ -846,7 +848,7 @@ async function startLiveCall() {
   if (!dmOther) { $('dm-status').textContent = '等對方資料載入再打'; return; }
   $('dm-status').textContent = '📞 連線中…';
   let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  try { const noEcho = localStorage.getItem('friendbook-no-echo') === '1'; stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !noEcho, noiseSuppression: !noEcho, autoGainControl: !noEcho } }); }
   catch { $('dm-status').textContent = '請允許麥克風權限'; return; }
   const model = localStorage.getItem('friendbook-live-model') || 'gemini-4-live';
   const voice = localStorage.getItem('friendbook-live-voice') || (dmOther.gender === '男' ? 'Puck' : 'Aoede');
