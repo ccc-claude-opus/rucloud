@@ -94,6 +94,8 @@
   <input type="range" id="attr-mood" min="0" max="100" step="1">
   <label>🔥 性慾值 <span id="attr-libido-val"></span>（0 完全沒興趣 → 100 非常想要）</label>
   <input type="range" id="attr-libido" min="0" max="100" step="1">
+  <label>🧩 MBTI</label><select id="attr-mbti"><option value="">（未設定）</option><option value="INTJ">INTJ</option><option value="INTP">INTP</option><option value="ENTJ">ENTJ</option><option value="ENTP">ENTP</option><option value="INFJ">INFJ</option><option value="INFP">INFP</option><option value="ENFJ">ENFJ</option><option value="ENFP">ENFP</option><option value="ISTJ">ISTJ</option><option value="ISFJ">ISFJ</option><option value="ESTJ">ESTJ</option><option value="ESFJ">ESFJ</option><option value="ISTP">ISTP</option><option value="ISFP">ISFP</option><option value="ESTP">ESTP</option><option value="ESFP">ESFP</option></select>
+  <label>🎭 性格 persona</label><textarea id="attr-persona" rows="4" placeholder="填寫這個角色的性格…"></textarea>
   <p class="note">調整後下次通話／打字生效，角色會依這些值改變態度、精神和情緒。</p>
   <div class="row"><button id="attrs-close" class="primary">完成</button></div>
 </dialog>
@@ -525,8 +527,8 @@ $("#send").onclick = sendText;
 
 // 📊 角色屬性：好感度/元氣值/情緒值
 function getAttrs(id) {
-  try { return { affection: 60, energy: 70, mood: 70, libido: 50, ...JSON.parse(localStorage.getItem("roleplayer-attrs-" + id) || "{}") }; }
-  catch { return { affection: 60, energy: 70, mood: 70, libido: 50 }; }
+  try { return { affection: 60, energy: 70, mood: 70, libido: 50, mbti: "", persona: "", ...JSON.parse(localStorage.getItem("roleplayer-attrs-" + id) || "{}") }; }
+  catch { return { affection: 60, energy: 70, mood: 70, libido: 50, mbti: "", persona: "" }; }
 }
 function attrsPrompt() {
   const a = getAttrs(current.id);
@@ -535,6 +537,8 @@ function attrsPrompt() {
     `元氣值 ${a.energy}/100（${desc(a.energy, "非常沒精神，講話有氣無力、慢、想休息", "精神普通", "非常有精神，活力十足、講話快又熱絡")}）；` +
     `情緒值 ${a.mood}/100（${desc(a.mood, "非常憂鬱低落，語氣沉重、容易嘆氣", "情緒平穩", "非常高興，開心雀躍、笑聲多")}）。` +
     `性慾值 ${a.libido}/100（${desc(a.libido, "完全沒興趣，對親密話題冷淡迴避", "普通，偶爾有感覺", "非常想要，主動挑逗、渴望親密")}）。` +
+    (a.mbti ? `你的 MBTI 是 ${a.mbti}，請依這個性格類型表現。` : "") +
+    (a.persona ? `你的性格：${a.persona}。` : "") +
     "請自然地把這些狀態表現在語氣和態度上，不要直接唸出數值。";
 }
 $("#attrs").onclick = () => {
@@ -549,6 +553,10 @@ $("#attrs").onclick = () => {
       localStorage.setItem("roleplayer-attrs-" + current.id, JSON.stringify(cur));
     };
   }
+  const mb = $("#attr-mbti"); mb.value = a.mbti || "";
+  mb.onchange = () => { const cur = getAttrs(current.id); cur.mbti = mb.value; localStorage.setItem("roleplayer-attrs-" + current.id, JSON.stringify(cur)); };
+  const pa = $("#attr-persona"); pa.value = a.persona || "";
+  pa.oninput = () => { const cur = getAttrs(current.id); cur.persona = pa.value; localStorage.setItem("roleplayer-attrs-" + current.id, JSON.stringify(cur)); };
   $("#attrs-dialog").showModal();
 };
 $("#attrs-close").onclick = () => $("#attrs-dialog").close();
