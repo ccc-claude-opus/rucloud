@@ -948,7 +948,7 @@ async function myAiSettings(request, db, userId) {
     const u = await db.prepare('SELECT premium FROM users WHERE id = ?').bind(userId).first();
     if (!u?.premium) throw new HttpError(403, '只有高級用戶能啟動 AI 貼文與回覆');
     const { postOn, dmOn, persona, aiPrompt, apiKey, baseUrl, model, dailyPosts, dailyDm } = await readJson(request);
-    await db.prepare('UPDATE users SET ai_post_on = ?, ai_dm_on = ?, persona = ?, ai_prompt = ?, ai_base_url = ?, ai_model = ? WHERE id = ?')
+    await db.prepare('UPDATE users SET ai_post_on = ?, ai_dm_on = ?, persona = ?, ai_prompt = ?, ai_base_url = ?, ai_model = ?, ai_daily_posts = ?, ai_daily_dm = ? WHERE id = ?')
       .bind(postOn ? 1 : 0, dmOn ? 1 : 0, String(persona || '').slice(0, 1000),
         String(aiPrompt || '').slice(0, 2000), String(baseUrl || '').trim().slice(0, 300),
         String(model || '').trim().slice(0, 200), Math.max(0, Math.min(50, Number(dailyPosts ?? 5))), Math.max(0, Math.min(1000, Number(dailyDm ?? 50))), userId).run();
