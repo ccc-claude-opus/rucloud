@@ -200,7 +200,7 @@ let deletedBuiltins = [];
 try { deletedBuiltins = JSON.parse(localStorage.getItem("roleplayer-deleted-builtins") || "[]"); } catch {}
 function buildCharacters() {
   const list = [...BUILTIN.filter(c => !deletedBuiltins.includes(c.id))
-    .map(c => overrides[c.id] ? { ...c, ...overrides[c.id] } : c), ...customs];
+    .map(c => overrides[c.id] ? { ...c, ...overrides[c.id] } : c), ...customs.map(c => ({ category: "自訂", ...c }))];
   return list.length ? list : BUILTIN;
 }
 let characters = buildCharacters();
