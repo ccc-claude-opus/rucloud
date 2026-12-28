@@ -89,6 +89,8 @@
   <label>名字</label><input id="c-name" maxlength="40">
   <label>個性與背景（persona）</label><textarea id="c-persona" rows="5"></textarea>
   <label>開場白</label><input id="c-opening">
+  <label>性別（決定影片頭像）</label>
+  <select id="c-gender"><option value="female">女生</option><option value="male">男生</option></select>
   <div class="row">
     <button id="c-delete">刪除此角色</button>
     <button id="c-new">＋ 新增角色</button>
@@ -226,6 +228,7 @@ $("#edit").onclick = () => { delete $("#editor").dataset.newChar;
   $("#c-name").value = current.name;
   $("#c-persona").value = current.persona || "";
   $("#c-opening").value = current.opening || "";
+  $("#c-gender").value = current.gender || (["ai-husband","ai-boyfriend"].includes(current.id) ? "male" : "female");
   $("#c-delete").style.display = "";
   $("#editor").showModal();
 };
@@ -243,11 +246,11 @@ $("#c-delete").onclick = () => {
 $("#c-save").onclick = () => {
   const name = $("#c-name").value.trim();
   if (!name) { alert("請填名字"); return; }
-  const data = { name, persona: $("#c-persona").value.trim(), opening: $("#c-opening").value.trim(), emoji: "✨" };
+  const data = { name, persona: $("#c-persona").value.trim(), opening: $("#c-opening").value.trim(), emoji: "✨", gender: $("#c-gender").value };
   const existing = $("#editor").dataset.newChar ? null : customs.find(x => x.id === current.id);
   if (existing) { Object.assign(existing, data); saveCustoms(); $("#editor").close(); switchCharacter(existing.id); }
   else if (!$("#editor").dataset.newChar && BUILTIN.some(c => c.id === current.id)) {
-    overrides[current.id] = { name: data.name, persona: data.persona, opening: data.opening };
+    overrides[current.id] = { name: data.name, persona: data.persona, opening: data.opening, gender: data.gender };
     saveCustoms(); $("#editor").close(); switchCharacter(current.id);
   } else {
     data.id = "custom-" + Date.now(); customs.push(data);
@@ -358,7 +361,7 @@ const AVATARS = {
   "ai-husband": "avatar-husband", "ai-boyfriend": "avatar-husband",
 };
 function updateAvatarVideo() {
-  const base = AVATARS[current.id];
+  const base = AVATARS[current.id] || (current.gender === "male" ? "avatar-husband" : "avatar-girlfriend");
   const wrap = document.getElementById("photo-wrap");
   const vid = document.getElementById("photo");
   if (!base) { wrap.style.display = "none"; return; }
