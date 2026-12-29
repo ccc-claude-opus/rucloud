@@ -911,8 +911,8 @@ function showScenariosPage() {
     SCENARIOS.filter(x => x.cat === c).map(x => `<span class="sc-chip" data-sc="${x.id}">${x.emoji} ${x.name}</span>`).join("") + `</div>`).join("");
   $("#scenarios-list").innerHTML = "";
 }
-function showScenarioCat(cat) {
-  $("#scenarios-list").innerHTML = `<h3>${cat}</h3>` + SCENARIOS.filter(x => x.cat === cat).map(sc => `
+function showScenarioCat(cat, onlyId) {
+  $("#scenarios-list").innerHTML = `<h3>${cat}</h3>` + SCENARIOS.filter(x => x.cat === cat && (!onlyId || x.id === onlyId)).map(sc => `
     <div class="sc-card">
       <strong>${sc.emoji} ${sc.name}</strong>
       <p>${sc.text}</p>
@@ -931,7 +931,7 @@ $("#scenarios-cats").onclick = (e) => {
   const cat = e.target.closest("[data-cat]")?.dataset.cat;
   const scId = e.target.closest("[data-sc]")?.dataset.sc;
   if (cat) { e.preventDefault(); showScenarioCat(cat); }
-  if (scId) { e.preventDefault(); showScenarioCat(SCENARIOS.find(x => x.id === scId).cat); document.querySelector(`[data-start-scenario="${scId}"]`)?.scrollIntoView(); }
+  if (scId) { e.preventDefault(); showScenarioCat(SCENARIOS.find(x => x.id === scId).cat, scId); $("#scenarios-list").scrollIntoView(); }
 };
 $("#scenarios-list").onclick = (e) => {
   const id = e.target.closest("[data-start-scenario]")?.dataset.startScenario;
