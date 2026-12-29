@@ -376,6 +376,8 @@ function saveHistory() { localStorage.setItem("roleplayer-history-" + current.id
 function loadHistory() {
   try { history = JSON.parse(localStorage.getItem("roleplayer-history-" + current.id) || "[]"); } catch { history = []; }
   chatEl.innerHTML = "";
+  const sc = SCENARIOS.find(x => x.id === localStorage.getItem("roleplayer-scenario"));
+  if (sc) { const d = document.createElement("div"); d.style.cssText = "text-align:center;color:var(--muted,#888);font-size:14px;padding:10px;line-height:1.7"; d.textContent = `🎬 劇本開始：${sc.emoji} ${sc.name} — ${sc.text}`; chatEl.appendChild(d); }
 
   for (const m of history) addMsg(m.role === "user" ? "me" : "ai", m.content, false);
   chatEl.scrollTop = chatEl.scrollHeight;
