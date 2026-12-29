@@ -344,7 +344,10 @@ let characters = buildCharacters();
 let current = characters.find(c => c.id === localStorage.getItem("roleplayer-current")) || characters[0];
 let history = [];
 
-function setStatus(t) { statusEl.textContent = t || ""; }
+function setStatus(t) {
+  const sc = typeof SCENARIOS !== "undefined" && SCENARIOS.find(x => x.id === localStorage.getItem("roleplayer-scenario"));
+  statusEl.textContent = (sc ? `🎬 ${sc.name}` : "") + (t ? (sc ? " · " : "") + t : "");
+}
 function renderMarkdown(el, text) {
   try {
     let html = window.marked ? marked.parse(text) : text;
@@ -381,6 +384,7 @@ function loadHistory() {
 
   for (const m of history) addMsg(m.role === "user" ? "me" : "ai", m.content, false);
   chatEl.scrollTop = chatEl.scrollHeight;
+  setStatus("");
   if (!history.length) greetFirst();
 }
 async function greetFirst() {
