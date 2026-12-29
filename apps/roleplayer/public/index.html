@@ -420,11 +420,13 @@ function renderCharacters() {
   if (typeof updateAvatarVideo === "function") updateAvatarVideo();
 
 }
+let applyingHash=false;
+function setHashState(page){if(applyingHash)return;const h="#"+page+"/"+current.id+"/"+(localStorage.getItem("roleplayer-scenario")||"");if(location.hash!==h)location.hash=h.slice(1);}
 function switchCharacter(id) {
   stopLive();
   current = characters.find(c => c.id === id) || characters[0];
   localStorage.setItem("roleplayer-current", current.id);
-  renderCharacters(); loadHistory(); setStatus("");
+  renderCharacters(); loadHistory(); setStatus(""); setHashState("chat");
 }
 $("#character").onchange = (e) => switchCharacter(e.target.value);
 $("#category").onchange = (e) => {
@@ -908,7 +910,7 @@ $("#no-echo").onchange = () => localStorage.setItem("roleplayer-no-echo", $("#no
 $("#live-call").onclick = () => { live ? (stopLive(), setStatus("📞 已掛斷")) : startLive(); };
 
 const mainEls = () => document.querySelectorAll("body > *:not(#scenarios-page):not(script):not(dialog)");
-function showScenariosPage() { if(location.hash!=="#scenarios")location.hash="scenarios";
+function showScenariosPage() { setHashState("scenarios");
   mainEls().forEach(el => el.style.display = "none");
   $("#scenarios-page").style.display = "block";
   const heroFilter = $("#sc-hero-filter").value;
@@ -928,7 +930,7 @@ function showScenarioCat(cat, onlyId) {
       <button class="primary" data-start-scenario="${sc.id}">開始這個劇本</button></div>
     </div>`).join("");
 }
-function hideScenariosPage() { if(location.hash==="#scenarios")window.history.back();
+function hideScenariosPage() { 
   $("#scenarios-page").style.display = "none";
   mainEls().forEach(el => el.style.display = "");
 }
@@ -958,6 +960,6 @@ $("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
 $("#age-ok").onclick = () => { localStorage.setItem("roleplayer-age-ok", "1"); $("#age-gate").close(); };
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 </script>
-<script>window.addEventListener("popstate",()=>{const pg=document.querySelector("#scenarios-page");if(pg&&pg.style.display!=="none"&&location.hash!=="#scenarios"){pg.style.display="none";document.querySelectorAll("body > *:not(#scenarios-page):not(script):not(dialog)").forEach(el=>el.style.display="");}});</script>
+<script>window.addEventListener("hashchange",()=>{const parts=location.hash.slice(1).split("/");const page=parts[0],cid=parts[1],scid=parts[2];applyingHash=true;try{if(scid)localStorage.setItem("roleplayer-scenario",scid);else localStorage.removeItem("roleplayer-scenario");if(cid&&typeof switchCharacter==="function"&&cid!==current.id)switchCharacter(cid);const pg=document.querySelector("#scenarios-page");if(page==="scenarios"){if(typeof showScenariosPage==="function")showScenariosPage();}else if(pg&&pg.style.display!=="none"){pg.style.display="none";document.querySelectorAll("body > *:not(#scenarios-page):not(script):not(dialog)").forEach(el=>el.style.display="");}}finally{applyingHash=false;}});</script>
 </body>
 </html>
