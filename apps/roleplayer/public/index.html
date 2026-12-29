@@ -922,7 +922,7 @@ function showScenariosPage() { setHashState("scenarios");
   $("#scenarios-list").innerHTML = "";
 }
 function showScenarioCat(cat, onlyId) { if(!applyingHash) location.hash="scenarios/"+current.id+"/"+(localStorage.getItem("roleplayer-scenario")||"")+"/"+encodeURIComponent(cat)+(onlyId?"/"+onlyId:"");
-  $("#scenarios-list").innerHTML = `<h3>${cat}</h3>` + SCENARIOS.filter(x => x.cat === cat && (!onlyId || x.id === onlyId)).map(sc => `
+  $("#scenarios-list").innerHTML = `<h3>${cat}</h3>` + SCENARIOS.filter(x => x.cat === cat && (!onlyId || x.id === onlyId) && (!$("#sc-group").value || x.group === $("#sc-group").value)).map(sc => `
     <div class="sc-card">
       <strong>${sc.emoji} ${sc.name}</strong>
       <p>${sc.text}</p>
