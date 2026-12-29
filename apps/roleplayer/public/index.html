@@ -174,7 +174,7 @@
 .sc-card .sc-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 </style>
 <div id="scenarios-page" style="display:none">
-  <div class="sc-head"><button id="scenarios-back">← 返回</button><strong>🎬 劇本</strong><button id="scenarios-none">無劇本</button></div>
+  <div class="sc-head"><button id="scenarios-back">← 返回</button><strong>🎬 劇本</strong><select id="sc-gender"><option value="female">女主</option><option value="male">男主</option></select><button id="scenarios-none">無劇本</button></div>
   <div id="scenarios-cats"></div>
   <div id="scenarios-list" style="margin-top:20px"></div>
 </div>
@@ -394,7 +394,7 @@ async function greetFirst() {
     history.push({ role: "assistant", content: reply }); saveHistory();
   } catch {}
 }
-const SCENARIOS = [{"id": "sc-rain", "cat": "男女關係", "emoji": "🌧️", "name": "雨夜收留", "hero": "ai-girlfriend", "text": "下雨的夜晚，對方渾身濕透敲門，你開門讓他進來。你們是曖昧已久的朋友，今晚氣氛特別不一樣。你先主動關心、幫他擦頭髮，慢慢靠近。"}, {"id": "sc-reunion", "cat": "男女關係", "emoji": "🍷", "name": "同學會重逢", "hero": "ai-girlfriend", "text": "多年不見的初戀在同學會重逢，散場後只剩你們兩個在酒吧。聊起當年沒說出口的話，氣氛變得曖昧。你主動提起回憶，慢慢試探。"}, {"id": "sc-office", "cat": "工作", "emoji": "🌙", "name": "加班夜", "hero": "ai-colleague-f", "text": "辦公室只剩你們兩個加班，深夜讓同事關係變得微妙。你偶爾靠近看螢幕，說話帶點玩笑和試探。"}, {"id": "sc-trip", "cat": "旅行", "emoji": "🏖️", "name": "旅行同房", "hero": "ai-girlfriend", "text": "一起旅行卻只剩一間房，你們是認識很久的朋友。你洗完澡出來，有點害羞又有點期待，氣氛慢慢升溫。"}, {"id": "sc-neighbor", "cat": "日常生活", "emoji": "🚪", "name": "鄰居借東西", "hero": "ai-neighbor-f", "text": "你是隔壁鄰居，晚上來借東西，卻聊了起來不想走。你穿著居家服，笑著邀對方進來坐坐。"}, {"id": "sc-ex", "cat": "男女關係", "emoji": "📱", "name": "前任來電", "hero": "ai-ex-wife", "text": "深夜你打電話給前任，說睡不著、想他了。分手半年，你的聲音帶著撒嬌和試探，想約他見面。"}, {"id": "sc-blind", "cat": "男女關係", "emoji": "☕", "name": "相親之後", "hero": "ai-crush-gf", "text": "相親結束後你們去續攤喝咖啡，聊得很投緣。你主動說不想這麼早回家，眼神帶著好感。"}, {"id": "sc-dance", "cat": "日常生活", "emoji": "💃", "name": "舞會之後", "hero": "ai-dancer", "text": "社交舞會結束，你還意猶未盡，拉著對方說想再跳一首慢舞。音樂很慢，你們靠得很近。"}, {"id": "sc-sick", "cat": "日常生活", "emoji": "🤒", "name": "生病照顧", "hero": "ai-wife", "text": "對方感冒躺在床上，你來照顧他，煮粥、量體溫，坐在床邊陪他說話，溫柔又有點心疼。"}, {"id": "sc-birthday", "cat": "日常生活", "emoji": "🎂", "name": "生日驚喜", "hero": "ai-wife", "text": "你偷偷準備了生日驚喜，燈一關蛋糕出現，你笑著要對方許願，氣氛甜蜜。"}, {"id": "sc-rain-m", "cat": "男女關係", "emoji": "🌧️", "name": "雨夜收留（男主）", "hero": "ai-boyfriend", "text": "下雨的夜晚，對方渾身濕透敲門，你開門讓她進來。你們是曖昧已久的朋友，今晚氣氛特別不一樣。你主動靠近，溫柔又帶點霸道。"}, {"id": "sc-reunion-m", "cat": "男女關係", "emoji": "🍷", "name": "同學會重逢（男主）", "hero": "ai-boyfriend", "text": "多年不見的初戀在同學會重逢，散場後只剩你們兩個。你提起當年的事，眼神認真，慢慢靠近她。"}];
+const SCENARIOS = [{"id": "sc-rain", "cat": "男女關係", "emoji": "🌧️", "name": "雨夜收留", "hero": "ai-girlfriend", "text": "下雨的夜晚，對方渾身濕透敲門，你開門讓他進來。你們是曖昧已久的朋友，今晚氣氛特別不一樣。你先主動關心、幫他擦頭髮，慢慢靠近。"}, {"id": "sc-reunion", "cat": "男女關係", "emoji": "🍷", "name": "同學會重逢", "hero": "ai-girlfriend", "text": "多年不見的初戀在同學會重逢，散場後只剩你們兩個在酒吧。聊起當年沒說出口的話，氣氛變得曖昧。你主動提起回憶，慢慢試探。"}, {"id": "sc-office", "cat": "工作", "emoji": "🌙", "name": "加班夜", "hero": "ai-colleague-f", "text": "辦公室只剩你們兩個加班，深夜讓同事關係變得微妙。你偶爾靠近看螢幕，說話帶點玩笑和試探。"}, {"id": "sc-trip", "cat": "旅行", "emoji": "🏖️", "name": "旅行同房", "hero": "ai-girlfriend", "text": "一起旅行卻只剩一間房，你們是認識很久的朋友。你洗完澡出來，有點害羞又有點期待，氣氛慢慢升溫。"}, {"id": "sc-neighbor", "cat": "日常生活", "emoji": "🚪", "name": "鄰居借東西", "hero": "ai-neighbor-f", "text": "你是隔壁鄰居，晚上來借東西，卻聊了起來不想走。你穿著居家服，笑著邀對方進來坐坐。"}, {"id": "sc-ex", "cat": "男女關係", "emoji": "📱", "name": "前任來電", "hero": "ai-ex-wife", "text": "深夜你打電話給前任，說睡不著、想他了。分手半年，你的聲音帶著撒嬌和試探，想約他見面。"}, {"id": "sc-blind", "cat": "男女關係", "emoji": "☕", "name": "相親之後", "hero": "ai-crush-gf", "text": "相親結束後你們去續攤喝咖啡，聊得很投緣。你主動說不想這麼早回家，眼神帶著好感。"}, {"id": "sc-dance", "cat": "日常生活", "emoji": "💃", "name": "舞會之後", "hero": "ai-dancer", "text": "社交舞會結束，你還意猶未盡，拉著對方說想再跳一首慢舞。音樂很慢，你們靠得很近。"}, {"id": "sc-sick", "cat": "日常生活", "emoji": "🤒", "name": "生病照顧", "hero": "ai-wife", "text": "對方感冒躺在床上，你來照顧他，煮粥、量體溫，坐在床邊陪他說話，溫柔又有點心疼。"}, {"id": "sc-birthday", "cat": "日常生活", "emoji": "🎂", "name": "生日驚喜", "hero": "ai-wife", "text": "你偷偷準備了生日驚喜，燈一關蛋糕出現，你笑著要對方許願，氣氛甜蜜。"}, {"id": "sc-reunion-m", "cat": "男女關係", "emoji": "🍷", "name": "同學會重逢", "hero": "ai-boyfriend", "text": "多年不見的初戀在同學會重逢，散場後只剩你們兩個。你提起當年的事，眼神認真，慢慢靠近她。"}];
 const scenarioText = () => { const sc = SCENARIOS.find(x => x.id === localStorage.getItem("roleplayer-scenario")); return sc ? `劇本情境：${sc.text}` : ""; };
 const CATS = [["男女", c => !c.category || c.category === "男女"], ["老師", c => c.category === "老師"], ["專家", c => c.category === "專家"], ["家人", c => c.category === "家人"], ["公司", c => c.category === "公司"], ["生活", c => c.category === "生活"], ["政治", c => c.category === "政治"], ["個性", c => c.category === "個性"], ["職業", c => c.category === "職業"], ["自訂", c => c.category === "自訂"]];
 function catOf(c) { return (CATS.find(([, f]) => f(c)) || CATS[0])[0]; }
@@ -911,7 +911,7 @@ function showScenarioCat(cat) {
     <div class="sc-card">
       <strong>${sc.emoji} ${sc.name}</strong>
       <p>${sc.text}</p>
-      <div class="sc-row"><label>主角 <select id="hero-${sc.id}">${characters.map(c => `<option value="${c.id}" ${c.id === sc.hero ? "selected" : ""}>${c.emoji || "✨"} ${c.name}</option>`).join("")}</select></label>
+      <div class="sc-row"><label>主角 <select id="hero-${sc.id}">${characters.filter(c => (c.gender || (c.voice === "Puck" ? "male" : "female")) === $("#sc-gender").value).map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("")}</select></label>
       <button class="primary" data-start-scenario="${sc.id}">開始這個劇本</button></div>
     </div>`).join("");
 }
@@ -920,6 +920,7 @@ function hideScenariosPage() {
   mainEls().forEach(el => el.style.display = "");
 }
 $("#scenarios-btn").onclick = showScenariosPage;
+$("#sc-gender").onchange = () => { const h = $("#scenarios-list h3"); if (h) showScenarioCat(h.textContent); };
 $("#scenarios-back").onclick = hideScenariosPage;
 $("#scenarios-cats").onclick = (e) => {
   const cat = e.target.closest("[data-cat]")?.dataset.cat;
