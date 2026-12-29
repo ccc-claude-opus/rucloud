@@ -763,7 +763,7 @@ async function startLive() {
       parameters: { type: "OBJECT", properties: { topic: { type: "STRING", description: "板書主題，例如：微積分基本定理公式" },
         content: { type: "STRING", description: "板書內容，GitHub Markdown，數學式用 TeX $...$ 或 $$...$$，圖表用 mermaid 程式碼區塊" } },
         required: ["topic", "content"] } }] }],
-    realtimeInputConfig: { activityHandling: "NO_INTERRUPTION", automaticActivityDetection: { silenceDurationMs: 150, prefixPaddingMs: 100, startOfSpeechSensitivity: "START_SENSITIVITY_HIGH", endOfSpeechSensitivity: "END_SENSITIVITY_HIGH" } },
+    realtimeInputConfig: { activityHandling: "NO_INTERRUPTION", automaticActivityDetection: { silenceDurationMs: 400, prefixPaddingMs: 300, startOfSpeechSensitivity: "START_SENSITIVITY_HIGH", endOfSpeechSensitivity: "END_SENSITIVITY_HIGH" } },
   } }));
   ws.onmessage = async (ev) => {
     let msg;
