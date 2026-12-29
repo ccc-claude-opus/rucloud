@@ -960,5 +960,3 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 </script>
 </body>
 </html>
-
-<script>window.addEventListener("popstate",()=>{const pg=document.querySelector("#scenarios-page");if(pg&&pg.style.display!=="none"&&!(history.state&&history.state.page==="scenarios")){pg.style.display="none";document.querySelectorAll("body > *:not(#scenarios-page):not(script):not(dialog)").forEach(el=>el.style.display="");}});</script>
