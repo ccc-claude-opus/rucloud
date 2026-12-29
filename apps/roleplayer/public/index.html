@@ -158,6 +158,11 @@
   </div>
 </dialog>
 
+<dialog id="scenarios-dialog" style="max-width:640px;width:92vw">
+  <strong>🎬 劇本</strong>
+  <div id="scenarios-list" style="display:grid;gap:10px;margin-top:10px;max-height:70vh;overflow:auto"></div>
+  <div class="row"><button id="scenarios-close">關閉</button><button id="scenarios-none">無劇本</button></div>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
@@ -903,10 +908,5 @@ $("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
 $("#age-ok").onclick = () => { localStorage.setItem("roleplayer-age-ok", "1"); $("#age-gate").close(); };
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 </script>
-<dialog id="scenarios-dialog" style="max-width:640px;width:92vw">
-  <strong>🎬 劇本</strong>
-  <div id="scenarios-list" style="display:grid;gap:10px;margin-top:10px;max-height:70vh;overflow:auto"></div>
-  <div class="row"><button id="scenarios-close">關閉</button><button id="scenarios-none">無劇本</button></div>
-</dialog>
 </body>
 </html>
