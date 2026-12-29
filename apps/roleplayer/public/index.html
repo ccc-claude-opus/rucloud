@@ -1005,7 +1005,7 @@ const inp=document.querySelector("#text-input")||document.querySelector("input[t
 const ok=document.querySelector("#help-close");if(ok)ok.textContent=t.ok;
 document.documentElement.lang=lang;translateMenus(lang);}
 const langSel=document.querySelector("#lang");langSel.value=localStorage.getItem("roleplayer-lang")||"zh-TW";applyLang(langSel.value);
-langSel.onchange=()=>applyLang(langSel.value);
+langSel.onchange=()=>{localStorage.setItem("roleplayer-lang",langSel.value);location.reload();};
 </script>
 </body>
 </html>
