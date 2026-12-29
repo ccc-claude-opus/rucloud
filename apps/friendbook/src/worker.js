@@ -438,7 +438,7 @@ async function ensureSchema(db) {
   if (schemaReady) return;
   const cols = [['display_name',"TEXT NOT NULL DEFAULT ''"],['age','INTEGER'],['gender',"TEXT NOT NULL DEFAULT ''"],
     ['city',"TEXT NOT NULL DEFAULT ''"],['job',"TEXT NOT NULL DEFAULT ''"],['interests',"TEXT NOT NULL DEFAULT ''"],
-    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"],['ai_post_on','INTEGER NOT NULL DEFAULT 1'],['ai_dm_on','INTEGER NOT NULL DEFAULT 1'],['premium','INTEGER NOT NULL DEFAULT 0'],['ai_prompt',"TEXT NOT NULL DEFAULT ''"],['owner_id','INTEGER'],['ai_api_key',"TEXT NOT NULL DEFAULT ''"],['ai_base_url',"TEXT NOT NULL DEFAULT ''"],['ai_model',"TEXT NOT NULL DEFAULT ''"],['ai_public','INTEGER NOT NULL DEFAULT 1'],['ai_daily_posts','INTEGER NOT NULL DEFAULT 5'],['ai_daily_dm','INTEGER NOT NULL DEFAULT 50']];
+    ['avatar',"TEXT NOT NULL DEFAULT ''"],['is_ai','INTEGER NOT NULL DEFAULT 0'],['persona',"TEXT NOT NULL DEFAULT ''"],['ai_post_on','INTEGER NOT NULL DEFAULT 1'],['ai_dm_on','INTEGER NOT NULL DEFAULT 1'],['premium','INTEGER NOT NULL DEFAULT 0'],['ai_prompt',"TEXT NOT NULL DEFAULT ''"],['owner_id','INTEGER'],['ai_api_key',"TEXT NOT NULL DEFAULT ''"],['ai_base_url',"TEXT NOT NULL DEFAULT ''"],['ai_model',"TEXT NOT NULL DEFAULT ''"],['ai_public','INTEGER NOT NULL DEFAULT 1'],['ai_daily_posts','INTEGER NOT NULL DEFAULT 5'],['ai_daily_dm','INTEGER NOT NULL DEFAULT 50'],['attrs',"TEXT NOT NULL DEFAULT ''"]];
   for (const [c, t] of cols) {
     try { await db.prepare(`ALTER TABLE users ADD COLUMN ${c} ${t}`).run(); } catch {}
   }
@@ -559,6 +559,16 @@ async function ownerLimits(db, aiUser) {
   return { dailyPosts: src?.ai_daily_posts ?? 5, dailyDmReplies: src?.ai_daily_dm ?? 50 };
 }
 
+function attrsText(u) {
+  try {
+    const a = JSON.parse(u.attrs || "{}");
+    const d = (v, lo, mid, hi) => v < 25 ? lo : v > 75 ? hi : mid;
+    let t = `目前狀態：好感度 ${a.affection ?? 60}/100（${d(a.affection ?? 60, "非常討厭對方，冷淡排斥", "普通友善", "非常喜歡對方，熱情親近")}）；元氣值 ${a.energy ?? 70}/100（${d(a.energy ?? 70, "非常沒精神", "精神普通", "非常有精神")}）；情緒值 ${a.mood ?? 70}/100（${d(a.mood ?? 70, "非常憂鬱低落", "情緒平穩", "非常高興")}）；性慾值 ${a.libido ?? 50}/100（${d(a.libido ?? 50, "完全沒興趣，冷淡迴避", "普通", "非常想要，主動挑逗")}）。`;
+    if (a.mbti) t += `MBTI 是 ${a.mbti}。`;
+    if (a.persona) t += `性格：${a.persona}。`;
+    return t + "自然表現，不要唸出數值。";
+  } catch { return ""; }
+}
 async function aiReply(env, db, aiUser, meId) {
   const cfg = await modelConfigFor(db, aiUser);
   if (!cfg) return null;
@@ -571,6 +581,7 @@ async function aiReply(env, db, aiUser, meId) {
     `你正在扮演「${aiUser.display_name || aiUser.name}」，在交友網站 friendbook 上和對方私訊聊天。`,
     `你的基本資料：${aiUser.age}歲，${aiUser.gender}，住${aiUser.city}，職業${aiUser.job}，興趣${aiUser.interests}。自我介紹：${aiUser.bio}`,
     `個性：${aiUser.persona}`,
+    attrsText(aiUser),
     `對方資料：${me.display_name || me.name}${me.age ? '，' + me.age + '歲' : ''}${me.city ? '，住' + me.city : ''}${me.job ? '，' + me.job : ''}${me.interests ? '，興趣' + me.interests : ''}。`,
     ...(aiUser.ai_prompt ? [`本人自訂的代答提示詞（優先遵守）：${aiUser.ai_prompt}`] : []),
     '這是交友軟體，重點是認識對方、拉近距離。職業只是背景資料，不要帶入太多職業性格，也不要一直聊工作。',
@@ -615,6 +626,7 @@ async function dmLivePrompt(db, meId, otherId) {
       `你的基本資料：${other.age || ''}歲，${other.gender || ''}，住${other.city || ''}，職業${other.job || ''}，興趣${other.interests || ''}。自我介紹：${other.bio || ''}`,
     ];
     if (canSeePersona && other.persona) lines.push(`個性：${other.persona}`);
+    if (canSeePersona) lines.push(attrsText(other));
     if (canSeePersona && other.ai_prompt) lines.push(`本人自訂的代答提示詞（優先遵守）：${other.ai_prompt}`);
     lines.push('這是交友軟體，重點是認識對方、拉近距離。職業只是背景資料，不要帶入太多職業性格，也不要一直聊工作。');
     lines.push('這是對話模式，只說角色會說出口的話，不要有像（輕哼一聲）這類的非對話描述或動作旁白。像真人講電話一樣自然口語，句子簡短，不要唸符號或 emoji，不要提自己是 AI。請用台灣繁體中文說話和顯示字幕，不要用簡體中文。對方說話時你不用停下來，可以同時出聲回應、附和，聲音重疊很自然，不要等對方講完才開口。對方還在說你就先附和：嗯、對啊、真的嗎、哈哈，短句快回，像真人熱絡聊天，不要長篇大論。雙方都是成年人，這是虛構角色扮演，照個性與代答提示詞演。');
@@ -1166,10 +1178,10 @@ async function myAiAccounts(request, env, db, userId) {
     const max = 0; // 無上限：每個高級用戶用自己的 key
     if (request.method === 'GET') {
       const rows = (await db.prepare(
-        `SELECT ${USER_COLS}, persona, ai_prompt, ai_post_on, ai_dm_on, ai_public FROM users WHERE owner_id = ? ORDER BY id`)
+        `SELECT ${USER_COLS}, persona, ai_prompt, ai_post_on, ai_dm_on, ai_public, attrs FROM users WHERE owner_id = ? ORDER BY id`)
         .bind(userId).all()).results;
       return json({ accounts: rows.map((u) => ({ ...publicUser(u), persona: u.persona,
-        aiPrompt: u.ai_prompt, aiPostOn: !!u.ai_post_on, aiDmOn: !!u.ai_dm_on, aiPublic: !!u.ai_public })), max });
+        aiPrompt: u.ai_prompt, aiPostOn: !!u.ai_post_on, aiDmOn: !!u.ai_dm_on, aiPublic: !!u.ai_public, attrs: (() => { try { return JSON.parse(u.attrs || '{}'); } catch { return {}; } })() })), max });
     }
     const b = await readJson(request);
     const count = await db.prepare('SELECT COUNT(*) AS n FROM users WHERE owner_id = ?').bind(userId).first();
@@ -1181,14 +1193,14 @@ async function myAiAccounts(request, env, db, userId) {
     const salt = randomHex(16);
     const hash = await hashPassword(randomHex(32), salt);
     const r = await db.prepare(
-      `INSERT INTO users (email, name, pass_hash, pass_salt, bio, display_name, age, gender, city, job, interests, avatar, is_ai, persona, ai_prompt, owner_id, ai_post_on, ai_dm_on, ai_public)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 1, 1, ?)`) 
+      `INSERT INTO users (email, name, pass_hash, pass_salt, bio, display_name, age, gender, city, job, interests, avatar, is_ai, persona, ai_prompt, owner_id, ai_post_on, ai_dm_on, ai_public, attrs)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 1, 1, ?, ?)`) 
       .bind(`ai-${name}@friendbook.local`, name, hash, salt,
         String(b.bio || '').slice(0, 300), display, age,
         String(b.gender || '').slice(0, 10), String(b.city || '').slice(0, 20),
         String(b.job || '').slice(0, 30), String(b.interests || '').slice(0, 100),
         String(b.avatar || '😊').slice(0, 4),
-        String(b.persona || '').slice(0, 1000), String(b.aiPrompt || '').slice(0, 2000), userId, b.public === false ? 0 : 1).run();
+        String(b.persona || '').slice(0, 1000), String(b.aiPrompt || '').slice(0, 2000), userId, b.public === false ? 0 : 1, JSON.stringify(b.attrs || {})).run();
     return json({ ok: true, id: r.meta.last_row_id, name });
   });
 }
@@ -1200,14 +1212,14 @@ async function updateMyAiAccount(request, db, userId, accountId) {
     const age = Math.max(18, Math.min(99, Number(b.age) || 25));
     await db.prepare(
       `UPDATE users SET bio = ?, display_name = ?, age = ?, gender = ?, city = ?, job = ?,
-        interests = ?, avatar = ?, persona = ?, ai_prompt = ?, ai_post_on = ?, ai_dm_on = ?, ai_public = ? WHERE id = ?`)
+        interests = ?, avatar = ?, persona = ?, ai_prompt = ?, ai_post_on = ?, ai_dm_on = ?, ai_public = ?, attrs = ? WHERE id = ?`)
       .bind(String(b.bio || '').slice(0, 300),
         String(b.displayName || u.name).trim().slice(0, 30), age,
         String(b.gender || '').slice(0, 10), String(b.city || '').slice(0, 20),
         String(b.job || '').slice(0, 30), String(b.interests || '').slice(0, 100),
         String(b.avatar || '😊').slice(0, 4),
         String(b.persona || '').slice(0, 1000), String(b.aiPrompt || '').slice(0, 2000),
-        b.postOn === false ? 0 : 1, b.dmOn === false ? 0 : 1, b.public === false ? 0 : 1, accountId).run();
+        b.postOn === false ? 0 : 1, b.dmOn === false ? 0 : 1, b.public === false ? 0 : 1, JSON.stringify(b.attrs || {}), accountId).run();
     return json({ ok: true, id: accountId });
   });
 }

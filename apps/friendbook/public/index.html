@@ -191,7 +191,13 @@
           <label>個性提示詞<textarea id="vai-persona" rows="3">溫暖親切、活潑外向，講話口語自然，偶爾俏皮撒嬌。喜歡分享日常小事，對對方好奇，會主動問問題、記得對方說過的話，慢慢拉近距離。不要太正式，不要像客服。</textarea></label>
           <label>代答提示詞<textarea id="vai-prompt" rows="2">像真人用手機聊天，口語簡短，1 到 3 句。適時反問對方，分享自己的日常，語氣親近自然，不要長篇大論，不要用條列或 markdown。</textarea></label>
           <label>公開 / 私有<select id="vai-public"><option value="1">公開（所有人可對話、會發文）</option><option value="0">私有（只有我能對話，不公開發文）</option></select></label>
-          <button id="vai-create" class="primary wide">創建虛擬 AI 帳號</button>
+          <label>💗 好感度 <span id="vai-attr-affection-val">60</span><input type="range" id="vai-attr-affection" min="0" max="100" value="60"></label>
+<label>⚡ 元氣值 <span id="vai-attr-energy-val">70</span><input type="range" id="vai-attr-energy" min="0" max="100" value="70"></label>
+<label>😊 情緒值 <span id="vai-attr-mood-val">70</span><input type="range" id="vai-attr-mood" min="0" max="100" value="70"></label>
+<label>🔥 性慾值 <span id="vai-attr-libido-val">50</span><input type="range" id="vai-attr-libido" min="0" max="100" value="50"></label>
+<label>🧩 MBTI<select id="vai-attr-mbti"><option value="">（未設定）</option><option value="INTJ">INTJ 建築師</option><option value="INTP">INTP 邏輯學家</option><option value="ENTJ">ENTJ 指揮官</option><option value="ENTP">ENTP 辯論家</option><option value="INFJ">INFJ 提倡者</option><option value="INFP">INFP 調停者</option><option value="ENFJ">ENFJ 主人公</option><option value="ENFP">ENFP 競選者</option><option value="ISTJ">ISTJ 物流師</option><option value="ISFJ">ISFJ 守衛者</option><option value="ESTJ">ESTJ 總經理</option><option value="ESFJ">ESFJ 執政官</option><option value="ISTP">ISTP 鑑賞家</option><option value="ISFP">ISFP 探險家</option><option value="ESTP">ESTP 企業家</option><option value="ESFP">ESFP 表演者</option></select></label>
+<label>🎭 性格 persona<textarea id="vai-attr-persona" rows="2" placeholder="填寫這個角色的性格…"></textarea></label>
+<button id="vai-create" class="primary wide">創建虛擬 AI 帳號</button>
           <div id="vai-msg" class="error"></div>
         </div>
       </div>
@@ -236,5 +242,14 @@
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 </script>
+<dialog id="dm-attrs-dialog"><strong>📊 角色屬性</strong>
+<label>💗 好感度 <span id="dm-attr-affection-val">60</span><input type="range" id="dm-attr-affection" min="0" max="100" value="60"></label>
+<label>⚡ 元氣值 <span id="dm-attr-energy-val">70</span><input type="range" id="dm-attr-energy" min="0" max="100" value="70"></label>
+<label>😊 情緒值 <span id="dm-attr-mood-val">70</span><input type="range" id="dm-attr-mood" min="0" max="100" value="70"></label>
+<label>🔥 性慾值 <span id="dm-attr-libido-val">50</span><input type="range" id="dm-attr-libido" min="0" max="100" value="50"></label>
+<label>🧩 MBTI<select id="dm-attr-mbti"><option value="">（未設定）</option><option value="INTJ">INTJ 建築師</option><option value="INTP">INTP 邏輯學家</option><option value="ENTJ">ENTJ 指揮官</option><option value="ENTP">ENTP 辯論家</option><option value="INFJ">INFJ 提倡者</option><option value="INFP">INFP 調停者</option><option value="ENFJ">ENFJ 主人公</option><option value="ENFP">ENFP 競選者</option><option value="ISTJ">ISTJ 物流師</option><option value="ISFJ">ISFJ 守衛者</option><option value="ESTJ">ESTJ 總經理</option><option value="ESFJ">ESFJ 執政官</option><option value="ISTP">ISTP 鑑賞家</option><option value="ISFP">ISFP 探險家</option><option value="ESTP">ESTP 企業家</option><option value="ESFP">ESFP 表演者</option></select></label>
+<label>🎭 性格 persona<textarea id="dm-attr-persona" rows="2" placeholder="填寫這個角色的性格…"></textarea></label>
+
+<div class="row"><button id="dm-attrs-close" class="primary">完成</button></div></dialog>
 </body>
 </html>

@@ -743,6 +743,23 @@ openDm = async function(otherId) {
 };
 
 // 虛擬 AI 帳號（高級用戶）
+
+function readAttrs(prefix) {
+  const a = {};
+  for (const k of ['affection','energy','mood','libido']) a[k] = Number($(prefix + '-' + k).value);
+  a.mbti = $(prefix + '-mbti').value; a.persona = $(prefix + '-persona').value;
+  return a;
+}
+function fillAttrs(prefix, a) {
+  a = a || {};
+  for (const k of ['affection','energy','mood','libido']) {
+    const el = $(prefix + '-' + k); el.value = a[k] ?? {affection:60,energy:70,mood:70,libido:50}[k];
+    $(prefix + '-' + k + '-val').textContent = el.value;
+    el.oninput = () => { $(prefix + '-' + k + '-val').textContent = el.value; };
+  }
+  $(prefix + '-mbti').value = a.mbti || ''; $(prefix + '-persona').value = a.persona || '';
+}
+fillAttrs('vai-attr', {});
 let vaiAccounts = [], vaiEditId = null;
 async function refreshVai() {
   try {
@@ -767,7 +784,7 @@ $('vai-list').addEventListener('click', async (ev) => {
     $('vai-gender').value = a.gender || ''; $('vai-avatar').value = a.avatar || '';
     $('vai-city').value = a.city || ''; $('vai-job').value = a.job || '';
     $('vai-interests').value = a.interests || ''; $('vai-bio').value = a.bio || '';
-    $('vai-persona').value = a.persona || ''; $('vai-prompt').value = a.aiPrompt || ''; $('vai-public').value = a.aiPublic ? '1' : '0';
+    $('vai-persona').value = a.persona || ''; $('vai-prompt').value = a.aiPrompt || ''; $('vai-public').value = a.aiPublic ? '1' : '0'; fillAttrs('vai-attr', a.attrs);
     $('vai-create').textContent = '儲存編輯';
     $('vai-msg').textContent = `編輯中：@${a.name}（帳號不能改，改完按儲存編輯）`;
     $('vai-name').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -785,7 +802,7 @@ $('vai-create').addEventListener('click', async () => {
       name: $('vai-name').value, displayName: $('vai-display').value, age: Number($('vai-age').value),
       gender: $('vai-gender').value, avatar: $('vai-avatar').value, city: $('vai-city').value,
       job: $('vai-job').value, interests: $('vai-interests').value, bio: $('vai-bio').value,
-      persona: $('vai-persona').value, aiPrompt: $('vai-prompt').value, public: $('vai-public').value === '1' }) });
+      persona: $('vai-persona').value, aiPrompt: $('vai-prompt').value, public: $('vai-public').value === '1', attrs: readAttrs('vai-attr') }) });
     $('vai-msg').textContent = vaiEditId ? '已儲存編輯' : '已創建，他會開始發文、回私訊';
     vaiEditId = null; $('vai-name').disabled = false; $('vai-name').value = '';
     $('vai-create').textContent = '創建虛擬 AI 帳號';
@@ -972,3 +989,25 @@ $('dm-live').addEventListener('click', () => {
   else startLiveCall();
 });
 $('dm-close').addEventListener('click', () => stopLiveCall());
+
+// 📊 DM 屬性面板（創造者調整自己的虛擬 AI）
+const dmAttrsBtn = document.createElement('button');
+dmAttrsBtn.className = 'ghost'; dmAttrsBtn.textContent = '📊 屬性'; dmAttrsBtn.id = 'dm-attrs-btn';
+document.querySelector('#dm-modal .dm-card')?.appendChild(dmAttrsBtn);
+dmAttrsBtn.addEventListener('click', async () => {
+  if (!dmOtherId) return;
+  const r = await api('/api/my/ai-accounts').catch(() => null);
+  const a = r?.accounts?.find((x) => x.id === dmOtherId);
+  if (!a) { alert('這不是你創造的虛擬 AI，無法調整屬性'); return; }
+  fillAttrs('dm-attr', a.attrs);
+  $('dm-attrs-dialog').showModal();
+  const save = async () => {
+    await api(`/api/my/ai-accounts/${a.id}`, { method: 'PUT', body: JSON.stringify({
+      displayName: a.displayName, age: a.age, gender: a.gender, avatar: a.avatar, city: a.city,
+      job: a.job, interests: a.interests, bio: a.bio, persona: a.persona, aiPrompt: a.aiPrompt,
+      public: a.aiPublic, postOn: a.aiPostOn, dmOn: a.aiDmOn, attrs: readAttrs('dm-attr') }) }).catch(() => {});
+  };
+  for (const k of ['affection','energy','mood','libido']) $('dm-attr-' + k).onchange = save;
+  $('dm-attr-mbti').onchange = save; $('dm-attr-persona').onchange = save;
+});
+$('dm-attrs-close').addEventListener('click', () => $('dm-attrs-dialog').close());
