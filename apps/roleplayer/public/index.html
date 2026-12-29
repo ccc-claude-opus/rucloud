@@ -934,7 +934,7 @@ function showScenarioCat(cat, onlyId) { if(!applyingHash) location.hash="scenari
       <p>${sc.text}</p>
       <div class="sc-row"><label>主角 <select id="hero-${sc.id}">${characters.map(c => `<option value="${c.id}"${c.id===sc.hero?" selected":""}>${c.emoji || "✨"} ${c.name}</option>`).join("")}</select></label>
       <button class="primary" data-start-scenario="${sc.id}">開始這個劇本</button></div>
-    </div>`).join("");
+    </div>`).join(""); if(typeof translateMenus==="function")translateMenus(localStorage.getItem("roleplayer-lang")||"zh-TW");
 }
 function hideScenariosPage() { 
   $("#scenarios-page").style.display = "none";
