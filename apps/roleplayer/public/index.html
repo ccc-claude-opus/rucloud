@@ -1010,7 +1010,7 @@ const ok=document.querySelector("#help-close");if(ok)ok.textContent=t.ok;
 document.documentElement.lang=lang;translateMenus(lang);const ht=HELP_TEXT[lang];if(ht)document.querySelectorAll("#help-dialog p").forEach((el,i)=>{if(ht[i])el.textContent=ht[i];});}
 const langSel=document.querySelector("#lang");langSel.value=localStorage.getItem("roleplayer-lang")||"zh-TW";applyLang(langSel.value);
 langSel.onchange=()=>{localStorage.setItem("roleplayer-lang",langSel.value);location.reload();};
-const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value;lang2.onchange=()=>{localStorage.setItem("roleplayer-lang",lang2.value);location.reload();};}
+const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value;lang2.onchange=()=>{localStorage.setItem("roleplayer-lang",lang2.value);location.hash="#scenarios";location.reload();};}
 </script>
 </body>
 </html>
