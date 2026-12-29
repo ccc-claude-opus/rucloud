@@ -908,7 +908,7 @@ $("#no-echo").onchange = () => localStorage.setItem("roleplayer-no-echo", $("#no
 $("#live-call").onclick = () => { live ? (stopLive(), setStatus("📞 已掛斷")) : startLive(); };
 
 const mainEls = () => document.querySelectorAll("body > *:not(#scenarios-page):not(script):not(dialog)");
-function showScenariosPage() {
+function showScenariosPage() { history.pushState({page:"scenarios"},"");
   mainEls().forEach(el => el.style.display = "none");
   $("#scenarios-page").style.display = "block";
   const heroFilter = $("#sc-hero-filter").value;
@@ -928,7 +928,7 @@ function showScenarioCat(cat, onlyId) {
       <button class="primary" data-start-scenario="${sc.id}">開始這個劇本</button></div>
     </div>`).join("");
 }
-function hideScenariosPage() {
+function hideScenariosPage() { if (history.state && history.state.page==="scenarios") history.back();
   $("#scenarios-page").style.display = "none";
   mainEls().forEach(el => el.style.display = "");
 }
@@ -960,3 +960,5 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 </script>
 </body>
 </html>
+
+<script>window.addEventListener("popstate",()=>{const pg=document.querySelector("#scenarios-page");if(pg&&pg.style.display!=="none"&&!(history.state&&history.state.page==="scenarios")){pg.style.display="none";document.querySelectorAll("body > *:not(#scenarios-page):not(script):not(dialog)").forEach(el=>el.style.display="");}});</script>
