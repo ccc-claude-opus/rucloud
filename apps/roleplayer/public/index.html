@@ -561,18 +561,9 @@ function attrsPrompt() {
     (a.persona ? `你的性格：${a.persona}。` : "") +
     "請自然地把這些狀態表現在語氣和態度上，不要直接唸出數值。";
 }
-function filterVoices() {
-  const male = $("#c-gender").value === "male";
-  for (const o of $("#live-voice").options) {
-    const isMale = ["Puck","Charon","Fenrir","Orus"].includes(o.value);
-    o.hidden = male ? !isMale && o.value !== "Zephyr" : isMale;
-  }
-  if ($("#live-voice").selectedOptions[0]?.hidden) $("#live-voice").value = male ? "Puck" : "Aoede";
-}
 function fillAttrs() {
   $("#live-voice").value = localStorage.getItem("roleplayer-voice-" + current.id) || current.voice || "Aoede";
   $("#live-voice").onchange = () => localStorage.setItem("roleplayer-voice-" + current.id, $("#live-voice").value);
-  $("#c-gender").onchange = filterVoices; filterVoices();
   const a = getAttrs(current.id);
   for (const k of ["affection", "energy", "mood", "libido"]) {
     const el = $("#attr-" + k); el.value = a[k];
