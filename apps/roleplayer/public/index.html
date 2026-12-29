@@ -914,7 +914,7 @@ function showScenariosPage() { setHashState("scenarios");
   mainEls().forEach(el => el.style.display = "none");
   $("#scenarios-page").style.display = "block";
   const heroFilter = $("#sc-hero-filter").value;
-  const pool = SCENARIOS.filter(x => (!$("#sc-group").value || x.group === $("#sc-group").value) && (!heroFilter || x.hero === heroFilter));
+  const PAIRS={"ai-wife":"ai-husband","ai-husband":"ai-wife","ai-girlfriend":"ai-boyfriend","ai-boyfriend":"ai-girlfriend","ai-classmate-f":"ai-classmate-m","ai-classmate-m":"ai-classmate-f","ai-teacher-f":"ai-teacher-m","ai-teacher-m":"ai-teacher-f","ai-colleague-f":"ai-colleague-m","ai-colleague-m":"ai-colleague-f"}; const pool = SCENARIOS.filter(x => (!$("#sc-group").value || x.group === $("#sc-group").value) && (!heroFilter || x.hero === heroFilter || PAIRS[heroFilter] === x.hero));
   const cats = [...new Set(pool.map(x => x.cat))];
   $("#scenarios-cats").innerHTML = cats.map(c =>
     `<div class="sc-cat"><h3 data-cat="${c}">${c} <span>${pool.filter(x => x.cat === c).length} 個劇本</span></h3>` +
