@@ -62,7 +62,7 @@
   <div class="sp"></div>
   <select id="category" aria-label="選擇類別"></select><select id="character" aria-label="選擇角色"></select>
   <button class="round" id="settings" title="設定（Gemini key）">⚙️</button>
-  <button class="round" id="edit" title="自訂角色">✏️</button><button class="round" id="scenarios-btn" title="劇本">🎬</button><button class="round" id="help-btn" title="說明">❓</button>
+  <button class="round" id="edit" title="自訂角色">✏️</button><button class="round" id="scenarios-btn" title="劇本">🎬</button><button class="round" id="help-btn" title="說明">❓</button><select id="lang"><option value="zh-TW">繁中</option><option value="zh-CN">简中</option><option value="en">English</option><option value="fr">Français</option></select>
   <button class="round" id="export-history" title="聊天記錄 markdown（剪貼／下載）">📋</button>
   <button class="round" id="clear" title="清除對話">🗑️</button>
 </header>
@@ -976,5 +976,24 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 <button id="help-close" style="padding:8px 20px;border-radius:999px">知道了</button>
 </dialog>
 <script>document.querySelector("#help-btn").onclick=()=>document.querySelector("#help-dialog").showModal();document.querySelector("#help-close").onclick=()=>document.querySelector("#help-dialog").close();</script>
+<script>
+const I18N={
+"zh-TW":{help:"❓ 使用說明",scenarios:"🎬 劇本",back:"← 返回",all:"全部",allChars:"全部角色",start:"開始這個劇本",hero:"主角",count:"個劇本",placeholder:"打字聊天，或按 📞 講電話...",ok:"知道了"},
+"zh-CN":{help:"❓ 使用说明",scenarios:"🎬 剧本",back:"← 返回",all:"全部",allChars:"全部角色",start:"开始这个剧本",hero:"主角",count:"个剧本",placeholder:"打字聊天，或按 📞 讲电话...",ok:"知道了"},
+"en":{help:"❓ Help",scenarios:"🎬 Scenarios",back:"← Back",all:"All",allChars:"All characters",start:"Start this scenario",hero:"Hero",count:"scenarios",placeholder:"Type to chat, or tap 📞 to call...",ok:"Got it"},
+"fr":{help:"❓ Aide",scenarios:"🎬 Scénarios",back:"← Retour",all:"Tout",allChars:"Tous les personnages",start:"Commencer ce scénario",hero:"Personnage",count:"scénarios",placeholder:"Écrivez, ou touchez 📞 pour appeler...",ok:"Compris"}
+};
+function applyLang(lang){localStorage.setItem("roleplayer-lang",lang);const t=I18N[lang]||I18N["zh-TW"];
+const h=document.querySelector("#help-dialog h3");if(h)h.textContent=t.help;
+const sc=document.querySelector(".sc-head strong");if(sc)sc.textContent=t.scenarios;
+const bk=document.querySelector("#scenarios-back");if(bk)bk.textContent=t.back;
+const g=document.querySelector('#sc-group option[value=""]');if(g)g.textContent=t.all;
+const hf=document.querySelector('#sc-hero-filter option[value=""]');if(hf)hf.textContent=t.allChars;
+const inp=document.querySelector("#text-input")||document.querySelector("input[type=text]");if(inp)inp.placeholder=t.placeholder;
+const ok=document.querySelector("#help-close");if(ok)ok.textContent=t.ok;
+document.documentElement.lang=lang;}
+const langSel=document.querySelector("#lang");langSel.value=localStorage.getItem("roleplayer-lang")||"zh-TW";applyLang(langSel.value);
+langSel.onchange=()=>applyLang(langSel.value);
+</script>
 </body>
 </html>
