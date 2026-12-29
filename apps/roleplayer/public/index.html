@@ -393,10 +393,7 @@ function switchCharacter(id) {
   stopLive();
   current = characters.find(c => c.id === id) || characters[0];
   localStorage.setItem("roleplayer-current", current.id);
-  renderCharacters(); $("#scenario").innerHTML = '<option value="">🎬 無劇本</option>' + SCENARIOS.map(x => `<option value="${x.id}">${x.emoji} ${x.name}</option>`).join("");
-$("#scenario").value = localStorage.getItem("roleplayer-scenario") || "";
-$("#scenario").onchange = () => { localStorage.setItem("roleplayer-scenario", $("#scenario").value); history = []; saveHistory(); loadHistory(); };
-loadHistory(); setStatus("");
+  renderCharacters(); loadHistory(); setStatus("");
 }
 $("#character").onchange = (e) => switchCharacter(e.target.value);
 $("#category").onchange = (e) => {
@@ -880,6 +877,9 @@ $("#no-echo").onchange = () => localStorage.setItem("roleplayer-no-echo", $("#no
 $("#live-call").onclick = () => { live ? (stopLive(), setStatus("📞 已掛斷")) : startLive(); };
 
 renderCharacters();
+$("#scenario").innerHTML = '<option value="">🎬 無劇本</option>' + SCENARIOS.map(x => `<option value="${x.id}">${x.emoji} ${x.name}</option>`).join("");
+$("#scenario").value = localStorage.getItem("roleplayer-scenario") || "";
+$("#scenario").onchange = () => { localStorage.setItem("roleplayer-scenario", $("#scenario").value); history = []; saveHistory(); loadHistory(); };
 loadHistory();
 if (!localStorage.getItem("roleplayer-age-ok")) $("#age-gate").showModal();
 $("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
