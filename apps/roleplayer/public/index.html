@@ -990,7 +990,7 @@ const WORDS={
 "fr":{"男女":"Couples","老師":"Professeurs","專家":"Experts","家人":"Famille","公司":"Entreprise","生活":"Vie","政治":"Politique","個性":"Personnalité","職業":"Métiers","自訂":"Personnalisé","色情類":"Érotique","教學類":"Enseignement","生活類":"Vie","職場類":"Travail","全部角色":"Tous les personnages","全部":"Tout","主角":"Personnage","開始這個劇本":"Commencer ce scénario","個劇本":"scénarios"}
 };
 function translateMenus(lang){const dict=WORDS[lang];if(!dict)return;
-document.querySelectorAll("option,button,h3,label,strong").forEach(el=>{const t=el.textContent.trim();if(dict[t])el.textContent=dict[t];else{for(const k in dict){if(t.includes(k))el.textContent=el.textContent.replace(k,dict[k]);}}});}
+document.querySelectorAll("option,button,h3,label,strong,.sc-chip,.sc-card p,.sc-card strong").forEach(el=>{const t=el.textContent.trim();if(dict[t])el.textContent=dict[t];else{for(const k in dict){if(t.includes(k))el.textContent=el.textContent.replace(k,dict[k]);}}});}
 function applyLang(lang){localStorage.setItem("roleplayer-lang",lang);const t=I18N[lang]||I18N["zh-TW"];
 const h=document.querySelector("#help-dialog h3");if(h)h.textContent=t.help;
 const sc=document.querySelector(".sc-head strong");if(sc)sc.textContent=t.scenarios;
