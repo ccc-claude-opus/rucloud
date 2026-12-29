@@ -179,7 +179,7 @@
 .sc-card .sc-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 </style>
 <div id="scenarios-page" style="display:none">
-  <div class="sc-head"><button id="scenarios-back">← 返回</button><strong>🎬 劇本</strong><select id="sc-group"><option value="色情">色情類</option><option value="教學">教學類</option><option value="生活">生活類</option><option value="職場">職場類</option></select><select id="sc-hero-filter"><option value="">全部角色</option></select><button id="scenarios-none">無劇本</button><select id="sc-gender"><option value="female">女主</option><option value="male">男主</option></select></div>
+  <div class="sc-head"><button id="scenarios-back">← 返回</button><strong>🎬 劇本</strong><select id="sc-group"><option value="色情">色情類</option><option value="教學">教學類</option><option value="生活">生活類</option><option value="職場">職場類</option></select><select id="sc-hero-filter"><option value="">全部角色</option></select><button id="scenarios-none">無劇本</button></div>
   <div id="scenarios-cats"></div>
   <div id="scenarios-list" style="margin-top:20px"></div>
 </div>
@@ -924,7 +924,7 @@ function showScenarioCat(cat, onlyId) {
     <div class="sc-card">
       <strong>${sc.emoji} ${sc.name}</strong>
       <p>${sc.text}</p>
-      <div class="sc-row"><label>主角 <select id="hero-${sc.id}">${characters.filter(c => (c.gender || (c.voice === "Puck" ? "male" : "female")) === $("#sc-gender").value).map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("")}</select></label>
+      <div class="sc-row"><label>主角 <select id="hero-${sc.id}">${characters.map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("")}</select></label>
       <button class="primary" data-start-scenario="${sc.id}">開始這個劇本</button></div>
     </div>`).join("");
 }
@@ -936,7 +936,6 @@ $("#scenarios-btn").onclick = showScenariosPage;
 $("#sc-group").onchange = showScenariosPage;
 $("#sc-hero-filter").innerHTML = '<option value="">全部角色</option>' + characters.map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("");
 $("#sc-hero-filter").onchange = showScenariosPage;
-$("#sc-gender").onchange = () => { const h = $("#scenarios-list h3"); if (h) showScenarioCat(h.textContent); };
 $("#scenarios-back").onclick = hideScenariosPage;
 $("#scenarios-cats").onclick = (e) => {
   const cat = e.target.closest("[data-cat]")?.dataset.cat;
