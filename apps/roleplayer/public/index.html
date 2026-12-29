@@ -179,7 +179,7 @@
 .sc-card .sc-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 </style>
 <div id="scenarios-page" style="display:none">
-  <div class="sc-head"><button id="scenarios-back">← 返回</button><strong>🎬 劇本</strong><select id="sc-group"><option value="">全部</option><option value="色情">色情類</option><option value="教學">教學類</option><option value="生活">生活類</option><option value="職場">職場類</option></select><select id="sc-hero-filter"><option value="">全部角色</option></select></div>
+  <div class="sc-head"><button id="scenarios-back">← 返回</button><strong>🎬 劇本</strong><select id="lang2"><option value="zh-TW">繁中</option><option value="zh-CN">简中</option><option value="en">English</option><option value="fr">Français</option></select><select id="sc-group"><option value="">全部</option><option value="色情">色情類</option><option value="教學">教學類</option><option value="生活">生活類</option><option value="職場">職場類</option></select><select id="sc-hero-filter"><option value="">全部角色</option></select></div>
   <div id="scenarios-cats"></div>
   <div id="scenarios-list" style="margin-top:20px"></div>
 </div>
@@ -1010,6 +1010,7 @@ const ok=document.querySelector("#help-close");if(ok)ok.textContent=t.ok;
 document.documentElement.lang=lang;translateMenus(lang);const ht=HELP_TEXT[lang];if(ht)document.querySelectorAll("#help-dialog p").forEach((el,i)=>{if(ht[i])el.textContent=ht[i];});}
 const langSel=document.querySelector("#lang");langSel.value=localStorage.getItem("roleplayer-lang")||"zh-TW";applyLang(langSel.value);
 langSel.onchange=()=>{localStorage.setItem("roleplayer-lang",langSel.value);location.reload();};
+const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value;lang2.onchange=()=>{localStorage.setItem("roleplayer-lang",lang2.value);location.reload();};}
 </script>
 </body>
 </html>
