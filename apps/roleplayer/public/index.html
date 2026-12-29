@@ -62,7 +62,7 @@
   <div class="sp"></div>
   <select id="category" aria-label="選擇類別"></select><select id="character" aria-label="選擇角色"></select>
   <button class="round" id="settings" title="設定（Gemini key）">⚙️</button>
-  <button class="round" id="attrs" title="角色屬性">📊</button><button class="round" id="edit" title="自訂角色">✏️</button>
+  <button class="round" id="edit" title="自訂角色">✏️</button>
   <button class="round" id="export-history" title="聊天記錄 markdown（剪貼／下載）">📋</button>
   <button class="round" id="clear" title="清除對話">🗑️</button>
 </header>
@@ -84,8 +84,13 @@
 </dialog>
 
 
-<dialog id="attrs-dialog">
-  <strong id="attrs-title">📊 角色屬性</strong>
+<dialog id="editor">
+  <strong>自訂角色</strong>
+  <label>名字</label><input id="c-name" maxlength="40">
+  <label>個性與背景（persona）</label><textarea id="c-persona" rows="5"></textarea>
+  <label>開場白</label><input id="c-opening">
+  <label>性別（決定影片頭像）</label>
+  <select id="c-gender"><option value="female">女生</option><option value="male">男生</option></select>
   <label>💗 好感度 <span id="attr-affection-val"></span>（0 非常討厭 → 100 非常喜歡）</label>
   <input type="range" id="attr-affection" min="0" max="100" step="1">
   <label>⚡ 元氣值 <span id="attr-energy-val"></span>（0 非常沒精神 → 100 非常有精神）</label>
@@ -96,16 +101,6 @@
   <input type="range" id="attr-libido" min="0" max="100" step="1">
   <label>🧩 MBTI</label><select id="attr-mbti"><option value="">（未設定）</option><option value="INTJ">INTJ 建築師</option><option value="INTP">INTP 邏輯學家</option><option value="ENTJ">ENTJ 指揮官</option><option value="ENTP">ENTP 辯論家</option><option value="INFJ">INFJ 提倡者</option><option value="INFP">INFP 調停者</option><option value="ENFJ">ENFJ 主人公</option><option value="ENFP">ENFP 競選者</option><option value="ISTJ">ISTJ 物流師</option><option value="ISFJ">ISFJ 守衛者</option><option value="ESTJ">ESTJ 總經理</option><option value="ESFJ">ESFJ 執政官</option><option value="ISTP">ISTP 鑑賞家</option><option value="ISFP">ISFP 探險家</option><option value="ESTP">ESTP 企業家</option><option value="ESFP">ESFP 表演者</option></select>
   <label>🎭 性格 persona</label><textarea id="attr-persona" rows="4" placeholder="填寫這個角色的性格…"></textarea>
-  <p class="note">調整後下次通話／打字生效，角色會依這些值改變態度、精神和情緒。</p>
-  <div class="row"><button id="attrs-close" class="primary">完成</button></div>
-</dialog>
-<dialog id="editor">
-  <strong>自訂角色</strong>
-  <label>名字</label><input id="c-name" maxlength="40">
-  <label>個性與背景（persona）</label><textarea id="c-persona" rows="5"></textarea>
-  <label>開場白</label><input id="c-opening">
-  <label>性別（決定影片頭像）</label>
-  <select id="c-gender"><option value="female">女生</option><option value="male">男生</option></select>
   <div class="row">
     <button id="c-delete">刪除此角色</button>
     <button id="c-new">＋ 新增角色</button>
@@ -422,7 +417,7 @@ $("#edit").onclick = () => { delete $("#editor").dataset.newChar;
   $("#c-opening").value = current.opening || "";
   $("#c-gender").value = current.gender || (["ai-husband","ai-boyfriend","ai-ambiguous-bf","ai-crush-bf","ai-lover","ai-fwb-m","ai-normal-bf","ai-ex-husband"].includes(current.id) ? "male" : "female");
   $("#c-delete").style.display = "";
-  $("#editor").showModal();
+  fillAttrs(); $("#editor").showModal();
 };
 $("#c-cancel").onclick = () => $("#editor").close();
 $("#c-new").onclick = () => { $("#c-name").value = ""; $("#c-persona").value = ""; $("#c-opening").value = ""; $("#c-delete").style.display = "none"; $("#editor").dataset.newChar = "1"; };
@@ -572,7 +567,7 @@ function attrsPrompt() {
     (a.persona ? `你的性格：${a.persona}。` : "") +
     "請自然地把這些狀態表現在語氣和態度上，不要直接唸出數值。";
 }
-$("#attrs").onclick = () => {
+function fillAttrs() {
   const a = getAttrs(current.id);
   $("#attrs-title").textContent = `📊 ${current.name} 的屬性`;
   for (const k of ["affection", "energy", "mood", "libido"]) {
@@ -588,9 +583,7 @@ $("#attrs").onclick = () => {
   mb.onchange = () => { const cur = getAttrs(current.id); cur.mbti = mb.value; localStorage.setItem("roleplayer-attrs-" + current.id, JSON.stringify(cur)); };
   const pa = $("#attr-persona"); pa.value = a.persona || "";
   pa.oninput = () => { const cur = getAttrs(current.id); cur.persona = pa.value; localStorage.setItem("roleplayer-attrs-" + current.id, JSON.stringify(cur)); };
-  $("#attrs-dialog").showModal();
-};
-$("#attrs-close").onclick = () => $("#attrs-dialog").close();
+}
 
 
 // 🎼 唱一段 → Gemini 聽音轉譜 → 鋼琴播回
