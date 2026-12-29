@@ -62,7 +62,7 @@
   <div class="sp"></div>
   <select id="category" aria-label="選擇類別"></select><select id="character" aria-label="選擇角色"></select>
   <button class="round" id="settings" title="設定（Gemini key）">⚙️</button>
-  <button class="round" id="edit" title="自訂角色">✏️</button><button class="round" id="scenarios-btn" title="劇本">🎬</button>
+  <button class="round" id="edit" title="自訂角色">✏️</button><button class="round" id="scenarios-btn" title="劇本">🎬</button><button class="round" id="help-btn" title="說明">❓</button>
   <button class="round" id="export-history" title="聊天記錄 markdown（剪貼／下載）">📋</button>
   <button class="round" id="clear" title="清除對話">🗑️</button>
 </header>
@@ -961,5 +961,19 @@ $("#age-ok").onclick = () => { localStorage.setItem("roleplayer-age-ok", "1"); $
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 </script>
 <script>window.addEventListener("hashchange",()=>{const parts=location.hash.slice(1).split("/");const page=parts[0],cid=parts[1],scid=parts[2],cat=parts[3]?decodeURIComponent(parts[3]):"",onlyId=parts[4]?decodeURIComponent(parts[4]):"";applyingHash=true;try{if(scid)localStorage.setItem("roleplayer-scenario",scid);else localStorage.removeItem("roleplayer-scenario");if(cid&&typeof switchCharacter==="function"&&cid!==current.id)switchCharacter(cid);const pg=document.querySelector("#scenarios-page");if(page==="scenarios"){if(typeof showScenariosPage==="function"){showScenariosPage();if(cat&&typeof showScenarioCat==="function")showScenarioCat(cat,onlyId||undefined);}}else if(pg&&pg.style.display!=="none"){pg.style.display="none";document.querySelectorAll("body > *:not(#scenarios-page):not(script):not(dialog)").forEach(el=>el.style.display="");}}finally{applyingHash=false;}});</script>
+<dialog id="help-dialog" style="max-width:560px;width:92vw;border:none;border-radius:16px;padding:20px;line-height:1.7">
+<h3>❓ 使用說明</h3>
+<p><b>1. 設定 Key</b>：點 ⚙️，貼上 Google AI Studio 的 Gemini API Key（免費申請：aistudio.google.com/apikey），勾選記住就不用每次輸入。</p>
+<p><b>2. 選角色</b>：上面先選類別（男女、老師、專家…），再選人物。</p>
+<p><b>3. 語音聊天</b>：按 📞 開始即時通話，直接說話就好；再按 🔴 掛斷。勾 🎤 會收環境音（例如影片聲）。</p>
+<p><b>4. 打字聊天</b>：在下面輸入框打字按 ➤；通話中打字也會送給對方。</p>
+<p><b>5. 劇本</b>：按 🎬 進劇本頁，選類別（色情／教學／生活／職場／全部），可再用角色過濾，點劇情卡片選主角，按「開始這個劇本」。</p>
+<p><b>6. 屬性面板</b>：按 ✏️ 可調整好感度、元氣、情緒、性慾、MBTI、性格、聲音；每個角色分開保存。</p>
+<p><b>7. 歌唱老師</b>：按 🎼 錄一段哼唱，會轉成樂譜播放，並送給老師點評；▶️ 重播。</p>
+<p><b>8. 紀錄</b>：📋 下載／複製聊天紀錄；🗑️ 清除目前角色紀錄。紀錄只存在你的瀏覽器。</p>
+<p><b>9. 上一頁／下一頁</b>：切換角色、劇本、分類都會記錄在網址書籤，瀏覽器上一頁／下一頁可回到之前狀態。</p>
+<button id="help-close" style="padding:8px 20px;border-radius:999px">知道了</button>
+</dialog>
+<script>document.querySelector("#help-btn").onclick=()=>document.querySelector("#help-dialog").showModal();document.querySelector("#help-close").onclick=()=>document.querySelector("#help-dialog").close();</script>
 </body>
 </html>
