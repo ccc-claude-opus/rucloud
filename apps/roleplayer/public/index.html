@@ -567,7 +567,6 @@ function attrsPrompt() {
 }
 function fillAttrs() {
   const a = getAttrs(current.id);
-  $("#attrs-title").textContent = `📊 ${current.name} 的屬性`;
   for (const k of ["affection", "energy", "mood", "libido"]) {
     const el = $("#attr-" + k); el.value = a[k];
     $("#attr-" + k + "-val").textContent = a[k];
