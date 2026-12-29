@@ -908,7 +908,7 @@ $("#no-echo").onchange = () => localStorage.setItem("roleplayer-no-echo", $("#no
 $("#live-call").onclick = () => { live ? (stopLive(), setStatus("📞 已掛斷")) : startLive(); };
 
 const mainEls = () => document.querySelectorAll("body > *:not(#scenarios-page):not(script):not(dialog)");
-function showScenariosPage() { history.pushState({page:"scenarios"},"");
+function showScenariosPage() { window.history.pushState({page:"scenarios"},"");
   mainEls().forEach(el => el.style.display = "none");
   $("#scenarios-page").style.display = "block";
   const heroFilter = $("#sc-hero-filter").value;
@@ -928,7 +928,7 @@ function showScenarioCat(cat, onlyId) {
       <button class="primary" data-start-scenario="${sc.id}">開始這個劇本</button></div>
     </div>`).join("");
 }
-function hideScenariosPage() { if (history.state && history.state.page==="scenarios") history.back();
+function hideScenariosPage() { if (window.history.state && window.history.state.page==="scenarios") window.history.back();
   $("#scenarios-page").style.display = "none";
   mainEls().forEach(el => el.style.display = "");
 }
@@ -958,6 +958,6 @@ $("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
 $("#age-ok").onclick = () => { localStorage.setItem("roleplayer-age-ok", "1"); $("#age-gate").close(); };
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 </script>
-<script>window.addEventListener("popstate",()=>{const pg=document.querySelector("#scenarios-page");if(pg&&pg.style.display!=="none"&&!(history.state&&history.state.page==="scenarios")){pg.style.display="none";document.querySelectorAll("body > *:not(#scenarios-page):not(script):not(dialog)").forEach(el=>el.style.display="");}});</script>
+<script>window.addEventListener("popstate",()=>{const pg=document.querySelector("#scenarios-page");if(pg&&pg.style.display!=="none"&&!(window.history.state&&window.history.state.page==="scenarios")){pg.style.display="none";document.querySelectorAll("body > *:not(#scenarios-page):not(script):not(dialog)").forEach(el=>el.style.display="");}});</script>
 </body>
 </html>
