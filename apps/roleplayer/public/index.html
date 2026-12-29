@@ -100,23 +100,6 @@
   <input type="range" id="attr-libido" min="0" max="100" step="1">
   <label>🧩 MBTI</label><select id="attr-mbti"><option value="">（未設定）</option><option value="INTJ">INTJ 建築師</option><option value="INTP">INTP 邏輯學家</option><option value="ENTJ">ENTJ 指揮官</option><option value="ENTP">ENTP 辯論家</option><option value="INFJ">INFJ 提倡者</option><option value="INFP">INFP 調停者</option><option value="ENFJ">ENFJ 主人公</option><option value="ENFP">ENFP 競選者</option><option value="ISTJ">ISTJ 物流師</option><option value="ISFJ">ISFJ 守衛者</option><option value="ESTJ">ESTJ 總經理</option><option value="ESFJ">ESFJ 執政官</option><option value="ISTP">ISTP 鑑賞家</option><option value="ISFP">ISFP 探險家</option><option value="ESTP">ESTP 企業家</option><option value="ESFP">ESFP 表演者</option></select>
   <label>🎭 性格 persona</label><textarea id="attr-persona" rows="4" placeholder="填寫這個角色的性格…"></textarea>
-  <div class="row">
-    <button id="c-delete">刪除此角色</button>
-    <button id="c-new">＋ 新增角色</button>
-    <button id="c-cancel">取消</button>
-    <button id="c-save" class="primary">儲存並開始</button>
-  </div>
-</dialog>
-
-<dialog id="settings-dialog">
-  <strong>⚙️ 設定</strong>
-  <label>Gemini API key（AI Studio 免費申請）</label>
-  <input id="live-key" type="password" placeholder="AIza…" autocomplete="off">
-  <label style="display:flex;gap:8px;align-items:center;color:var(--text);font-size:14px;margin-top:14px">
-    <input type="checkbox" id="live-remember" style="width:auto">
-    記在這台瀏覽器，下次直接用（不勾：只記到關閉分頁）
-  </label>
-  <label>Live 模型</label><input id="live-model" placeholder="gemini-4-live">
   <label>聲音（目前角色專屬，會記住）</label>
   <select id="live-voice">
     <option value="Aoede">Aoede（女聲，輕快）</option>
@@ -140,6 +123,23 @@
     <option value="Orus">Orus（男聲）</option>
     <option value="Zephyr">Zephyr（中性）</option>
   </select>
+  <div class="row">
+    <button id="c-delete">刪除此角色</button>
+    <button id="c-new">＋ 新增角色</button>
+    <button id="c-cancel">取消</button>
+    <button id="c-save" class="primary">儲存並開始</button>
+  </div>
+</dialog>
+
+<dialog id="settings-dialog">
+  <strong>⚙️ 設定</strong>
+  <label>Gemini API key（AI Studio 免費申請）</label>
+  <input id="live-key" type="password" placeholder="AIza…" autocomplete="off">
+  <label style="display:flex;gap:8px;align-items:center;color:var(--text);font-size:14px;margin-top:14px">
+    <input type="checkbox" id="live-remember" style="width:auto">
+    記在這台瀏覽器，下次直接用（不勾：只記到關閉分頁）
+  </label>
+  <label>Live 模型</label><input id="live-model" placeholder="gemini-4-live">
   <p class="note">key 只存在你的瀏覽器，通話時瀏覽器直接連 Google，不經本站。申請：aistudio.google.com/apikey（免費，不用信用卡）。</p>
   <div class="row">
     <button id="settings-clear">清除 key</button>
@@ -449,7 +449,6 @@ function openSettings() {
   $("#live-key").value = liveKey();
   $("#live-remember").checked = !!localStorage.getItem("roleplayer-live-key");
   $("#live-model").value = localStorage.getItem("roleplayer-live-model") || "gemini-4-live";
-  $("#live-voice").value = localStorage.getItem("roleplayer-voice-" + current.id) || current.voice || "Aoede";
   $("#settings-dialog").showModal();
 }
 $("#settings").onclick = openSettings;
@@ -463,7 +462,6 @@ $("#settings-save").onclick = () => {
   if ($("#live-remember").checked) { localStorage.setItem("roleplayer-live-key", v); sessionStorage.removeItem("roleplayer-live-key"); }
   else { sessionStorage.setItem("roleplayer-live-key", v); localStorage.removeItem("roleplayer-live-key"); }
   localStorage.setItem("roleplayer-live-model", $("#live-model").value.trim() || "gemini-4-live");
-  localStorage.setItem("roleplayer-voice-" + current.id, $("#live-voice").value);
   $("#settings-dialog").close();
   setStatus(v ? "設定已儲存，按 📞 開始通話" : "還沒填 Gemini key");
 };
@@ -566,6 +564,8 @@ function attrsPrompt() {
     "請自然地把這些狀態表現在語氣和態度上，不要直接唸出數值。";
 }
 function fillAttrs() {
+  $("#live-voice").value = localStorage.getItem("roleplayer-voice-" + current.id) || current.voice || "Aoede";
+  $("#live-voice").onchange = () => localStorage.setItem("roleplayer-voice-" + current.id, $("#live-voice").value);
   const a = getAttrs(current.id);
   for (const k of ["affection", "energy", "mood", "libido"]) {
     const el = $("#attr-" + k); el.value = a[k];
