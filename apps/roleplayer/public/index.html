@@ -89,17 +89,7 @@
   <label>名字</label><input id="c-name" maxlength="40">
   <label>性別（決定影片頭像）</label>
   <select id="c-gender"><option value="female">女生</option><option value="male">男生</option></select>
-  <label>💗 好感度 <span id="attr-affection-val"></span>（0 非常討厭 → 100 非常喜歡）</label>
-  <input type="range" id="attr-affection" min="0" max="100" step="1">
-  <label>⚡ 元氣值 <span id="attr-energy-val"></span>（0 非常沒精神 → 100 非常有精神）</label>
-  <input type="range" id="attr-energy" min="0" max="100" step="1">
-  <label>😊 情緒值 <span id="attr-mood-val"></span>（0 非常憂鬱 → 100 非常高興）</label>
-  <input type="range" id="attr-mood" min="0" max="100" step="1">
-  <label>🔥 性慾值 <span id="attr-libido-val"></span>（0 完全沒興趣 → 100 非常想要）</label>
-  <input type="range" id="attr-libido" min="0" max="100" step="1">
-  <label>🧩 MBTI</label><select id="attr-mbti"><option value="">（未設定）</option><option value="INTJ">INTJ 建築師</option><option value="INTP">INTP 邏輯學家</option><option value="ENTJ">ENTJ 指揮官</option><option value="ENTP">ENTP 辯論家</option><option value="INFJ">INFJ 提倡者</option><option value="INFP">INFP 調停者</option><option value="ENFJ">ENFJ 主人公</option><option value="ENFP">ENFP 競選者</option><option value="ISTJ">ISTJ 物流師</option><option value="ISFJ">ISFJ 守衛者</option><option value="ESTJ">ESTJ 總經理</option><option value="ESFJ">ESFJ 執政官</option><option value="ISTP">ISTP 鑑賞家</option><option value="ISFP">ISFP 探險家</option><option value="ESTP">ESTP 企業家</option><option value="ESFP">ESFP 表演者</option></select>
-  <label>🎭 性格 persona</label><textarea id="attr-persona" rows="4" placeholder="填寫這個角色的性格…"></textarea>
-  <label>聲音（目前角色專屬，會記住）</label>
+  <label>聲音</label>
   <select id="live-voice">
     <option value="Aoede">Aoede（女聲，輕快）</option>
     <option value="Kore">Kore（女聲，堅定）</option>
@@ -122,6 +112,16 @@
     <option value="Orus">Orus（男聲）</option>
     <option value="Zephyr">Zephyr（中性）</option>
   </select>
+  <label>💗 好感度 <span id="attr-affection-val"></span>（0 非常討厭 → 100 非常喜歡）</label>
+  <input type="range" id="attr-affection" min="0" max="100" step="1">
+  <label>⚡ 元氣值 <span id="attr-energy-val"></span>（0 非常沒精神 → 100 非常有精神）</label>
+  <input type="range" id="attr-energy" min="0" max="100" step="1">
+  <label>😊 情緒值 <span id="attr-mood-val"></span>（0 非常憂鬱 → 100 非常高興）</label>
+  <input type="range" id="attr-mood" min="0" max="100" step="1">
+  <label>🔥 性慾值 <span id="attr-libido-val"></span>（0 完全沒興趣 → 100 非常想要）</label>
+  <input type="range" id="attr-libido" min="0" max="100" step="1">
+  <label>🧩 MBTI</label><select id="attr-mbti"><option value="">（未設定）</option><option value="INTJ">INTJ 建築師</option><option value="INTP">INTP 邏輯學家</option><option value="ENTJ">ENTJ 指揮官</option><option value="ENTP">ENTP 辯論家</option><option value="INFJ">INFJ 提倡者</option><option value="INFP">INFP 調停者</option><option value="ENFJ">ENFJ 主人公</option><option value="ENFP">ENFP 競選者</option><option value="ISTJ">ISTJ 物流師</option><option value="ISFJ">ISFJ 守衛者</option><option value="ESTJ">ESTJ 總經理</option><option value="ESFJ">ESFJ 執政官</option><option value="ISTP">ISTP 鑑賞家</option><option value="ISFP">ISFP 探險家</option><option value="ESTP">ESTP 企業家</option><option value="ESFP">ESFP 表演者</option></select>
+  <label>🎭 性格 persona</label><textarea id="attr-persona" rows="4" placeholder="填寫這個角色的性格…"></textarea>
   <div class="row">
     <button id="c-delete">刪除此角色</button>
     <button id="c-new">＋ 新增角色</button>
@@ -561,9 +561,18 @@ function attrsPrompt() {
     (a.persona ? `你的性格：${a.persona}。` : "") +
     "請自然地把這些狀態表現在語氣和態度上，不要直接唸出數值。";
 }
+function filterVoices() {
+  const male = $("#c-gender").value === "male";
+  for (const o of $("#live-voice").options) {
+    const isMale = ["Puck","Charon","Fenrir","Orus"].includes(o.value);
+    o.hidden = male ? !isMale && o.value !== "Zephyr" : isMale;
+  }
+  if ($("#live-voice").selectedOptions[0]?.hidden) $("#live-voice").value = male ? "Puck" : "Aoede";
+}
 function fillAttrs() {
   $("#live-voice").value = localStorage.getItem("roleplayer-voice-" + current.id) || current.voice || "Aoede";
   $("#live-voice").onchange = () => localStorage.setItem("roleplayer-voice-" + current.id, $("#live-voice").value);
+  $("#c-gender").onchange = filterVoices; filterVoices();
   const a = getAttrs(current.id);
   for (const k of ["affection", "energy", "mood", "libido"]) {
     const el = $("#attr-" + k); el.value = a[k];
