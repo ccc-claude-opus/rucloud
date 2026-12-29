@@ -983,6 +983,14 @@ const I18N={
 "en":{help:"❓ Help",scenarios:"🎬 Scenarios",back:"← Back",all:"All",allChars:"All characters",start:"Start this scenario",hero:"Hero",count:"scenarios",placeholder:"Type to chat, or tap 📞 to call...",ok:"Got it"},
 "fr":{help:"❓ Aide",scenarios:"🎬 Scénarios",back:"← Retour",all:"Tout",allChars:"Tous les personnages",start:"Commencer ce scénario",hero:"Personnage",count:"scénarios",placeholder:"Écrivez, ou touchez 📞 pour appeler...",ok:"Compris"}
 };
+
+const WORDS={
+"zh-CN":{"男女":"男女","老師":"老师","專家":"专家","家人":"家人","公司":"公司","生活":"生活","政治":"政治","個性":"个性","職業":"职业","自訂":"自订","色情類":"色情类","教學類":"教学类","生活類":"生活类","職場類":"职场类","全部角色":"全部角色","全部":"全部","主角":"主角","開始這個劇本":"开始这个剧本","個劇本":"个剧本"},
+"en":{"男女":"Couples","老師":"Teachers","專家":"Experts","家人":"Family","公司":"Company","生活":"Life","政治":"Politics","個性":"Personality","職業":"Jobs","自訂":"Custom","色情類":"Erotic","教學類":"Teaching","生活類":"Life","職場類":"Workplace","全部角色":"All characters","全部":"All","主角":"Hero","開始這個劇本":"Start this scenario","個劇本":"scenarios"},
+"fr":{"男女":"Couples","老師":"Professeurs","專家":"Experts","家人":"Famille","公司":"Entreprise","生活":"Vie","政治":"Politique","個性":"Personnalité","職業":"Métiers","自訂":"Personnalisé","色情類":"Érotique","教學類":"Enseignement","生活類":"Vie","職場類":"Travail","全部角色":"Tous les personnages","全部":"Tout","主角":"Personnage","開始這個劇本":"Commencer ce scénario","個劇本":"scénarios"}
+};
+function translateMenus(lang){const dict=WORDS[lang];if(!dict)return;
+document.querySelectorAll("option,button,h3,label,strong").forEach(el=>{const t=el.textContent.trim();if(dict[t])el.textContent=dict[t];else{for(const k in dict){if(t.includes(k))el.textContent=el.textContent.replace(k,dict[k]);}}});}
 function applyLang(lang){localStorage.setItem("roleplayer-lang",lang);const t=I18N[lang]||I18N["zh-TW"];
 const h=document.querySelector("#help-dialog h3");if(h)h.textContent=t.help;
 const sc=document.querySelector(".sc-head strong");if(sc)sc.textContent=t.scenarios;
@@ -991,7 +999,7 @@ const g=document.querySelector('#sc-group option[value=""]');if(g)g.textContent=
 const hf=document.querySelector('#sc-hero-filter option[value=""]');if(hf)hf.textContent=t.allChars;
 const inp=document.querySelector("#text-input")||document.querySelector("input[type=text]");if(inp)inp.placeholder=t.placeholder;
 const ok=document.querySelector("#help-close");if(ok)ok.textContent=t.ok;
-document.documentElement.lang=lang;}
+document.documentElement.lang=lang;translateMenus(lang);}
 const langSel=document.querySelector("#lang");langSel.value=localStorage.getItem("roleplayer-lang")||"zh-TW";applyLang(langSel.value);
 langSel.onchange=()=>applyLang(langSel.value);
 </script>
