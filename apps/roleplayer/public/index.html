@@ -87,7 +87,6 @@
 <dialog id="editor">
   <strong>自訂角色</strong>
   <label>名字</label><input id="c-name" maxlength="40">
-  <label>開場白</label><input id="c-opening">
   <label>性別（決定影片頭像）</label>
   <select id="c-gender"><option value="female">女生</option><option value="male">男生</option></select>
   <label>💗 好感度 <span id="attr-affection-val"></span>（0 非常討厭 → 100 非常喜歡）</label>
@@ -412,13 +411,12 @@ function saveCustoms() {
 }
 $("#edit").onclick = () => { delete $("#editor").dataset.newChar;
   $("#c-name").value = current.name;
-  $("#c-opening").value = current.opening || "";
   $("#c-gender").value = current.gender || (["ai-husband","ai-boyfriend","ai-ambiguous-bf","ai-crush-bf","ai-lover","ai-fwb-m","ai-normal-bf","ai-ex-husband"].includes(current.id) ? "male" : "female");
   $("#c-delete").style.display = "";
   fillAttrs(); $("#editor").showModal();
 };
 $("#c-cancel").onclick = () => $("#editor").close();
-$("#c-new").onclick = () => { $("#c-name").value = ""; $("#c-opening").value = ""; $("#c-delete").style.display = "none"; $("#editor").dataset.newChar = "1"; };
+$("#c-new").onclick = () => { $("#c-name").value = ""; $("#c-delete").style.display = "none"; $("#editor").dataset.newChar = "1"; };
 $("#c-delete").onclick = () => {
   if (!confirm(`刪除角色「${current.name}」？`)) return;
   if (customs.some(x => x.id === current.id)) customs = customs.filter(x => x.id !== current.id);
@@ -431,7 +429,7 @@ $("#c-delete").onclick = () => {
 $("#c-save").onclick = () => {
   const name = $("#c-name").value.trim();
   if (!name) { alert("請填名字"); return; }
-  const data = { name, persona: "", opening: $("#c-opening").value.trim(), emoji: "✨", gender: $("#c-gender").value };
+  const data = { name, persona: "", opening: "", emoji: "✨", gender: $("#c-gender").value };
   const existing = $("#editor").dataset.newChar ? null : customs.find(x => x.id === current.id);
   if (existing) { Object.assign(existing, data); saveCustoms(); $("#editor").close(); switchCharacter(existing.id); }
   else if (!$("#editor").dataset.newChar && BUILTIN.some(c => c.id === current.id)) {
